@@ -97,7 +97,31 @@
     setTimeout(() => { a.oscs.forEach(o => o.stop()); a.lfo.stop(); a.out.disconnect(); }, 1400);
   }
 
+  /* Kosmos Stimme: Aufnahme abspielen, mit leichtem Helm-Funk-Klang (Höhen und Tiefen etwas beschnitten) */
+  const VBUF = {}; let vsrc = null, vtok = 0;
+  function voiceStop() { vtok++; if (vsrc) { try { vsrc.onended = null; vsrc.stop(); } catch (e) { } vsrc = null; } }
+  async function voice(url, onStart, onEnd) {
+    voiceStop(); const my = vtok;
+    if (!init()) return onEnd && onEnd(false);
+    try {
+      if (ctx.state === "suspended") await ctx.resume();
+      if (!VBUF[url]) { const r = await fetch(url); if (!r.ok) throw 0; const ab = await r.arrayBuffer(); VBUF[url] = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)); }
+      if (my !== vtok) return;
+      const src = ctx.createBufferSource(); src.buffer = VBUF[url];
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 160;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7000;
+      const pk = ctx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 2600; pk.gain.value = 3; pk.Q.value = .8;
+      const dl = ctx.createDelay(); dl.delayTime.value = .018; const dg = ctx.createGain(); dg.gain.value = .12;   // kurzer Hall wie im Helm
+      const g = ctx.createGain(); g.gain.value = 1.25;
+      src.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(g); lp.connect(dl); dl.connect(dg); dg.connect(g); g.connect(master);
+      if (amb) { amb.out.gain.setTargetAtTime(.02, now(), .15); src.addEventListener("ended", () => amb && amb.out.gain.setTargetAtTime(.06, now(), .5)); }
+      vsrc = src; src.onended = () => { if (vsrc === src) vsrc = null; onEnd && onEnd(true); };
+      src.start(now() + .25); onStart && setTimeout(onStart, 250);
+    } catch (e) { if (my === vtok) onEnd && onEnd(false); }
+  }
+
   window.AL_SOUND = {
+    voice, voiceStop,
     get on() { return on && !classOff; },
     get classOff() { return classOff; },
     setClassOff(v) { classOff = !!v; if (master) master.gain.value = this.on ? .7 : 0; if (!this.on) stopAmb(); },

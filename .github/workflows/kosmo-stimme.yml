@@ -1,0 +1,29 @@
+# Erzeugt die Sprachaufnahmen von Kosmo (Piper, Stimme «Thorsten», CC0), sobald sich js/kosmo-text.js ändert.
+name: Kosmo-Stimme
+on:
+  push:
+    paths: ["js/kosmo-text.js", ".github/scripts/kosmo_stimme.py", ".github/workflows/kosmo-stimme.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  sprechen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Werkzeuge
+        run: |
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          pip install --quiet piper-tts
+      - name: Sätze sprechen
+        run: python3 .github/scripts/kosmo_stimme.py && ls -la voice
+      - name: Speichern
+        run: |
+          git config user.name "Astrolab-Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add voice
+          git diff --cached --quiet || git commit -m "Kosmo-Stimme aktualisiert"
+          git pull --rebase -q || true
+          git push

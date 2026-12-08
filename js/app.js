@@ -498,12 +498,30 @@
     <rect x="24" y="38" width="52" height="30" rx="14" fill="#0F172A"/>
     <g><ellipse cx="39" cy="53" rx="6" ry="7" fill="#38BDF8"><animate attributeName="ry" values="7;7;1;7;7" keyTimes="0;.45;.5;.55;1" dur="4s" repeatCount="indefinite"/></ellipse><ellipse cx="61" cy="53" rx="6" ry="7" fill="#38BDF8"><animate attributeName="ry" values="7;7;1;7;7" keyTimes="0;.45;.5;.55;1" dur="4s" repeatCount="indefinite"/></ellipse></g>
     <path d="M40 76 Q50 82 60 76" stroke="#38BDF8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-  function speak(t, auto) {
+  /* Kosmo spricht: zuerst die fertige Aufnahme (voice/…mp3), sonst die beste deutsche Gerätestimme */
+  let VIDX = null;
+  fetch("voice/index.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(j => { VIDX = j || {}; }).catch(() => { VIDX = {}; });
+  const talk = on => { const k = $(".kmsg"); if (k) k.classList.toggle("talk", on); };
+  function speakStop() { window.AL_SOUND.voiceStop(); try { speechSynthesis.cancel(); } catch (e) { } talk(false); }
+  function bestVoice() {
+    const v = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)), pick = re => v.find(x => re.test(x.name));
+    return pick(/natural|neural|online/i) || pick(/premium|enhanced|erweitert/i) || pick(/Google/i) || pick(/Anna|Petra|Helena|Katja|Markus|Yannick|Conrad/i) || v.find(x => /CH/i.test(x.lang)) || v[0] || null;
+  }
+  function speak(t, auto, key) {
     if (auto && !window.AL_SOUND.on) return;
+    speakStop();
+    const rec = key && VIDX && VIDX[key];
+    if (rec && window.AL_SOUND.on && KT[key] === rec.text) {
+      window.AL_SOUND.voice("voice/" + rec.file, () => talk(true), ok => { talk(false); if (!ok) ttsSpeak(t, auto); });
+      return;
+    }
+    ttsSpeak(t, auto);
+  }
+  function ttsSpeak(t, auto) {
     try {
       const u = new SpeechSynthesisUtterance(String(t).replace(/[«»]/g, "").replace(/[^\p{L}\p{N}\s.,!?:'’-]/gu, ""));
-      u.lang = "de-DE"; const v = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)); u.voice = v.find(x => /CH/i.test(x.lang)) || v.find(x => /Anna|Petra|Helena|Google/i.test(x.name)) || v[0] || null; u.rate = .95; u.pitch = 1.05;
-      const m = () => $(".kmsg"); u.onstart = () => { const k = m(); if (k) k.classList.add("talk"); }; u.onend = u.onerror = () => { const k = m(); if (k) k.classList.remove("talk"); };
+      u.lang = "de-DE"; u.voice = bestVoice(); u.rate = .92; u.pitch = 1;
+      u.onstart = () => talk(true); u.onend = u.onerror = () => talk(false);
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) { if (!auto) toast("Vorlesen geht auf diesem Gerät leider nicht."); }
   }
@@ -515,24 +533,25 @@
     return { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 };
   };
   const objRect = id => () => { const p = S.solar && S.solar.screen(id); if (!p) return null; const r = Math.max(p.r, 8) + 14; return { x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r, round: true }; };
+  const KT = window.AL_KOSMO || {};
   const T1 = [
-    { say: () => `Hallo ${S.me.student.first_name}! Ich bin Kosmo, dein Bordcomputer. Ich zeige dir, wie Astrolab geht.`, btn: "Los geht's! 🚀" },
-    { say: "Siehst du die blaue Kugel? Das ist die Erde. Tippe auf die Erde!", target: objRect("erde"), wait: "panel", ok: id => id === "erde", prep: () => { closePanel(); S.solar && S.solar.goLevel(1); } },
-    { say: "Gefunden! Aber wir wissen noch nichts über sie. Starte den Scanner: Tippe auf «Scannen».", target: elRect("#discBtn"), wait: "disc", ok: id => id === "erde", skipIf: () => found("erde") },
-    { say: "Scan fertig! Jetzt siehst du alles über die Erde, und du hast Sterne bekommen. Lies die Infos und schliesse dann das Fenster mit dem ✕.", target: elRect("#panelHost .x"), wait: "close", skipIf: () => !$("#panelHost .panel") },
-    { say: "Jetzt fliegen wir weiter weg. Tippe unten auf «Planeten».", target: elRect('[data-l="2"]'), wait: "level", ok: i => i >= 2 },
-    { say: "So gross ist unser Sonnensystem! Tippe jetzt auf «🚀 Reiseziele».", target: elRect("#goto"), wait: "goto" },
-    { say: "Tippe in der Liste auf «Mond».", target: elRect('[data-g="mond"]'), wait: "panel", ok: id => id === "mond" },
-    { say: "Scanne jetzt den Mond!", target: elRect("#discBtn"), wait: "disc", ok: id => id === "mond", skipIf: () => found("mond") },
+    { v: "hallo", say: () => `Hallo ${S.me.student.first_name}! ` + KT.hallo.replace(/^Hallo!\s*/, ""), btn: "Los geht's! 🚀" },
+    { v: "erde", target: objRect("erde"), wait: "panel", ok: id => id === "erde", prep: () => { closePanel(); S.solar && S.solar.goLevel(1); } },
+    { v: "scan_erde", target: elRect("#discBtn"), wait: "disc", ok: id => id === "erde", skipIf: () => found("erde") },
+    { v: "lesen", say: () => KT.lesen.replace("dem Kreuz", "dem ✕"), target: elRect("#panelHost .x"), wait: "close", skipIf: () => !$("#panelHost .panel") },
+    { v: "planeten", target: elRect('[data-l="2"]'), wait: "level", ok: i => i >= 2 },
+    { v: "ziele", say: () => KT.ziele.replace("«Reiseziele»", "«🚀 Reiseziele»"), target: elRect("#goto"), wait: "goto" },
+    { v: "mond", target: elRect('[data-g="mond"]'), wait: "panel", ok: id => id === "mond" },
+    { v: "scan_mond", target: elRect("#discBtn"), wait: "disc", ok: id => id === "mond", skipIf: () => found("mond") },
     { quiz: [["Wie viele Monde hat die Erde?", ["1", "2", "10"], 0], ["Was ist die Sonne?", ["Ein Stern ⭐", "Ein Planet 🪐", "Ein Mond 🌙"], 0], ["Wie lange dauert ein Erdjahr in Astrolab?", ["1 Minute", "1 Stunde", "1 Tag"], 1]], prep: () => closePanel() },
-    { say: "Zum Schluss: Tippe unten rechts auf die Raumstation.", target: elRect("#st"), wait: "station" },
-    { say: "Das ist deine Raumstation! Hier kannst du dich umziehen und die Station ausbauen. Tippe auf «Zurück ins All».", target: elRect("#station .x"), wait: "stationClose" },
+    { v: "station", target: elRect("#st"), wait: "station" },
+    { v: "station2", target: elRect("#station .x"), wait: "stationClose" },
     { finish: true }
   ];
   const TUT = { i: 0, h: null, ev: null, raf: 0, active: false };
   function tutStart(fromStart) { if (!S.me || !$("#sky")) return; TUT.active = true; TUT.i = fromStart ? 0 : Math.min(ex().tut || 0, T1.length - 1); tutStep(); }
   function tutClear() { if (TUT.h) offEv(TUT.ev, TUT.h); TUT.h = null; cancelAnimationFrame(TUT.raf); const r = $("#kring"); if (r) r.remove(); }
-  function tutStop() { tutClear(); TUT.active = false; const k = $("#kosmo"); if (k) k.remove(); try { speechSynthesis.cancel(); } catch (e) { } }
+  function tutStop() { tutClear(); TUT.active = false; const k = $("#kosmo"); if (k) k.remove(); speakStop(); }
   function tutNext() { tutClear(); TUT.i++; const e = ex(); e.tut = TUT.i; S.me.extras = e; saveEx(); setTimeout(tutStep, 380); }
   /* Helm-Display (HUD): Rahmen + Meldung von Kosmo */
   function hudFrame(on) {
@@ -551,8 +570,8 @@
     k.className = "kosmo" + (opts.min ? " min" : "");
     if (opts.min) { k.innerHTML = `<button class="kpill" type="button"><span class="kdot"></span>KOSMO · Mission 1 fortsetzen</button>`; $(".kpill", k).onclick = () => tutStep(); return k; }
     k.innerHTML = `<div class="kmsg"><div class="kmsg-h"><span class="kdot"></span><b>KOSMO</b><span class="kwave">${"<i></i>".repeat(9)}</span><span class="kstep">MISSION 1 · ${Math.min(TUT.i + 1, T1.length)}/${T1.length}</span><button type="button" class="kmin" title="Ausblenden">—</button></div>${html}</div>`;
-    $(".kmin", k).onclick = () => { tutClear(); speechSynthesis && speechSynthesis.cancel(); bubble("", { min: true }); };
-    $$("[data-say]", k).forEach(b => b.onclick = () => speak(b.dataset.say));
+    $(".kmin", k).onclick = () => { tutClear(); speakStop(); bubble("", { min: true }); };
+    $$("[data-say]", k).forEach(b => b.onclick = () => speak(b.dataset.say, false, b.dataset.v));
     return k;
   }
   function tutStep() {
@@ -562,9 +581,9 @@
     if (st.prep) st.prep();
     if (st.finish) return tutFinish();
     if (st.quiz) return tutQuiz(st.quiz, 0);
-    const txt = typeof st.say === "function" ? st.say() : st.say;
-    const k = bubble(`<p class="kosmo-say" id="ksay"></p><div class="kosmo-btns"><button type="button" class="kbtn ghost" data-say="${esc(txt)}">🔁 Nochmal hören</button>${st.btn ? `<button type="button" class="kbtn" data-next>${esc(st.btn)}</button>` : ""}</div>`);
-    typeInto($("#ksay", k), txt); speak(txt, true); window.AL_SOUND.play("radio");
+    const txt = typeof st.say === "function" ? st.say() : st.say || KT[st.v];
+    const k = bubble(`<p class="kosmo-say" id="ksay"></p><div class="kosmo-btns"><button type="button" class="kbtn ghost" data-say="${esc(txt)}" data-v="${st.v || ""}">🔁 Nochmal hören</button>${st.btn ? `<button type="button" class="kbtn" data-next>${esc(st.btn)}</button>` : ""}</div>`);
+    typeInto($("#ksay", k), txt); window.AL_SOUND.play("radio"); speak(txt, true, st.v);
     const nb = $("[data-next]", k); if (nb) nb.onclick = () => { window.AL_SOUND.play("blip"); tutNext(); };
     if (st.wait) { TUT.ev = st.wait; TUT.h = a => { if (!st.ok || st.ok(a)) tutNext(); }; onEv(st.wait, TUT.h); }
     if (st.target) {
@@ -575,11 +594,11 @@
   }
   function tutQuiz(Q, n) {
     const [q, opts, ok] = Q[n];
-    const k = bubble(`<p class="kosmo-say"><span class="kq">QUIZ ${n + 1}/${Q.length}</span> ${esc(q)}</p><div class="kosmo-quiz">${opts.map((o, i) => `<button type="button" class="kbtn opt" data-a="${i}"><span>${"ABC"[i]}</span>${esc(o)}</button>`).join("")}</div><div class="kosmo-btns"><button type="button" class="kbtn ghost" data-say="${esc(q + " " + opts.join(", "))}">🔁 Nochmal hören</button><span class="kosmo-fb" id="kfb"></span></div>`);
-    speak(q + " " + opts.join(", oder "), true);
+    const k = bubble(`<p class="kosmo-say"><span class="kq">QUIZ ${n + 1}/${Q.length}</span> ${esc(q)}</p><div class="kosmo-quiz">${opts.map((o, i) => `<button type="button" class="kbtn opt" data-a="${i}"><span>${"ABC"[i]}</span>${esc(o)}</button>`).join("")}</div><div class="kosmo-btns"><button type="button" class="kbtn ghost" data-say="${esc(q + " " + opts.join(", oder "))}" data-v="quiz${n + 1}">🔁 Nochmal hören</button><span class="kosmo-fb" id="kfb"></span></div>`);
+    speak(q + " " + opts.join(", oder "), true, "quiz" + (n + 1));
     $$("[data-a]", k).forEach(b => b.onclick = () => {
-      if (+b.dataset.a === ok) { window.AL_SOUND.play("chime"); b.classList.add("right"); $("#kfb").textContent = "Richtig! 🎉"; setTimeout(() => n + 1 < Q.length ? tutQuiz(Q, n + 1) : tutNext(), 900); }
-      else { window.AL_SOUND.play("error"); b.classList.add("wrong"); $("#kfb").textContent = "Fast! Versuch es nochmal."; }
+      if (+b.dataset.a === ok) { window.AL_SOUND.play("chime"); b.classList.add("right"); $("#kfb").textContent = "Richtig! 🎉"; speak("Richtig!", true, "richtig"); setTimeout(() => n + 1 < Q.length ? tutQuiz(Q, n + 1) : tutNext(), 900); }
+      else { window.AL_SOUND.play("error"); b.classList.add("wrong"); $("#kfb").textContent = "Fast! Versuch es nochmal."; speak("Fast! Versuch es nochmal.", true, "fast"); }
     });
   }
   async function tutFinish() {
@@ -589,7 +608,7 @@
     const fin = `Mission 1 geschafft! Du bekommst 10 Sterne. ${b ? `Schon ${b.m1} von ${b.kids} Kindern deiner Klasse sind fertig.` : ""} Wenn alle es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!`;
     const k = bubble(`<p class="kosmo-say"><b class="kok">✓ MISSION 1 ABGESCHLOSSEN · +10 ⭐</b><br>${b ? `Schon <b>${b.m1} von ${b.kids}</b> Kindern deiner Klasse sind fertig.` : ""} Wenn alle es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!</p>
       <div class="kosmo-btns"><button type="button" class="kbtn ghost" data-x>Fertig</button><button type="button" class="kbtn" data-moon>🌙 Zur Mondbasis</button></div>`);
-    speak(fin, true);
+    speak(fin, true, "fertig");
     $("[data-x]", k).onclick = tutStop; $("[data-moon]", k).onclick = () => { tutStop(); openMoon(); };
   }
 
