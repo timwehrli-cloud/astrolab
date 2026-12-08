@@ -47,10 +47,8 @@ for name, urls in QUELLEN.items():
         print("schon da", ziel); continue
     im = laden(urls)
     if im is None: continue
-    if name == "ceres":
-        im = mercator_zu_rechteck(im)
-        g = ImageOps.grayscale(im)                # Ceres ist dunkelgrau; Farbergänzung entfernen
-        im = ImageOps.colorize(g, (18, 17, 16), (215, 208, 198))
+    if name == "ceres":                       # Rohkarte (Mercator) – wird im Repo weiterverarbeitet
+        im.save("tex/ceres_roh.jpg", quality=92); print("roh gespeichert", im.size); continue
     if im.size[0] > 2048:
         im = im.resize((2048, 1024), Image.LANCZOS)
     im.save(ziel, quality=88)
