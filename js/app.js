@@ -465,6 +465,47 @@
       $("[data-y]", ov).onclick = () => done(true); $("[data-n]", ov).onclick = () => done(false); ov.onclick = e => { if (e.target === ov) done(false); };
     });
   }
+  /* =================================================================
+     Gemeinsame Missions-Übersicht (Missionskontrolle auf der Station = Missionsterminal auf der Mondbasis)
+     ================================================================= */
+  function missionListHtml(b) {
+    b = b || {}; const built = baseBuilt(b), posten = b.posten || [], res = b.res || [];
+    const mine = (b.groups || []).find(g => g.id === b.mygroup);
+    const lock = `<span class="ok-pill off">🔒 nach Mission 1</span>`;
+    return `<p class="mute ml-grp">${mine ? `Du bist in der Gruppe <b>${esc(mine.emoji)} ${esc(mine.name)}</b>. Bei Posten reservierst du für die ganze Gruppe.` : "Du bist allein unterwegs. Eine Gruppe kannst du im Treffpunkt der Mondbasis gründen."}</p>
+      <h3 class="scr-sub">Hauptmission</h3>
+      <div class="pmis big"><span class="p-ic">🌍</span><div style="flex:1"><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn" data-m1>Nochmal</button>` : `<button class="btn primary big" data-m1>▶️ Start</button>`}</div>
+      <h3 class="scr-sub">Nebenmissionen <small>allein · je ca. 5 Minuten</small></h3>
+      <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.body({ probe: true })}</span><div style="flex:1"><b>Die verschollene Raumsonde</b><small>Finde die verirrte Sonde mit Funk-Hinweisen · bis 9 ⭐${probeDone() ? ` · ✓ ${probeDone()}× gefunden` : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-probe>${probeState().active ? "▶️ Weiter" : probeDone() ? "🔁 Neue Sonde" : "▶️ Start"}</button>`}</div>
+      <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.icon("planeten")}</span><div style="flex:1"><b>Sprung-Labor</b><small>Wie hoch springst du auf Mond, Mars und Jupiter? · 6 ⭐${jumpDone() ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-jumplab>${jumpDone() ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>
+      <h3 class="scr-sub">Posten-Missionen <small>im Schulzimmer</small></h3>
+      ${!built ? `<p class="mute">Posten gibt es, sobald eure Mondbasis steht.</p>` : posten.length ? posten.map(p => {
+        const open = res.filter(r => r.posten === p.id && r.status !== "fertig"), my = res.filter(r => r.posten === p.id && r.mine).pop();
+        const slots = +p.slots || 0, free = slots ? Math.max(0, slots - open.length) : null, done = S.prog["posten/" + p.id] > 0;
+        let act = "";
+        if (my && my.status === "wartet") act = `<div class="pstate wait">⏳ Warte auf ${esc(LP_NAME)}.</div><div class="row" style="margin-top:6px"><button class="btn small primary" data-code="${my.id}" data-act="aktiv">🔑 Code eingeben</button><button class="btn small" data-cancel="${my.id}">Abmelden</button></div>`;
+        else if (my && my.status === "aktiv") act = `<div class="pstate go">✅ Los geht's! Geht zum Posten.</div><div class="row" style="margin-top:6px"><button class="btn small primary" data-code="${my.id}" data-act="fertig">🏁 Fertig (Code)</button><button class="btn small" data-cancel="${my.id}">Abmelden</button></div>`;
+        else if (my && my.status === "fertig") act = `<div class="pstate done">🏆 Geschafft! +${+p.stars || 5} ⭐</div>`;
+        else act = `<button class="btn small primary" data-res="${esc(p.id)}" ${free === 0 ? "disabled" : ""}>${free === 0 ? "Alle Plätze besetzt" : "Platz reservieren"}</button>`;
+        return `<div class="pmis big"><span class="p-ic">${esc(p.emoji || "🎯")}</span><div style="flex:1"><b>${esc(p.title)}</b>${done ? ` <span class="ok-pill">✓ schon gemacht</span>` : ""}<small>${esc(p.text || "")}</small>
+          <div class="chips2">${slots ? `<span>👥 ${free} von ${slots} Plätzen frei</span>` : `<span>👥 für alle</span>`}${p.approval ? `<span>🧑‍🏫 ${esc(LP_NAME)} nötig</span>` : ""}<span>⭐ +${+p.stars || 5}</span></div>
+          ${open.length ? `<small>Gerade dran: ${open.map(r => esc((r.names || []).join(", "))).join(" · ")}</small>` : ""}
+          <div style="margin-top:8px">${act}</div></div></div>`;
+      }).join("") : `<p class="mute">Noch keine Posten-Missionen. ${esc(LP_NAME)} richtet sie ein.</p>`}
+      <h3 class="scr-sub">Bald</h3>
+      ${D.all().filter(o => o.mission).map(o => `<div class="mission"><span class="ic" style="width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span><div><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span style="margin-left:auto">🔒</span></div>`).join("")}`;
+  }
+  /* leave = aktuelle Ansicht schliessen; after = Ansicht neu laden */
+  function bindMissionList(root, leave, after) {
+    const run = async (fn, okMsg) => { try { await fn(); if (okMsg) toast(okMsg); } catch (e) { window.AL_SOUND.play("error"); toast(e.message); } after(); };
+    $$("[data-m1]", root).forEach(x => x.onclick = () => { leave(); tutStart(true); });
+    $$("[data-probe]", root).forEach(x => x.onclick = () => { leave(); probeStart(); });
+    $$("[data-jumplab]", root).forEach(x => x.onclick = () => { leave(); jumpStart(); });
+    $$("[data-res]", root).forEach(x => x.onclick = () => run(async () => { const r = await S.be.reserve(S.token, x.dataset.res); window.AL_SOUND.play("chime"); toast(r.status === "wartet" ? `Platz reserviert! Warte auf ${LP_NAME}.` : "Platz reserviert! Los geht's! 🚀"); }));
+    $$("[data-cancel]", root).forEach(x => x.onclick = async () => { if (await askYes("Platz abgeben?", "Dann kann eine andere Gruppe an diesen Posten.", "Ja, abgeben")) run(() => S.be.resCancel(S.token, x.dataset.cancel), "Platz abgegeben."); });
+    $$("[data-code]", root).forEach(x => x.onclick = () => codePad(x.dataset.code, x.dataset.act, after));
+  }
+
   /* Missionskontrolle: Bildschirm-Wand mit Missionen, Gruppe steht im Raum */
   async function missionRoom(B, startM1) {
     const draw = b => {
@@ -473,16 +514,9 @@
       const ppl = `<div class="int-ppl">${others.slice(0, 2).map(m => person(m.avatar, m.first_name, here.has(m.id) ? "" : "holo")).join("")}${person(e.avatar, S.me.student.first_name + " (du)", "self")}${others.slice(2, 5).map(m => person(m.avatar, m.first_name, here.has(m.id) ? "" : "holo")).join("")}</div>`;
       const scr = intView(B, "missions", `<div class="scr-in">
         <div class="scr-h"><b>🎯 Missionskontrolle</b>${g ? `<span class="grp-pill">${esc(g.emoji || "👥")} Gruppe ${esc(g.name)} · ${g.members.length}</span>` : `<span class="grp-pill off">Keine Gruppe – auf der Mondbasis kannst du eine bilden</span>`}</div>
-        <div class="pmis big"><span class="p-ic">🌍</span><div style="flex:1"><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn" data-m1>Nochmal</button>` : `<button class="btn primary big" data-m1>▶️ Start</button>`}</div>
-        <h3 class="scr-sub">Nebenmissionen <small>allein spielbar</small></h3>
-        <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.body({ probe: true })}</span><div style="flex:1"><b>Die verschollene Raumsonde</b><small>Finde die verirrte Sonde mit Funk-Hinweisen. Ca. 5 Minuten · bis 9 ⭐${probeDone() ? ` · ✓ ${probeDone()}× gefunden` : ""}</small></div>${!m1Done() ? `<span class="ok-pill off">🔒 nach Mission 1</span>` : probeState().active ? `<button class="btn primary big" data-probe>▶️ Weiter</button>` : `<button class="btn primary big" data-probe>${probeDone() ? "🔁 Neue Sonde" : "▶️ Start"}</button>`}</div>
-        <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.icon("planeten")}</span><div style="flex:1"><b>Sprung-Labor</b><small>Wie hoch springst du auf Mond, Mars und Jupiter? Ca. 5 Minuten · 6 ⭐${jumpDone() ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? `<span class="ok-pill off">🔒 nach Mission 1</span>` : `<button class="btn primary big" data-jumplab>${jumpDone() ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>
-        <p class="mute" style="margin:10px 2px">Weitere Missionen gibt es am <b>Missionsterminal</b> auf der Mondbasis. Bald kommen:</p>
-        ${D.all().filter(o => o.mission).map(o => `<div class="mission"><span class="ic" style="width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span><div><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span style="margin-left:auto">🔒</span></div>`).join("")}
+        ${missionListHtml(b)}
         ${g && others.some(m => !here.has(m.id)) ? `<p class="mute" style="font-size:14px;margin-top:10px">Durchsichtig = gerade nicht online.</p>` : ""}</div>`, ppl);
-      $$("[data-m1]", scr).forEach(x => x.onclick = startM1);
-      $$("[data-jumplab]", scr).forEach(x => x.onclick = () => { const st = $("#station"); if (st) st.remove(); emit("stationClose"); jumpStart(); });
-      $$("[data-probe]", scr).forEach(x => x.onclick = () => { const st = $("#station"); if (st) st.remove(); emit("stationClose"); probeStart(); });
+      bindMissionList(scr, () => { const st = $("#station"); if (st) st.remove(); emit("stationClose"); }, async () => { try { S.base = await S.be.base(S.token); } catch (e) { } if ($(".int-missions", B)) draw(S.base); });
     };
     draw(S.base);
     try { const b = await S.be.base(S.token); S.base = b; if ($(".int-missions", B)) draw(b); } catch (e) { }
@@ -779,25 +813,7 @@
         <button class="btn block" data-newg style="margin-top:8px">➕ Neue Gruppe gründen</button>
         <button class="btn primary block big" data-term style="margin-top:16px">🖥️ Missionsterminal</button>`;
     } else if (sel === "terminal") {
-      const mine = b.groups.find(g => g.id === b.mygroup);
-      h = `<button class="link" data-back style="padding:0">← Treffpunkt</button><h2>🖥️ Missionsterminal</h2>
-        <p class="mute" style="font-size:14px">${mine ? `Du bist in <b>${esc(mine.emoji)} ${esc(mine.name)}</b>. Du reservierst für die ganze Gruppe.` : "Du bist allein unterwegs. Willst du mit anderen zusammen arbeiten? Gründe im Treffpunkt eine Gruppe."}</p>
-        <h3>Für alle</h3>
-        <div class="pmis"><span class="p-ic">🌍</span><div><b>Mission 1: Erde</b><small>Lerne Astrolab kennen.</small></div>${m1Done() ? `<button class="btn small" data-m1>Nochmal</button>` : `<button class="btn small primary" data-m1>▶️ Start</button>`}</div>
-        <h3>Posten-Missionen</h3>
-        ${b.posten.length ? b.posten.map(p => {
-          const open = b.res.filter(r => r.posten === p.id && r.status !== "fertig"), my = b.res.filter(r => r.posten === p.id && r.mine).pop();
-          const slots = +p.slots || 0, free = slots ? Math.max(0, slots - open.length) : null, done = S.prog["posten/" + p.id] > 0;
-          let act = "";
-          if (my && my.status === "wartet") act = `<div class="pstate wait">⏳ Warte auf ${esc(LP_NAME)}.</div><div class="row" style="margin-top:6px"><button class="btn small primary" data-code="${my.id}" data-act="aktiv">🔑 Code eingeben</button><button class="btn small" data-cancel="${my.id}">Abmelden</button></div>`;
-          else if (my && my.status === "aktiv") act = `<div class="pstate go">✅ Los geht's! Geht zum Posten.</div><div class="row" style="margin-top:6px"><button class="btn small primary" data-code="${my.id}" data-act="fertig">🏁 Fertig (Code)</button><button class="btn small" data-cancel="${my.id}">Abmelden</button></div>`;
-          else if (my && my.status === "fertig") act = `<div class="pstate done">🏆 Geschafft! +${+p.stars || 5} ⭐</div>`;
-          else act = `<button class="btn small primary" data-res="${esc(p.id)}" ${free === 0 ? "disabled" : ""}>${free === 0 ? "Alle Plätze besetzt" : "Platz reservieren"}</button>`;
-          return `<div class="pmis big"><span class="p-ic">${esc(p.emoji || "🎯")}</span><div style="flex:1"><b>${esc(p.title)}</b>${done ? ` <span class="ok-pill">✓ schon gemacht</span>` : ""}<small>${esc(p.text || "")}</small>
-            <div class="chips2">${slots ? `<span>👥 ${free} von ${slots} Plätzen frei</span>` : `<span>👥 für alle</span>`}${p.approval ? `<span>🧑‍🏫 ${esc(LP_NAME)} nötig</span>` : ""}<span>⭐ +${+p.stars || 5}</span></div>
-            ${open.length ? `<small>Gerade dran: ${open.map(r => esc((r.names || []).join(", "))).join(" · ")}</small>` : ""}
-            <div style="margin-top:8px">${act}</div></div></div>`;
-        }).join("") : `<p class="mute">Noch keine Posten-Missionen. ${esc(LP_NAME)} richtet sie ein.</p>`}`;
+      h = `<button class="link" data-back style="padding:0">← Treffpunkt</button><h2>🖥️ Missionsterminal</h2>${missionListHtml(b)}`;
     } else if (sel === "garten") {
       const done = S.prog["basis/giessen-" + today()] > 0;
       h = `<h2>🌱 Gewächshaus</h2><p>${esc(mod[4])}</p><div class="plants">🌱🥬🍅🌻🥕</div>
@@ -816,17 +832,15 @@
       h = `<h2>🚀 Startrampe</h2><p>${esc(mod[4])}</p><p class="mute">Bald geht es von hier zum Mars, zu Jupiter und noch weiter. ${esc(LP_NAME)} schaltet die Missionen frei.</p><button class="btn go block" data-launch>🚀 Probestart!</button>`;
     }
     if (h === MB.pkey) return; MB.pkey = h; P.innerHTML = h;
+    const mw = P.closest(".moon-wrap"); if (mw) mw.classList.toggle("term", sel === "terminal" && built);
     const q = s => $(s, P), qa = s => $$(s, P);
     const run = async (fn, okMsg) => { MB.busy = true; try { await fn(); if (okMsg) toast(okMsg); } catch (e) { window.AL_SOUND.play("error"); toast(e.message); } MB.busy = false; MB.pkey = ""; refreshMoon(); };
-    qa("[data-m1]").forEach(x => x.onclick = () => { closeMoon(); tutStart(true); });
+    bindMissionList(P, closeMoon, () => { MB.pkey = ""; refreshMoon(); });
     if (q("[data-term]")) q("[data-term]").onclick = () => { MB.sel = "terminal"; MB.pkey = ""; window.AL_SOUND.play("blip"); renderMoonPanel(); };
     if (q("[data-back]")) q("[data-back]").onclick = () => { MB.sel = "treff"; MB.pkey = ""; renderMoonPanel(); };
     if (q("[data-leave]")) q("[data-leave]").onclick = () => run(() => S.be.groupLeave(S.token), "Du hast die Gruppe verlassen.");
     qa("[data-join]").forEach(x => x.onclick = () => run(() => S.be.groupJoin(S.token, x.dataset.join), "Willkommen in der Gruppe! 🤝"));
     if (q("[data-newg]")) q("[data-newg]").onclick = () => pickTeam(b);
-    qa("[data-res]").forEach(x => x.onclick = () => run(async () => { const r = await S.be.reserve(S.token, x.dataset.res); window.AL_SOUND.play("chime"); toast(r.status === "wartet" ? `Platz reserviert! Warte auf ${LP_NAME}.` : "Platz reserviert! Los geht's! 🚀"); }));
-    qa("[data-cancel]").forEach(x => x.onclick = () => { if (confirm("Platz wirklich abgeben?")) run(() => S.be.resCancel(S.token, x.dataset.cancel), "Platz abgegeben."); });
-    qa("[data-code]").forEach(x => x.onclick = () => codePad(x.dataset.code, x.dataset.act));
     if (q("[data-water]")) q("[data-water]").onclick = () => run(async () => { const st = await S.be.award(S.token, "basis", "giessen-" + today(), 1, {}); S.prog["basis/giessen-" + today()] = st; window.AL_SOUND.play("chime"); refreshMe(); }, "💧 Die Pflanzen freuen sich! +1 ⭐");
     qa("[data-guess]").forEach(x => x.onclick = () => {
       if (x.dataset.right === "1") run(async () => { const st = await S.be.award(S.token, "basis", "raetsel-" + today(), 2, {}); S.prog["basis/raetsel-" + today()] = st; window.AL_SOUND.play("fanfare"); refreshMe(); }, "Richtig! +2 ⭐");
@@ -845,14 +859,14 @@
     $("[data-x]", ov).onclick = close;
     $$("[data-t]", ov).forEach(x => x.onclick = async () => { try { await S.be.groupCreate(S.token, x.dataset.t, x.dataset.e); window.AL_SOUND.play("chime"); toast(`${x.dataset.e} ${x.dataset.t} gegründet!`); } catch (e) { toast(e.message); } close(); });
   }
-  function codePad(resId, action) {
+  function codePad(resId, action, after) {
     let code = "";
     const ov = document.createElement("div"); ov.className = "overlay";
     ov.innerHTML = `<div class="sheet" style="text-align:center"><h2>🔑 Code von ${esc(LP_NAME)}</h2><p class="mute">${action === "fertig" ? `${esc(LP_NAME)} schaut eure Arbeit an und tippt den Code ein.` : `${esc(LP_NAME)} gibt euch frei und tippt den Code ein.`}</p>
       <div class="slots">${[0, 1, 2, 3].map(i => `<span class="slot" id="cs${i}"></span>`).join("")}</div><p class="err" id="cerr"></p>
       <div class="pad num">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "⌫", 0, "✕"].map(d => `<button class="pic" data-d="${d}">${d}</button>`).join("")}</div></div>`;
-    document.body.appendChild(ov); MB.busy = true;
-    const close = () => { ov.remove(); if (MB) { MB.busy = false; MB.pkey = ""; refreshMoon(); } };
+    document.body.appendChild(ov); if (MB) MB.busy = true;
+    const close = () => { ov.remove(); if (MB) MB.busy = false; if (after) after(); else if (MB) { MB.pkey = ""; refreshMoon(); } };
     const paint = () => [0, 1, 2, 3].forEach(i => { const s = $("#cs" + i, ov); s.textContent = code[i] ? "●" : ""; s.classList.toggle("full", !!code[i]); });
     $$("[data-d]", ov).forEach(x => x.onclick = async () => {
       const d = x.dataset.d;

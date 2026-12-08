@@ -851,3 +851,11 @@ body.ingame .chip.kchip.on .hico { filter: drop-shadow(0 0 2px rgba(4,19,28,.6))
 .lab-bar i { display: block; height: 16px; background: linear-gradient(90deg, #14B8A6, #5EEAD4); box-shadow: 0 0 8px rgba(94,234,212,.6); transition: width .6s; }
 .lab-bar em { font-style: normal; color: #FDE68A; text-align: right; }
 @media (max-width: 900px) { .lab-body { grid-template-columns: 1fr; overflow: auto; } }
+/* Missionsterminal auf der Mondbasis: breiter, gleiche Karten wie in der Missionskontrolle */
+.moon-wrap.term { grid-template-columns: 1fr minmax(420px, 56%); }
+.moon-panel .pmis { flex-wrap: wrap; row-gap: 8px; }
+.moon-panel .pmis > div { min-width: 180px; }
+.moon-panel .pmis .ok-pill { white-space: nowrap; }
+.int-scr .pmis .ok-pill, .moon-panel .pmis .ok-pill { flex: none; }
+.ml-grp { margin: 4px 2px 2px; font-size: 15px; }
+@media (max-width: 900px) { .moon-wrap.term { grid-template-columns: 1fr; } }
