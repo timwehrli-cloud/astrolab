@@ -483,5 +483,160 @@
   "file": "j_done-ba22e0.mp3",
   "text": "Richtig! Sprung-Test bestanden. Super gemacht!",
   "v": 2
+ },
+ "pp_intro": {
+  "file": "pp_intro-1e2011.mp3",
+  "text": "Planeten-Parade! Acht Planeten kreisen um unsere Sonne. Stell sie in die richtige Reihenfolge: Tippe zuerst den Planeten an, der der Sonne am nächsten ist.",
+  "v": 2
+ },
+ "pp_done": {
+  "file": "pp_done-afd362.mp3",
+  "text": "Perfekt! Merkur, Venus, Erde, Mars, Jupiter, Saturn, Uranus, Neptun. Ein Merksatz hilft: Mein Vater erklärt mir jeden Sonntag unseren Nachthimmel.",
+  "v": 2
+ },
+ "sb_intro": {
+  "file": "sb_intro-a0db41.mp3",
+  "text": "Sterne, die nahe beieinander zu stehen scheinen, verbinden die Menschen in Gedanken zu Bildern. Das sind Sternbilder. Tippe die Sterne der Reihe nach an.",
+  "v": 2
+ },
+ "sb_wagen": {
+  "file": "sb_wagen-48fc26.mp3",
+  "text": "Das ist der Grosse Wagen! Er besteht aus sieben hellen Sternen. Du kannst ihn das ganze Jahr im Norden sehen.",
+  "v": 2
+ },
+ "sb_kass": {
+  "file": "sb_kass-a5da92.mp3",
+  "text": "Das ist Kassiopeia. Sie sieht aus wie ein grosses W am Himmel.",
+  "v": 2
+ },
+ "sb_orion": {
+  "file": "sb_orion-0ebc5f.mp3",
+  "text": "Das ist Orion, der Himmelsjäger. Die drei Sterne in der Mitte sind sein Gürtel. Im Winter siehst du ihn abends gut.",
+  "v": 2
+ },
+ "sb_done": {
+  "file": "sb_done-017c0e.mp3",
+  "text": "Super! Drei Sternbilder verbunden. Schau heute Abend in den Himmel, ob du sie findest!",
+  "v": 2
+ },
+ "mp_intro": {
+  "file": "mp_intro-410c2f.mp3",
+  "text": "Jeden Abend sieht der Mond ein bisschen anders aus. Diese Formen heissen Mondphasen. Bring sie in die richtige Reihenfolge. Fang beim Neumond an, da sieht man den Mond fast gar nicht.",
+  "v": 2
+ },
+ "mp_rule": {
+  "file": "mp_rule-f4db78.mp3",
+  "text": "Der Mond leuchtet nicht selbst, die Sonne beleuchtet ihn. Bei uns gilt: Ist der Mond rechts hell, nimmt er zu. Ist er links hell, nimmt er ab.",
+  "v": 2
+ },
+ "mp_done": {
+  "file": "mp_done-bd5f12.mp3",
+  "text": "Richtig! Jetzt kennst du die Mondphasen.",
+  "v": 2
+ },
+ "rs_intro": {
+  "file": "rs_intro-e179b2.mp3",
+  "text": "Wir machen einen Ausflug auf den Mond! Was gehört in deinen Rucksack? Tippe die Dinge an, die du dort wirklich brauchst.",
+  "v": 2
+ },
+ "rs_done": {
+  "file": "rs_done-0460d2.mp3",
+  "text": "Dein Rucksack ist fertig gepackt. Gute Reise auf den Mond!",
+  "v": 2
+ },
+ "rs_o2": {
+  "file": "rs_o2-7d5dd0.mp3",
+  "text": "Auf dem Mond gibt es keine Luft zum Atmen.",
+  "v": 2
+ },
+ "rs_wasser": {
+  "file": "rs_wasser-74e6d3.mp3",
+  "text": "Ohne Wasser hält es niemand lange aus. Auf dem Mond gibt es kein flüssiges Wasser.",
+  "v": 2
+ },
+ "rs_essen": {
+  "file": "rs_essen-b51018.mp3",
+  "text": "Astronautennahrung ist leicht und hält sehr lange.",
+  "v": 2
+ },
+ "rs_funk": {
+  "file": "rs_funk-4b3b8d.mp3",
+  "text": "Ohne Luft gibt es keinen Schall. Ihr hört euch nur über Funk!",
+  "v": 2
+ },
+ "rs_lampe": {
+  "file": "rs_lampe-b89f5c.mp3",
+  "text": "Im Schatten der Krater ist es stockdunkel.",
+  "v": 2
+ },
+ "rs_werkzeug": {
+  "file": "rs_werkzeug-ac2e08.mp3",
+  "text": "Damit reparierst du Geräte und deinen Anzug.",
+  "v": 2
+ },
+ "rs_schirm": {
+  "file": "rs_schirm-b7b8b2.mp3",
+  "text": "Auf dem Mond regnet es nie. Es gibt ja keine Luft und keine Wolken.",
+  "v": 2
+ },
+ "rs_flossen": {
+  "file": "rs_flossen-e8f4bb.mp3",
+  "text": "Auf dem Mond gibt es keine Seen und kein Meer zum Schwimmen.",
+  "v": 2
+ },
+ "rs_kompass": {
+  "file": "rs_kompass-714f72.mp3",
+  "text": "Der Mond hat kein Magnetfeld. Ein Kompass zeigt dort nicht nach Norden.",
+  "v": 2
+ },
+ "rs_ballon": {
+  "file": "rs_ballon-ad37c0.mp3",
+  "text": "Ohne Luft kann ein Ballon nicht schweben.",
+  "v": 2
+ },
+ "rs_drachen": {
+  "file": "rs_drachen-d76fc4.mp3",
+  "text": "Ohne Luft gibt es keinen Wind. Der Drachen würde nicht fliegen.",
+  "v": 2
+ },
+ "rs_brille": {
+  "file": "rs_brille-6f01b2.mp3",
+  "text": "Brauchst du nicht: Dein Helmvisier schützt dich schon vor der Sonne.",
+  "v": 2
+ },
+ "rw_intro": {
+  "file": "rw_intro-14ce17.mp3",
+  "text": "Willkommen in der Raketen-Werkstatt! Eine Rakete besteht aus mehreren Teilen, die übereinander gebaut werden. Bau sie von unten nach oben zusammen.",
+  "v": 2
+ },
+ "rw_stufe1": {
+  "file": "rw_stufe1-879521.mp3",
+  "text": "Die erste Stufe ist die grösste. Ihre Triebwerke heben die ganze Rakete vom Boden ab.",
+  "v": 2
+ },
+ "rw_stufe2": {
+  "file": "rw_stufe2-23fae4.mp3",
+  "text": "Die zweite Stufe zündet hoch oben und bringt die Kapsel bis ins All.",
+  "v": 2
+ },
+ "rw_kapsel": {
+  "file": "rw_kapsel-756d8a.mp3",
+  "text": "In der Kapsel sitzen die Astronautinnen und Astronauten. Sie kommt am Schluss als Einzige zur Erde zurück.",
+  "v": 2
+ },
+ "rw_turm": {
+  "file": "rw_turm-dd84ab.mp3",
+  "text": "Der Rettungsturm ganz oben ist wie ein Notausgang. Gibt es beim Start ein Problem, zieht er die Kapsel blitzschnell weg.",
+  "v": 2
+ },
+ "rw_go": {
+  "file": "rw_go-57eeba.mp3",
+  "text": "Countdown! Fünf, vier, drei, zwei, eins, Start!",
+  "v": 2
+ },
+ "rw_done": {
+  "file": "rw_done-da936b.mp3",
+  "text": "Die erste Stufe ist leer und fällt ab. Jetzt ist die Rakete leichter und fliegt weiter ins All. Super gebaut!",
+  "v": 2
  }
 }
