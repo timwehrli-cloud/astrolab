@@ -43,5 +43,14 @@ window.AL_KOSMO = {
    "s_uranus_1": "Hier ist es dunkel und eisig kalt.",
    "s_uranus_2": "Der Planet schimmert hellblau-grün.",
    "s_uranus_3": "Der Planet liegt auf der Seite und rollt so um die Sonne.",
-   "r_flamme": "Wow, du hast die Sonne gescannt! Dafür bekommst du den Flammen-Anzug. Du findest ihn in deinem Quartier im Schrank."
+   "r_flamme": "Wow, du hast die Sonne gescannt! Dafür bekommst du den Flammen-Anzug. Du findest ihn in deinem Quartier im Schrank.",
+   "j_intro": "Willkommen im Sprung-Labor! Auf der Erde springst du etwa 40 Zentimeter hoch. Was glaubst du: Wo kannst du am höchsten springen?",
+   "j_guess": "Gute Vermutung! Jetzt testen wir es. Tippe auf einen Ort und dann auf «Springen».",
+   "j_erde": "Auf der Erde: etwa 40 Zentimeter. So hoch wie ein Stuhl.",
+   "j_mond": "Auf dem Mond: fast zweieinhalb Meter! Höher als eine Zimmertür. Und du schwebst ganz langsam wieder herunter.",
+   "j_mars": "Auf dem Mars: etwa einen Meter. Fast so hoch, wie du gross bist.",
+   "j_jupiter": "Auf dem Jupiter: nur etwa 16 Zentimeter. Kaum höher als eine Treppenstufe! Stehen könntest du dort übrigens gar nicht, denn Jupiter hat keinen festen Boden.",
+   "j_end": "Je stärker die Schwerkraft ist, desto weniger hoch kannst du springen. Der kleine Mond zieht nur schwach. Der riesige Jupiter zieht ganz stark.",
+   "j_quiz": "Letzte Frage: Wo zieht die Schwerkraft am stärksten?",
+   "j_done": "Richtig! Sprung-Test bestanden. Super gemacht!"
   };

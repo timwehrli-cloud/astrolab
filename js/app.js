@@ -475,11 +475,13 @@
         <div class="scr-h"><b>🎯 Missionskontrolle</b>${g ? `<span class="grp-pill">${esc(g.emoji || "👥")} Gruppe ${esc(g.name)} · ${g.members.length}</span>` : `<span class="grp-pill off">Keine Gruppe – auf der Mondbasis kannst du eine bilden</span>`}</div>
         <div class="pmis big"><span class="p-ic">🌍</span><div style="flex:1"><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn" data-m1>Nochmal</button>` : `<button class="btn primary big" data-m1>▶️ Start</button>`}</div>
         <h3 class="scr-sub">Nebenmissionen <small>allein spielbar</small></h3>
-        <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.body({ probe: true })}</span><div style="flex:1"><b>Die verschollene Raumsonde</b><small>Finde die verirrte Sonde mit Funk-Hinweisen. Ca. 10 Minuten · bis 9 ⭐${probeDone() ? ` · ✓ ${probeDone()}× gefunden` : ""}</small></div>${!m1Done() ? `<span class="ok-pill off">🔒 nach Mission 1</span>` : probeState().active ? `<button class="btn primary big" data-probe>▶️ Weiter</button>` : `<button class="btn primary big" data-probe>${probeDone() ? "🔁 Neue Sonde" : "▶️ Start"}</button>`}</div>
+        <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.body({ probe: true })}</span><div style="flex:1"><b>Die verschollene Raumsonde</b><small>Finde die verirrte Sonde mit Funk-Hinweisen. Ca. 5 Minuten · bis 9 ⭐${probeDone() ? ` · ✓ ${probeDone()}× gefunden` : ""}</small></div>${!m1Done() ? `<span class="ok-pill off">🔒 nach Mission 1</span>` : probeState().active ? `<button class="btn primary big" data-probe>▶️ Weiter</button>` : `<button class="btn primary big" data-probe>${probeDone() ? "🔁 Neue Sonde" : "▶️ Start"}</button>`}</div>
+        <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.icon("planeten")}</span><div style="flex:1"><b>Sprung-Labor</b><small>Wie hoch springst du auf Mond, Mars und Jupiter? Ca. 5 Minuten · 6 ⭐${jumpDone() ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? `<span class="ok-pill off">🔒 nach Mission 1</span>` : `<button class="btn primary big" data-jumplab>${jumpDone() ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>
         <p class="mute" style="margin:10px 2px">Weitere Missionen gibt es am <b>Missionsterminal</b> auf der Mondbasis. Bald kommen:</p>
         ${D.all().filter(o => o.mission).map(o => `<div class="mission"><span class="ic" style="width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span><div><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span style="margin-left:auto">🔒</span></div>`).join("")}
         ${g && others.some(m => !here.has(m.id)) ? `<p class="mute" style="font-size:14px;margin-top:10px">Durchsichtig = gerade nicht online.</p>` : ""}</div>`, ppl);
       $$("[data-m1]", scr).forEach(x => x.onclick = startM1);
+      $$("[data-jumplab]", scr).forEach(x => x.onclick = () => { const st = $("#station"); if (st) st.remove(); emit("stationClose"); jumpStart(); });
       $$("[data-probe]", scr).forEach(x => x.onclick = () => { const st = $("#station"); if (st) st.remove(); emit("stationClose"); probeStart(); });
     };
     draw(S.base);
@@ -967,6 +969,98 @@
       if (b) { b.disabled = false; b.textContent = "📡 Nach der Sonde suchen"; }
       probeBubble("wrong");
     }
+  }
+
+  /* =================================================================
+     Nebenmission «Sprung-Labor» (allein, ca. 5 Minuten)
+     Die eigene Figur springt auf Erde, Mond, Mars und Jupiter. Höhe = 40 cm × (Erd-Schwerkraft / Schwerkraft dort)
+     ================================================================= */
+  const JUMP = [["erde", "Erde", 9.81], ["mond", "Mond", 1.62], ["mars", "Mars", 3.71], ["jupiter", "Jupiter", 24.79]];
+  const jumpH = g => .4 * 9.81 / g;
+  const fmtH = h => h >= 1 ? h.toFixed(1).replace(".", ",") + " m" : Math.round(h * 100) + " cm";
+  const jumpDone = () => S.prog["mission/sprung"] > 0;
+  function jumpScene(place) {
+    const id = "js" + Date.now() % 100000, PX = 105, G = 392;        // 1 m = 105 Bildpunkte, Boden bei y=392
+    const sky = { erde: ["#5BA8F0", "#CDE8FF"], mond: ["#02030A", "#0B0F1E"], mars: ["#C9925A", "#E8C49A"], jupiter: ["#2A1A10", "#5A3A22"] }[place];
+    const ground = { erde: ["#4CAF50", "#2E7D32"], mond: ["#9C978F", "#4A4641"], mars: ["#C1440E", "#7A2A0A"], jupiter: ["#8A94A3", "#4B5563"] }[place];
+    const marks = [0, .5, 1, 1.5, 2, 2.5].map(m => `<line x1="96" y1="${G - m * PX}" x2="${m % 1 ? 108 : 116}" y2="${G - m * PX}" stroke="#fff" stroke-width="${m % 1 ? 2 : 3}"/>${m % 1 ? "" : `<text x="122" y="${G - m * PX + 6}" font-size="17" font-weight="800" fill="#fff" stroke="#0B0F1A" stroke-width="3" paint-order="stroke">${m} m</text>`}`).join("");
+    return `<svg viewBox="0 0 800 450" class="jump-scene" xmlns="http://www.w3.org/2000/svg">
+      <defs>${window.AL_FX ? window.AL_FX.defs(id) : ""}<linearGradient id="${id}sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+        <linearGradient id="${id}gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ground[0]}"/><stop offset="1" stop-color="${ground[1]}"/></linearGradient>
+        ${place === "jupiter" ? `<pattern id="${id}jp" patternUnits="userSpaceOnUse" width="1600" height="800" x="-300" y="-250"><image href="tex/2k_jupiter.jpg" width="1600" height="800" preserveAspectRatio="none"/><animateTransform attributeName="patternTransform" type="translate" from="0 0" to="-1600 0" dur="200s" repeatCount="indefinite"/></pattern>` : ""}</defs>
+      <rect width="800" height="450" fill="url(#${id}sk)"/>
+      ${place === "mond" ? `<circle cx="640" cy="90" r="46" fill="url(#${id}gr)" opacity="0"/><circle cx="650" cy="86" r="40" fill="#3B82F6"/><path d="M630 70 q14 -8 26 2 q-4 14 -18 12Z M652 96 q12 -4 18 6 q-8 10 -16 4Z" fill="#22A35A"/><circle cx="650" cy="86" r="40" fill="none" stroke="#93C5FD" stroke-width="3" opacity=".6"/>${Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 197) % 800}" cy="${(i * 71) % 300}" r="${i % 3 ? .8 : 1.4}" fill="#fff" opacity=".7"/>`).join("")}` : ""}
+      ${place === "erde" ? `<circle cx="680" cy="70" r="34" fill="#FFE27A"/><ellipse cx="300" cy="90" rx="70" ry="20" fill="#fff" opacity=".85"/><ellipse cx="560" cy="150" rx="50" ry="14" fill="#fff" opacity=".7"/>` : ""}
+      ${place === "mars" ? `<circle cx="660" cy="80" r="18" fill="#F8F0E0" opacity=".9"/><path d="M0 330 L120 300 L240 318 L380 290 L520 316 L680 296 L800 312 L800 400 L0 400Z" fill="#A8522A" opacity=".7"/>` : ""}
+      ${place === "jupiter" ? `<rect width="800" height="450" fill="url(#${id}jp)" opacity=".95"/><rect width="800" height="450" fill="#000" opacity=".15"/>` : ""}
+      ${place === "jupiter" ? `<g filter="url(#${id}v3s)"><rect x="40" y="${G}" width="720" height="26" rx="8" fill="url(#${id}gr)"/></g><path d="M120 ${G + 26} L150 ${G + 70} M680 ${G + 26} L650 ${G + 70}" stroke="#6B7280" stroke-width="6"/><text x="400" y="${G + 19}" font-size="14" font-weight="800" text-anchor="middle" fill="#E5E7EB" letter-spacing="2">MESSPLATTFORM</text>`
+        : `<rect x="0" y="${G}" width="800" height="${450 - G}" fill="url(#${id}gr)"/><rect x="0" y="${G}" width="800" height="${450 - G}" fill="url(#${id}grain)" opacity=".6"/>${place === "mond" ? `<ellipse cx="620" cy="${G + 30}" rx="70" ry="12" fill="#4A4641"/><ellipse cx="200" cy="${G + 40}" rx="40" ry="7" fill="#4A4641"/>` : ""}`}
+      <!-- Messwand mit Tür (2 m) zum Vergleichen -->
+      <g filter="url(#${id}v3f)"><rect x="92" y="${G - 2.75 * PX}" width="8" height="${2.75 * PX}" fill="#E5E7EB"/></g>${marks}
+      <g opacity=".85"><rect x="610" y="${G - 2 * PX}" width="${.9 * PX}" height="${2 * PX}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><text x="${610 + .45 * PX}" y="${G - 2 * PX - 10}" font-size="15" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0B0F1A" stroke-width="3" paint-order="stroke">Tür 2 m</text></g>
+      <line id="jmark" x1="100" x2="560" y1="${G}" y2="${G}" stroke="#FDE047" stroke-width="3" stroke-dasharray="6 5" opacity="0"/>
+      <text id="jlabel" x="560" y="${G}" font-size="24" font-weight="800" text-anchor="end" fill="#FDE047" stroke="#0B0F1A" stroke-width="4" paint-order="stroke" opacity="0"></text>
+      <ellipse id="jshadow" cx="360" cy="${G + 4}" rx="44" ry="8" fill="#000" opacity=".35"/>
+      <g id="jfig" transform="translate(315 ${G - 1.3 * PX})"><svg width="${1.3 * PX * 200 / 320}" height="${1.3 * PX}" viewBox="0 0 200 320">${A.svg(ex().avatar, ex().outfit, { noPet: true }).replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "")}</svg></g>
+      <g id="jdust" opacity="0">${Array.from({ length: 10 }, (_, i) => `<circle cx="${360 + (i - 5) * 9}" cy="${G - 2}" r="${3 + i % 3}" fill="${place === "erde" ? "#A3A3A3" : ground[0]}"/>`).join("")}</g>
+    </svg>`;
+  }
+  function jumpStart() {
+    const el = document.createElement("div"); el.className = "station lab"; el.id = "lab";
+    const res = {}, J = { guess: null, place: "erde", busy: false };
+    el.innerHTML = `<div class="st-head"><span class="lab-ic">${window.AL_HOLO.icon("planeten")}</span><h2>Sprung-Labor</h2><span class="pill">Nebenmission · ca. 5 Min</span><button class="btn x" type="button" style="margin-left:auto">✕ Schliessen</button></div>
+      <div class="lab-body"><div class="lab-stage" id="jstage"></div><div class="lab-side"><div class="kmsg lab-k"><div class="kmsg-h"><span class="kdot"></span><b>KOSMO</b></div><p class="kosmo-say" id="jsay"></p></div><div id="jctl"></div></div></div>`;
+    document.body.appendChild(el);
+    $(".x", el).onclick = () => { speakStop(); el.remove(); };
+    const say = (key, extra) => { $("#jsay", el).textContent = KT[key] + (extra || ""); speak(KT[key], true, key); };
+    const stage = () => { $("#jstage", el).innerHTML = jumpScene(J.place); };
+    const ctl = () => {
+      const C = $("#jctl", el);
+      if (!J.guess) { C.innerHTML = `<p class="lab-q">Wo springst du am höchsten?</p><div class="lab-places">${JUMP.slice(1).map(([id, n]) => `<button class="lab-pl" data-g="${id}">${window.AL_HOLO.body(D.byId(id))}<b>${n}</b></button>`).join("")}</div>`;
+        $$("[data-g]", C).forEach(b => b.onclick = () => { J.guess = b.dataset.g; window.AL_SOUND.play("blip"); say("j_guess"); ctl(); }); return; }
+      const all = JUMP.every(([id]) => res[id] != null);
+      C.innerHTML = `<div class="lab-places">${JUMP.map(([id, n]) => `<button class="lab-pl${J.place === id ? " on" : ""}${res[id] != null ? " ok" : ""}" data-p="${id}">${window.AL_HOLO.body(D.byId(id))}<b>${n}</b><small>${res[id] != null ? fmtH(res[id]) : "?"}</small></button>`).join("")}</div>
+        <button class="btn primary big block lab-go" data-jump ${J.busy ? "disabled" : ""}>🦘 Springen!</button>
+        <div class="lab-bars">${JUMP.map(([id, n]) => `<div class="lab-bar"><span>${n}</span><i style="width:${res[id] != null ? Math.max(3, res[id] / 2.5 * 100) : 0}%"></i><em>${res[id] != null ? fmtH(res[id]) : ""}</em></div>`).join("")}</div>
+        ${all ? `<button class="btn big block" data-quiz style="margin-top:10px">Weiter zur letzten Frage ➜</button>` : `<p class="mute" style="font-size:14px;margin:8px 0 0">Teste alle vier Orte.</p>`}`;
+      $$("[data-p]", C).forEach(b => b.onclick = () => { if (J.busy) return; J.place = b.dataset.p; window.AL_SOUND.play("blip"); stage(); ctl(); });
+      $("[data-jump]", C).onclick = jump;
+      const q = $("[data-quiz]", C); if (q) q.onclick = quiz;
+    };
+    function jump() {
+      if (J.busy) return; J.busy = true; ctl();
+      const [id, , g] = JUMP.find(x => x[0] === J.place), h = jumpH(g), T = Math.max(.45, 2 * Math.sqrt(2 * h / g)) * 1000, PX = 105, G = 392;
+      const fig = $("#jfig", el), sh = $("#jshadow", el), y0 = G - 1.3 * PX, t0 = performance.now();
+      window.AL_SOUND.play("go");
+      const step = now => {
+        const t = Math.min(1, (now - t0) / T), y = 4 * h * t * (1 - t);       // Wurfparabel
+        fig.setAttribute("transform", `translate(315 ${y0 - y * PX})`); sh.setAttribute("rx", 44 - Math.min(30, y * 14)); sh.setAttribute("opacity", .35 - Math.min(.25, y * .1));
+        if (t < 1) return requestAnimationFrame(step);
+        res[id] = Math.max(res[id] || 0, h); J.busy = false;
+        const mk = $("#jmark", el), lb = $("#jlabel", el), yy = G - h * PX;   // Fuss-Höhe am höchsten Punkt
+        mk.setAttribute("y1", yy); mk.setAttribute("y2", yy); mk.setAttribute("opacity", 1); lb.setAttribute("y", yy - 8); lb.setAttribute("opacity", 1); lb.textContent = fmtH(h);
+        const du = $("#jdust", el); du.setAttribute("opacity", 1); du.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-14px)" }], { duration: 700, fill: "forwards" });
+        window.AL_SOUND.play("blip"); say("j_" + id); ctl();
+      };
+      requestAnimationFrame(step);
+    }
+    function quiz() {
+      say("j_end");
+      const C = $("#jctl", el), right = J.guess === "mond";
+      C.innerHTML = `<p class="lab-q">${right ? "✓ Deine Vermutung «Mond» war richtig!" : `Deine Vermutung war «${esc(D.byId(J.guess).name)}». Am höchsten springt man auf dem <b>Mond</b>.`}</p>
+        <p class="lab-q" style="margin-top:12px">${esc(KT.j_quiz)}</p><div class="lab-places">${JUMP.map(([id, n]) => `<button class="lab-pl" data-a="${id}">${window.AL_HOLO.body(D.byId(id))}<b>${n}</b></button>`).join("")}</div><p id="jfb" class="lab-q"></p>`;
+      setTimeout(() => speak(KT.j_quiz, true, "j_quiz"), 9000);
+      $$("[data-a]", C).forEach(b => b.onclick = async () => {
+        if (b.dataset.a !== "jupiter") { window.AL_SOUND.play("error"); b.classList.add("wrong"); $("#jfb", C).textContent = "Fast! Schau nochmal: Wo bist du am wenigsten hoch gesprungen?"; return; }
+        b.classList.add("right"); window.AL_SOUND.play("fanfare"); say("j_done");
+        const first = !jumpDone();
+        try { const st = await S.be.award(S.token, "mission", "sprung", 6, { name: "Nebenmission: Sprung-Labor" }); S.prog["mission/sprung"] = st; } catch (e) { toast(e.message); }
+        refreshMe(); checkRank(); checkClass();
+        C.innerHTML = `<p class="lab-q">🏆 <b>Sprung-Test bestanden!</b>${first ? " +6 ⭐ und 1 Mondstein für eure Klasse." : ""}</p><p class="mute">Merke: <b>Starke Schwerkraft</b> → du springst wenig hoch. <b>Schwache Schwerkraft</b> → du springst hoch.</p><button class="btn primary big block" data-end>Fertig ✓</button>`;
+        $("[data-end]", C).onclick = () => { speakStop(); el.remove(); };
+      });
+    }
+    stage(); ctl(); setTimeout(() => say("j_intro"), 300);
   }
 
   /* =================================================================

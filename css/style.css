@@ -830,3 +830,24 @@ body.ingame .chip.kchip.on .hico { filter: drop-shadow(0 0 2px rgba(4,19,28,.6))
 .kside.min { z-index: 40; }
 .reward-fig { width: 170px; margin: 0 auto; filter: drop-shadow(0 0 24px rgba(255,140,0,.55)); animation: zfloat 4s ease-in-out infinite; }
 .reward-fig svg { width: 100%; display: block; }
+/* Sprung-Labor */
+.lab { z-index: 70; }
+.lab .lab-ic .hico { width: 40px; height: 40px; }
+.lab-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr minmax(300px, 380px); gap: 14px; padding: 10px 14px 14px; }
+.lab-stage { display: flex; align-items: center; justify-content: center; min-height: 0; }
+.jump-scene { width: 100%; max-height: 100%; aspect-ratio: 16 / 9; border: 2px solid rgba(94,234,212,.45); display: block; }
+.lab-side { overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.lab-k { position: static; width: auto; }
+.lab-q { font-size: 18px; margin: 4px 0 8px; }
+.lab-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; }
+.lab-pl { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; background: rgba(94,234,212,.06); border: 2px solid rgba(94,234,212,.35); color: #E6FFFB; font-size: 15px; min-height: 92px; cursor: pointer; }
+.lab-pl .hico { width: 38px; height: 38px; } .lab-pl small { color: #FDE68A; font-weight: 800; font-size: 14px; }
+.lab-pl.on { border-color: #5EEAD4; background: rgba(94,234,212,.25); box-shadow: 0 0 12px rgba(94,234,212,.5); }
+.lab-pl.ok:not(.on) { border-color: rgba(253,230,138,.6); }
+.lab-pl.right { border-color: #22C55E; background: rgba(34,197,94,.25); } .lab-pl.wrong { border-color: #EF4444; background: rgba(239,68,68,.18); }
+.lab-go { margin-top: 10px; font-size: 22px; min-height: 60px; }
+.lab-bars { margin-top: 12px; display: grid; gap: 6px; }
+.lab-bar { display: grid; grid-template-columns: 70px 1fr 64px; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+.lab-bar i { display: block; height: 16px; background: linear-gradient(90deg, #14B8A6, #5EEAD4); box-shadow: 0 0 8px rgba(94,234,212,.6); transition: width .6s; }
+.lab-bar em { font-style: normal; color: #FDE68A; text-align: right; }
+@media (max-width: 900px) { .lab-body { grid-template-columns: 1fr; overflow: auto; } }
