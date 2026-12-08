@@ -2,7 +2,7 @@
 name: Planetenbilder laden
 on:
   push:
-    paths: [".github/workflows/texturen.yml"]
+    paths: [".github/workflows/texturen.yml", ".github/scripts/monde.py"]
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -19,6 +19,11 @@ jobs:
               curl -fsSL -A "Mozilla/5.0" --retry 3 "https://www.solarsystemscope.com/textures/download/$f" -o "tex/$f" && echo "OK $f" || { echo "FEHLT $f"; rm -f "tex/$f"; }
             fi
           done
+          ls -la tex
+      - name: Monde und Zwergplaneten (NASA/JPL/USGS)
+        run: |
+          pip install --quiet pillow
+          python3 .github/scripts/monde.py
           ls -la tex
       - name: Speichern
         run: |
