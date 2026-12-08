@@ -546,11 +546,15 @@
     const v = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)), pick = re => v.find(x => re.test(x.name));
     return pick(/natural|neural|online/i) || pick(/premium|enhanced|erweitert/i) || pick(/Google/i) || pick(/Anna|Petra|Helena|Katja|Markus|Yannick|Conrad/i) || v.find(x => /CH/i.test(x.lang)) || v[0] || null;
   }
+  /* Englische Wörter so schreiben, wie man sie ausspricht (nur für die Gerätestimme) */
+  const SAYFIX = { computer: "kompjuter", scanner: "skänner", scannen: "skännen", scanne: "skänne", kuiper: "käuper", quiz: "kwis", laptop: "läptop", rover: "rower", voyager: "woijädscher" };
+  const sayFix = t => Object.entries(SAYFIX).reduce((a, [w, r]) => a.replace(new RegExp(w, "gi"), m => m[0] === m[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r), t);
+  const textOf = key => key && key.startsWith("g_") ? ((window.AL_GLOSSAR || {})[key.slice(2)] || {}).t : KT[key];
   function speak(t, auto, key) {
-    if (auto && !window.AL_SOUND.on) return;
+    if (!window.AL_SOUND.on) return;          // Ton aus: Kosmo zeigt nur den Text
     speakStop();
     const rec = key && VIDX && VIDX[key];
-    if (rec && window.AL_SOUND.on && KT[key] === rec.text) {
+    if (rec && textOf(key) === rec.text) {
       window.AL_SOUND.voice("voice/" + rec.file, () => talk(true), ok => { talk(false); if (!ok) ttsSpeak(t, auto); });
       return;
     }
@@ -558,11 +562,49 @@
   }
   function ttsSpeak(t, auto) {
     try {
-      const u = new SpeechSynthesisUtterance(String(t).replace(/[«»]/g, "").replace(/[^\p{L}\p{N}\s.,!?:'’-]/gu, ""));
+      const u = new SpeechSynthesisUtterance(sayFix(String(t)).replace(/[«»]/g, "").replace(/[^\p{L}\p{N}\s.,!?:'’-]/gu, ""));
       u.lang = "de-DE"; u.voice = bestVoice(); u.rate = .92; u.pitch = 1;
       u.onstart = () => talk(true); u.onend = u.onerror = () => talk(false);
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) { if (!auto) toast("Vorlesen geht auf diesem Gerät leider nicht."); }
+  }
+  /* ---------- Schwierige Wörter: antippen → Kosmo erklärt ---------- */
+  const GL = window.AL_GLOSSAR || {};
+  const GLMAP = {}; Object.entries(GL).forEach(([k, g]) => g.w.forEach(w => GLMAP[w.toLowerCase()] = k));
+  const GLRE = new RegExp("(^|[^\\p{L}])(" + Object.keys(GLMAP).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(?![\\p{L}])", "giu");
+  const TERM_ROOTS = ".panel-b, .kosmo-say, .moon-panel, .bp-card, .int-scr, .scan-data, .sheet p";
+  function markTerms(root) {
+    const used = new Set($$(".term", root).map(t => t.dataset.term));
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest("button, a, input, textarea, select, .term, h1, h2, svg, script, style, .w-kid, .kpill") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+    nodes.forEach(n => {
+      const txt = n.nodeValue; GLRE.lastIndex = 0; let m, last = 0, frag = null;
+      while ((m = GLRE.exec(txt))) {
+        const w = m[2], at = m.index + m[1].length, k = GLMAP[w.toLowerCase()]; if (!k || used.has(k)) continue; used.add(k);
+        frag = frag || document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(txt.slice(last, at)));
+        const b = document.createElement("button"); b.type = "button"; b.className = "term"; b.dataset.term = k; b.textContent = w; b.title = "Antippen: Kosmo erklärt das Wort"; frag.appendChild(b);
+        last = at + w.length;
+      }
+      if (frag) { frag.appendChild(document.createTextNode(txt.slice(last))); n.parentNode.replaceChild(frag, n); }
+    });
+  }
+  let termRaf = 0;
+  new MutationObserver(() => { if (termRaf) return; termRaf = requestAnimationFrame(() => { termRaf = 0; $$(TERM_ROOTS).forEach(markTerms); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  document.addEventListener("click", e => { const t = e.target.closest && e.target.closest(".term"); if (!t) return; e.preventDefault(); e.stopPropagation(); showTerm(t.dataset.term, t.textContent); }, true);
+  function showTerm(k, word) {
+    const g = GL[k]; if (!g) return;
+    let el = $("#kterm"); if (!el) { el = document.createElement("div"); el.id = "kterm"; document.body.appendChild(el); }
+    const snd = window.AL_SOUND.on;
+    el.className = "kterm";
+    el.innerHTML = `<div class="kmsg"><div class="kmsg-h"><span class="kdot"></span><b>KOSMO ERKLÄRT</b>${snd ? `<span class="kwave">${"<i></i>".repeat(9)}</span>` : ""}<button type="button" class="kmin" data-x title="Schliessen">✕</button></div>
+      <p class="kterm-w">${esc(word.charAt(0).toUpperCase() + word.slice(1))}</p><p class="kosmo-say kterm-t"><span class="term" data-term="${k}" hidden></span>${esc(g.t)}</p>
+      <div class="kosmo-btns">${snd ? `<button type="button" class="kbtn ghost" data-again>🔁 Nochmal hören</button>` : ""}<button type="button" class="kbtn" data-x>Verstanden ✓</button></div></div>`;
+    window.AL_SOUND.play("blip");
+    const close = () => { speakStop(); el.remove(); };
+    $$("[data-x]", el).forEach(b => b.onclick = close);
+    const ag = $("[data-again]", el); if (ag) ag.onclick = () => speak(g.t, false, "g_" + k);
+    speak(g.t, false, "g_" + k);
   }
   const elRect = sel => () => {
     const e = $(sel); if (!e) return null;
@@ -621,7 +663,7 @@
     if (st.finish) return tutFinish();
     if (st.quiz) return tutQuiz(st.quiz, 0);
     const txt = typeof st.say === "function" ? st.say() : st.say || KT[st.v];
-    const k = bubble(`<p class="kosmo-say" id="ksay"></p><div class="kosmo-btns"><button type="button" class="kbtn ghost" data-say="${esc(txt)}" data-v="${st.v || ""}">🔁 Nochmal hören</button>${st.btn ? `<button type="button" class="kbtn" data-next>${esc(st.btn)}</button>` : ""}</div>`);
+    const k = bubble(`<p class="kosmo-say" id="ksay"></p><div class="kosmo-btns">${window.AL_SOUND.on ? `<button type="button" class="kbtn ghost" data-say="${esc(txt)}" data-v="${st.v || ""}">🔁 Nochmal hören</button>` : ""}${st.btn ? `<button type="button" class="kbtn" data-next>${esc(st.btn)}</button>` : ""}</div>`);
     typeInto($("#ksay", k), txt); window.AL_SOUND.play("radio"); speak(txt, true, st.v);
     const nb = $("[data-next]", k); if (nb) nb.onclick = () => { window.AL_SOUND.play("blip"); tutNext(); };
     if (st.wait) { TUT.ev = st.wait; TUT.h = a => { if (!st.ok || st.ok(a)) tutNext(); }; onEv(st.wait, TUT.h); }
@@ -633,7 +675,7 @@
   }
   function tutQuiz(Q, n) {
     const [q, opts, ok] = Q[n];
-    const k = bubble(`<p class="kosmo-say"><span class="kq">QUIZ ${n + 1}/${Q.length}</span> ${esc(q)}</p><div class="kosmo-quiz">${opts.map((o, i) => `<button type="button" class="kbtn opt" data-a="${i}"><span>${"ABC"[i]}</span>${esc(o)}</button>`).join("")}</div><div class="kosmo-btns"><button type="button" class="kbtn ghost" data-say="${esc(q + " " + opts.join(", oder "))}" data-v="quiz${n + 1}">🔁 Nochmal hören</button><span class="kosmo-fb" id="kfb"></span></div>`);
+    const k = bubble(`<p class="kosmo-say"><span class="kq">QUIZ ${n + 1}/${Q.length}</span> ${esc(q)}</p><div class="kosmo-quiz">${opts.map((o, i) => `<button type="button" class="kbtn opt" data-a="${i}"><span>${"ABC"[i]}</span>${esc(o)}</button>`).join("")}</div><div class="kosmo-btns">${window.AL_SOUND.on ? `<button type="button" class="kbtn ghost" data-say="${esc(q + " " + opts.join(", oder "))}" data-v="quiz${n + 1}">🔁 Nochmal hören</button>` : ""}<span class="kosmo-fb" id="kfb"></span></div>`);
     speak(q + " " + opts.join(", oder "), true, "quiz" + (n + 1));
     $$("[data-a]", k).forEach(b => b.onclick = () => {
       if (+b.dataset.a === ok) { window.AL_SOUND.play("chime"); b.classList.add("right"); $("#kfb").textContent = "Richtig! 🎉"; speak("Richtig!", true, "richtig"); setTimeout(() => n + 1 < Q.length ? tutQuiz(Q, n + 1) : tutNext(), 900); }

@@ -2,7 +2,7 @@
 name: Kosmo-Stimme
 on:
   push:
-    paths: ["js/kosmo-text.js", ".github/scripts/kosmo_stimme.py", ".github/workflows/kosmo-stimme.yml"]
+    paths: ["js/kosmo-text.js", "js/glossar.js", ".github/scripts/kosmo_stimme.py", ".github/workflows/kosmo-stimme.yml"]
   workflow_dispatch: {}
 permissions:
   contents: write

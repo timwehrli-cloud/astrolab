@@ -807,3 +807,11 @@ body.ingame .chip.kchip.on .hico { filter: drop-shadow(0 0 2px rgba(4,19,28,.6))
 .w-g { border: 1.5px solid rgba(94,234,212,.35); padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .w-g b { width: 100%; }
 .w-online { margin-top: 14px; color: #9FD9D0; display: flex; align-items: center; gap: 8px; }
 @media (max-width: 900px) { .w-body { grid-template-columns: 1fr; overflow: auto; } .w-right { border-left: 0; padding-left: 0; } .w-map { min-height: 260px; } }
+/* Schwierige Wörter (antippen → Kosmo erklärt) */
+.term { font: inherit; color: inherit; background: rgba(94,234,212,.12); border: 0; border-bottom: 2px dotted #5EEAD4; padding: 0 2px; margin: 0; cursor: help; border-radius: 0; line-height: inherit; }
+.term:hover, .term:focus-visible { background: rgba(94,234,212,.3); outline: none; }
+.term::after { content: "?"; font-size: .62em; font-weight: 800; vertical-align: super; color: #5EEAD4; margin-left: 1px; }
+.kterm { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 1000; width: min(560px, calc(100vw - 24px)); animation: pop .2s; }
+.kterm .kmsg { margin: 0; }
+.kterm-w { font-size: 24px; font-weight: 800; color: #CFFAF4; margin: 6px 0 2px; text-shadow: 0 0 10px rgba(94,234,212,.5); }
+.kterm-t { font-size: 19px; }
