@@ -46,8 +46,8 @@
   function stars(n, w, h, seed) { const r = R(0, 1, seed); let s = ""; for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, z = r(); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(z * 1.2 + .25).toFixed(2)}" fill="#fff" opacity="${(.3 + z * .6).toFixed(2)}"/>`; } return s; }
 
   /* ---------- Übersicht ---------- */
-  function scene() {
-    const id = "st" + (++uid);
+  function scene(o) {
+    o = o || {}; const id = "st" + (++uid), M = new Set(o.mods || []), st = o.stages || 0, nm = String(o.className || "Unsere Klasse").replace(/[<&>"]/g, "").slice(0, 22);
     const tag = (x, y, lx, ly, txt, icon, tab) => `<g class="tag" data-tab="${tab}"><line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#FFD54A" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4" fill="#FFD54A"/>
       <rect x="${lx - 92}" y="${ly - 21}" width="184" height="42" rx="21" fill="rgba(10,16,52,.88)" stroke="#FFD54A" stroke-width="2"/><text x="${lx}" y="${ly + 6}" font-size="18" font-weight="800" text-anchor="middle" fill="#FFE58A">${icon} ${txt}</text></g>`;
     return `<svg viewBox="0 0 1200 680" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Bricolage Grotesque, Atkinson Hyperlegible, sans-serif" class="st-scene">
@@ -61,6 +61,9 @@
   <g clip-path="url(#${id}ec)"><rect x="-500" y="540" width="2200" height="1200" fill="url(#${id}earth)"/><rect x="-500" y="540" width="2200" height="1200" fill="url(#${id}night)"/></g>
   <circle cx="600" cy="1660" r="1135" fill="url(#${id}atm)"/>
   <g class="st-float">
+    ${st >= 3 ? `<g class="cls-part"><ellipse cx="600" cy="330" rx="330" ry="70" fill="none" stroke="#475569" stroke-width="22"/><ellipse cx="600" cy="330" rx="330" ry="70" fill="none" stroke="url(#${id}met)" stroke-width="18"/><ellipse cx="600" cy="330" rx="330" ry="70" fill="none" stroke="#FDE68A" stroke-width="2" stroke-dasharray="6 26" opacity=".8"><animate attributeName="stroke-dashoffset" values="0;-64" dur="3s" repeatCount="indefinite"/></ellipse><path d="M600 260 V312 M600 348 V400 M300 330 H350 M850 330 H900" stroke="url(#${id}met)" stroke-width="5"/></g>` : ""}
+    ${st >= 2 ? `<g class="cls-part" transform="translate(740 70) rotate(-24)"><rect x="0" y="0" width="120" height="34" rx="6" fill="url(#${id}mod)" stroke="#475569"/><rect x="110" y="-3" width="22" height="40" rx="4" fill="#1F2937"/><circle cx="132" cy="17" r="14" fill="#0B1E4D" stroke="#64748B" stroke-width="3"/><rect x="18" y="-26" width="80" height="20" fill="url(#${id}sol)" stroke="#0F1A44"/><rect x="18" y="-26" width="80" height="20" fill="url(#${id}cell)"/><rect x="18" y="40" width="80" height="20" fill="url(#${id}sol)" stroke="#0F1A44"/><rect x="18" y="40" width="80" height="20" fill="url(#${id}cell)"/><rect x="10" y="10" width="30" height="14" rx="2" fill="url(#${id}gold)"/></g>` : ""}
+    ${M.has("solar") ? wing(id, 410, 112, 80, 140, false) + wing(id, 710, 112, 80, 140, false) : ""}
     <!-- hintere Solarflügel -->
     ${wing(id, 120, 70, 120, 175, false)}${wing(id, 120, 300, 120, 175, true)}
     ${wing(id, 960, 70, 120, 175, false)}${wing(id, 960, 300, 120, 175, true)}
@@ -88,6 +91,11 @@
       <path d="M600 462 V492 M580 462 L600 477 L620 462 M580 492 L600 477 L620 492" stroke="#1E293B" stroke-width="1.6"/>
       <circle cx="590" cy="470" r="3" fill="#fff" opacity=".6"/>
     </g>
+    ${M.has("garten") ? `<g><rect x="452" y="378" width="16" height="30" fill="url(#${id}met)" stroke="#334155"/><rect x="400" y="404" width="130" height="48" rx="20" fill="rgba(190,240,255,.35)" stroke="#94A3B8" stroke-width="2"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${416 + i * 24} 446 q-4 -16 0 -24 q4 8 0 24" fill="#22C55E"/><path d="M${416 + i * 24} 446 q8 -12 12 -16 q-2 10 -12 16" fill="#16A34A"/><circle cx="${420 + i * 24}" cy="430" r="2.4" fill="${i % 2 ? "#EF4444" : "#FACC15"}"/>`).join("")}<rect x="400" y="404" width="130" height="48" rx="20" fill="none" stroke="#E2E8F0" stroke-width="1.5"/><path d="M412 414 Q440 408 470 410" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/></g>` : ""}
+    ${M.has("obs") ? `<g><rect x="868" y="330" width="34" height="34" rx="6" fill="url(#${id}mod)" stroke="#475569"/><path d="M880 330 L940 262 L956 276 L896 344Z" fill="url(#${id}mod)" stroke="#475569" stroke-width="1.3"/><circle cx="948" cy="269" r="11" fill="#0B1E4D" stroke="#64748B" stroke-width="3"/><circle cx="945" cy="266" r="3" fill="#7DD3FC" opacity=".8"/></g>` : ""}
+    ${M.has("dock") ? `<g><rect x="760" y="376" width="20" height="40" fill="url(#${id}met)" stroke="#334155"/><path d="M730 416 L810 416 L824 440 Q840 470 800 476 L740 476 Q700 470 716 440Z" fill="#F8FAFC" stroke="#475569" stroke-width="1.4"/><path d="M716 456 L700 470 L716 476Z M824 456 L840 470 L824 476Z" fill="#334155"/><rect x="736" y="474" width="68" height="8" rx="3" fill="#1F2937"/><circle cx="770" cy="438" r="7" fill="url(#${id}win)" stroke="#334155" stroke-width="2"/><path d="M740 482 L800 482 L790 500 L750 500Z" fill="#FFB020" opacity=".35"><animate attributeName="opacity" values=".15;.45;.15" dur=".4s" repeatCount="indefinite"/></path></g>` : ""}
+    ${M.has("antenne") ? `<g><rect x="497" y="226" width="6" height="36" fill="url(#${id}met)"/><path d="M470 214 Q500 250 530 214Z" fill="url(#${id}mod)" stroke="#475569" stroke-width="1.4"/><line x1="500" y1="230" x2="500" y2="200" stroke="#64748B" stroke-width="2"/><circle cx="500" cy="198" r="3" fill="#F43F5E"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></circle><path d="M512 190 q8 8 0 16 M518 184 q14 14 0 28" stroke="#7DD3FC" stroke-width="1.6" fill="none" opacity=".8"><animate attributeName="opacity" values="0;.9;0" dur="2s" repeatCount="indefinite"/></path></g>` : ""}
+    ${st >= 1 ? `<g class="cls-part"><rect x="640" y="232" width="190" height="28" rx="5" fill="#1E1B4B" stroke="#FFD54A" stroke-width="2"/><text x="735" y="251" font-size="15" font-weight="800" text-anchor="middle" fill="#FFE58A">🚩 ${nm}</text><line x1="680" y1="260" x2="680" y2="262" stroke="#94A3B8" stroke-width="3"/><line x1="790" y1="260" x2="790" y2="262" stroke="#94A3B8" stroke-width="3"/></g>` : ""}
     <!-- angedockte Kapsel oben -->
     <rect x="590" y="214" width="20" height="48" fill="url(#${id}met)" stroke="#334155"/>
     <path d="M574 214 L626 214 L616 168 Q600 156 584 168Z" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/><rect x="574" y="208" width="52" height="8" fill="#1F2937"/>
@@ -96,6 +104,7 @@
     <circle cx="112" cy="275" r="3" fill="#EF4444"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>
     <circle cx="1088" cy="275" r="3" fill="#22C55E"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" begin=".8s" repeatCount="indefinite"/></circle>
   </g>
+  ${st >= 4 ? `<g class="cls-part" transform="translate(150 470)"><animateTransform attributeName="transform" type="translate" values="150 470;170 462;150 470" dur="8s" repeatCount="indefinite"/><path d="M0 30 L150 16 Q190 22 196 34 Q190 46 150 52 L0 38Z" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/><path d="M40 30 L80 0 L110 20 L104 30Z M40 38 L80 68 L110 48 L104 38Z" fill="#CBD5E1" stroke="#475569"/><path d="M150 18 Q186 24 194 34 L150 34Z" fill="#1F2937"/><rect x="60" y="28" width="70" height="4" fill="#3B82F6"/><path d="M0 26 L-26 34 L0 42Z" fill="#FFB020"><animate attributeName="d" values="M0 26 L-26 34 L0 42Z;M0 25 L-40 34 L0 43Z;M0 26 L-26 34 L0 42Z" dur=".25s" repeatCount="indefinite"/></path></g>` : ""}
   ${tag(450, 316, 300, 200, "Quartier", "🛏️", "quarters")}
   ${tag(612, 470, 430, 560, "Missionskontrolle", "🎯", "missions")}
   ${tag(745, 316, 900, 200, "Logbuch", "📖", "log")}

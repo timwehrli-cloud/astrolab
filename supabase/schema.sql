@@ -183,3 +183,18 @@ grant execute on function public.kid_me(uuid)                              to an
 grant execute on function public.kid_award(uuid, text, text, int, jsonb)   to anon, authenticated;
 grant execute on function public.kid_extras_set(uuid, jsonb)               to anon, authenticated;
 grant execute on function public.kid_logout(uuid)                          to anon, authenticated;
+
+-- ---------- Klassen-Mission: alle Entdeckungen der Klasse zusammen ----------
+create or replace function public.kid_class_mission(p_token uuid)
+returns json language plpgsql security definer set search_path = public as $$
+declare s public.students;
+begin
+  s := public._kid_from_token(p_token);
+  return json_build_object(
+    'count', (select count(*) from public.progress p join public.students st on st.id = p.student_id
+               where st.class_id = s.class_id and p.module_id = 'entdeckt'),
+    'goal', coalesce(nullif((select settings->>'goal' from public.classes where id = s.class_id), '')::int, 300),
+    'kids', (select count(*) from public.students where class_id = s.class_id),
+    'mine', (select count(*) from public.progress where student_id = s.id and module_id = 'entdeckt'));
+end $$;
+grant execute on function public.kid_class_mission(uuid) to anon, authenticated;

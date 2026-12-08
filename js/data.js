@@ -176,9 +176,25 @@
       ["keiner", "Keiner", 0, ""], ["robo", "Mini-Roboter", 20, "robo"], ["alien", "Alien", 30, "alien"], ["katze", "Weltraum-Katze", 40, "katze"], ["ufo", "Mini-Ufo", 50, "ufo"]] }
   };
 
+  /* Eigene Module für die Raumstation (Preis in Sternen) */
+  const STATION_MODS = [
+    ["antenne", "Funkantenne", 15, "📡", "Empfängt Funksprüche von Raumsonden wie Voyager 1."],
+    ["garten", "Gewächshaus", 30, "🌱", "Hier wachsen Salat und Blumen – auch auf der echten ISS wird Gemüse angebaut."],
+    ["solar", "Zusatz-Solarflügel", 35, "🔆", "Mehr Strom aus Sonnenlicht für alle Geräte."],
+    ["obs", "Observatorium", 45, "🔭", "Ein Teleskop im All sieht schärfer, weil keine Luft stört."],
+    ["dock", "Andockstation", 60, "🚀", "Hier legen Versorgungsraumschiffe mit Essen und Material an."]
+  ];
+  /* Klassen-Mission: Anteil am Klassenziel → gemeinsamer Ausbau */
+  const CLASS_STAGES = [
+    [.25, "Klassen-Banner", "🚩", "Euer Klassenname leuchtet auf dem Gitterträger."],
+    [.5, "Weltraumteleskop", "🛰️", "Ein grosses Teleskop schwebt neben eurer Station."],
+    [.75, "Wohnring", "⭕", "Ein riesiger Ring. Würde er sich drehen, entstünde eine Art künstliche Schwerkraft."],
+    [1, "Raumfähre", "🛸", "Eine grosse Raumfähre besucht eure Station – Mission erfüllt!"]
+  ];
+
   const RANKS = [[0, "Raumkadett:in"], [15, "Pilot:in"], [40, "Navigator:in"], [75, "Kommandant:in"], [110, "Weltraum-Legende"]];
 
-  window.AL_DATA = { LY, KM, BODIES, MOONS, DEEP, LEVELS, SHOP, RANKS,
+  window.AL_DATA = { LY, KM, BODIES, MOONS, DEEP, LEVELS, SHOP, RANKS, STATION_MODS, CLASS_STAGES,
     all: () => [...BODIES, ...MOONS, ...DEEP],
     byId: id => [...BODIES, ...MOONS, ...DEEP].find(o => o.id === id) };
 })();

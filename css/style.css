@@ -327,3 +327,35 @@ table.kids .kn .face svg { width: 100%; height: 100%; }
 .hero-logo { margin-bottom: 10px; }
 .brand svg.al-logo, .logo svg.al-logo { width: 40px; height: 40px; }
 .lp-top .logo svg.al-logo { width: 56px; height: 56px; }
+
+/* Ton-Knopf */
+.sndbtn { font-weight: 700; font-size: 14px; color: var(--ink); cursor: pointer; }
+.sndbtn:disabled { opacity: .6; cursor: default; }
+/* Klassen-Mission */
+.cm { background: rgba(14,20,64,.9); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.cm-h { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cm-h b { color: var(--gold); }
+.cm-bar { position: relative; height: 16px; border-radius: 8px; background: #0A0F33; border: 1px solid var(--line); margin: 14px 0 10px; }
+.cm-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: linear-gradient(90deg, #3DDC97, #4F8CFF, #A78BFA); }
+.cm-mark { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; background: #1C2560; border: 2px solid var(--line); display: grid; place-items: center; font-size: 15px; filter: grayscale(1); opacity: .7; }
+.cm-mark.ok { filter: none; opacity: 1; border-color: var(--gold); box-shadow: 0 0 12px rgba(255,213,74,.6); }
+.cm p { margin: 8px 0 0; font-size: 14px; }
+.cm-list { display: grid; gap: 8px; margin-top: 12px; }
+.cm-st { display: flex; gap: 10px; align-items: center; background: #0F1648; border: 2px solid var(--line); border-radius: 14px; padding: 8px 12px; opacity: .7; }
+.cm-st.ok { opacity: 1; border-color: var(--gold); }
+.cm-st .ic { font-size: 24px; }
+.cm-st small { display: block; color: var(--mute); }
+.st-map { position: relative; }
+.st-overlay { position: absolute; right: 18px; bottom: 18px; justify-items: end; width: min(380px, calc(100% - 36px)); display: grid; gap: 8px; justify-items: start; }
+.st-overlay .cm { width: 100%; }
+.cm.compact { padding: 10px 14px; }
+.build { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; max-width: 1100px; margin: 0 auto; }
+.bmods { display: grid; gap: 10px; }
+.bmod { display: flex; align-items: center; gap: 12px; background: #10174A; border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.bmod .ic { font-size: 32px; }
+.bmod small { display: block; color: var(--mute); font-size: 13.5px; }
+.bmod > div { flex: 1; }
+.bmod.own { border-color: var(--mint); }
+.bmod .ok { color: var(--mint); font-weight: 800; white-space: nowrap; }
+.st-scene .cls-part { filter: drop-shadow(0 0 6px rgba(255,213,74,.35)); }
+@media (max-width: 760px) { .build { grid-template-columns: 1fr; } .st-overlay { position: static; padding: 10px; } }

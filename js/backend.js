@@ -45,6 +45,8 @@
     award(token, mod, act, stars, data) { return this.rpc("kid_award", { p_token: token, p_module: mod, p_activity: act, p_stars: stars, p_data: data || {} }); }
     saveExtras(token, data) { return this.rpc("kid_extras_set", { p_token: token, p_data: data || {} }); }
     async logout(token) { try { await this.rpc("kid_logout", { p_token: token }); } catch (e) { /* egal */ } }
+    classMission(token) { return this.rpc("kid_class_mission", { p_token: token }); }
+    lpSaveSettings(id, settings) { return this.q(this.sb.from("classes").update({ settings }).eq("id", id)); }
     /* Lehrpersonen */
     async lpUser() { const { data } = await this.sb.auth.getSession(); return data && data.session ? data.session.user : null; }
     async lpSignIn(email, pw) { const { error } = await this.sb.auth.signInWithPassword({ email, password: pw }); if (error) throw pickErr(error); }
@@ -119,6 +121,9 @@
     }
     async saveExtras(token, data) { const s = this.kid(token); this.db.extras[s.id] = data; this.save(); return this.wait(); }
     async logout(token) { delete this.db.sessions[token]; this.save(); }
+    async classMission(token) { const s = this.kid(token), c = this.db.classes.find(c => c.id === s.class_id), ids = new Set(this.db.students.filter(x => x.class_id === s.class_id).map(x => x.id));
+      return this.wait({ count: this.db.progress.filter(p => ids.has(p.student_id) && p.module_id === "entdeckt").length, goal: +((c.settings || {}).goal) || 300, kids: ids.size, mine: this.db.progress.filter(p => p.student_id === s.id && p.module_id === "entdeckt").length }); }
+    async lpSaveSettings(id, settings) { this.db.classes.find(c => c.id === id).settings = settings; this.save(); }
     async lpUser() { return this.lp ? { email: "demo@astrolab" } : null; }
     async lpSignIn() { this.lp = true; localStorage.setItem("astrolab.demo.lp", "1"); }
     async lpSignUp() { await this.lpSignIn(); return true; }

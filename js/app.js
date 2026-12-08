@@ -48,7 +48,7 @@
   const starsTotal = () => Object.values(S.prog).reduce((a, b) => a + b, 0);
   const price = (cat, id) => { const it = D.SHOP[cat].items.find(i => i[0] === id); return it ? it[2] : 0; };
   const owns = (cat, id) => price(cat, id) === 0 || ex().owned.includes(cat + ":" + id);
-  const spent = () => ex().owned.reduce((a, k) => { const [c, i] = k.split(":"); return a + (D.SHOP[c] ? price(c, i) : 0); }, 0);
+  const spent = () => ex().owned.reduce((a, k) => { const [c, i] = k.split(":"); if (c === "station") { const m = D.STATION_MODS.find(x => x[0] === i); return a + (m ? m[2] : 0); } return a + (D.SHOP[c] ? price(c, i) : 0); }, 0);
   const balance = () => starsTotal() - spent();
   const rank = () => { const t = starsTotal(); let r = D.RANKS[0]; D.RANKS.forEach(x => { if (t >= x[0]) r = x; }); const nx = D.RANKS.find(x => x[0] > t); return { name: r[1], next: nx, at: r[0] }; };
   const found = id => S.prog["entdeckt/" + id] > 0;
@@ -57,10 +57,12 @@
   async function loadMe() {
     S.me = await S.be.me(S.token);
     S.prog = {}; (S.me.progress || []).forEach(p => S.prog[p.module_id + "/" + p.activity_id] = p.stars);
+    window.AL_SOUND.setClassOff(!!(S.me.class_settings || {}).soundOff);
   }
 
   function go(v) {
     if (S.solar && v !== "main") { S.solar.destroy(); S.solar = null; }
+    window.AL_SOUND.ambient(v === "main");
     ({ code: viewCode, names: viewNames, port: viewPort, launch: viewLaunch, main: viewMain, lp: viewLP })[v]();
   }
 
@@ -129,10 +131,10 @@
       $("[data-d]", ov).onclick = () => { pin.pop(); paint(); };
       ov.onclick = e => { if (e.target === ov) close(null); };
       $$("[data-p]", ov).forEach(b => b.onclick = async () => {
-        if (pin.length >= 3) return; pin.push(+b.dataset.p); paint(); if (pin.length < 3) return;
+        if (pin.length >= 3) return; pin.push(+b.dataset.p); paint(); window.AL_SOUND.play("blip"); if (pin.length < 3) return;
         $$("button", ov).forEach(x => x.disabled = true);
-        try { close(await S.be.login(S.code, kid.id, pin.join("-"))); }
-        catch (err) { $("#perr", ov).textContent = err.message; const sh = $(".sheet", ov); sh.classList.remove("shake"); void sh.offsetWidth; sh.classList.add("shake"); pin = []; paint(); $$("button", ov).forEach(x => x.disabled = false); }
+        try { const r = await S.be.login(S.code, kid.id, pin.join("-")); window.AL_SOUND.play("chime"); close(r); }
+        catch (err) { window.AL_SOUND.play("error"); $("#perr", ov).textContent = err.message; const sh = $(".sheet", ov); sh.classList.remove("shake"); void sh.offsetWidth; sh.classList.add("shake"); pin = []; paint(); $$("button", ov).forEach(x => x.disabled = false); }
       });
     });
   }
@@ -187,9 +189,9 @@
     let n = 3;
     const tick = () => {
       $$(".count").forEach(c => c.remove());
-      if (n > 0) { const c = document.createElement("div"); c.className = "count"; c.textContent = n; L.appendChild(c); if (n === 1) L.classList.add("shake"); n--; setTimeout(tick, 900); return; }
+      if (n > 0) { window.AL_SOUND.play("beep"); const c = document.createElement("div"); c.className = "count"; c.textContent = n; L.appendChild(c); if (n === 1) L.classList.add("shake"); n--; setTimeout(tick, 900); return; }
       const c = document.createElement("div"); c.className = "count"; c.textContent = "Start!"; c.style.fontSize = "14vh"; L.appendChild(c);
-      L.classList.add("go");
+      L.classList.add("go"); window.AL_SOUND.play("go"); window.AL_SOUND.play("launch");
       for (let i = 0; i < 8; i++) setTimeout(() => { const p = document.createElement("div"); p.className = "smoke"; p.style.left = `calc(50% + ${(i - 4) * 50}px - 60px)`; L.appendChild(p); }, i * 90);
       setTimeout(() => { S.me.extras.seenLaunch = true; saveEx(); go("main"); S.solar && S.solar.intro(); toast("Willkommen im All! Tipp auf Planeten, um sie zu entdecken.", 4200); }, 4300);
     };
@@ -206,6 +208,7 @@
       <div class="hud hud-tl">
         <div class="pill brand">${logoSvg()}<div><b>Astrolab</b><span class="lvl" id="lvl">Sonnensystem</span></div></div>
         <div class="pill clock" title="In Astrolab dauert ein Erdjahr genau eine Stunde."><span>🌍 Erdrunde</span><span class="bar"><i id="yrbar" style="width:0"></i></span><span id="yr" class="mute" style="min-width:86px"></span><button type="button" id="spd" title="Zeitraffer">1×</button></div>
+        <button class="pill sndbtn" type="button" id="snd" title="Ton an/aus"></button>
         <div class="hint">Abstände sind echt, Planeten sind vergrössert gezeichnet. 1 Erdjahr = 1 Stunde.</div>
       </div>
       <div class="hud hud-tr"><button class="me" id="me" type="button"><span class="face" id="myface">${A.head(e.avatar, e.outfit)}</span><div><b>${esc(S.me.student.first_name)}</b><small>⭐ <span id="bal">${balance()}</span></small></div></button></div>
@@ -218,6 +221,7 @@
       <button class="btn goto-btn" type="button" id="goto">🔭 Ziele</button>
       <div class="hud hud-br"><button class="station-btn" type="button" id="st">${window.AL_STATION.icon()}Raumstation</button></div>
       <div id="panelHost"></div>`;
+    loadMission();
     const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: id => openPanel(id), onView: updHud });
     const sl = $("#zr");
     // Zoomleiste: links = nah, rechts = weit
@@ -229,7 +233,8 @@
     $$("[data-l]").forEach(b => b.onclick = () => { closePanel(); solar.goLevel(+b.dataset.l); });
     const speeds = [1, 60, 600]; let si = 0;
     $("#spd").onclick = () => { si = (si + 1) % speeds.length; solar.setSpeed(speeds[si]); $("#spd").textContent = speeds[si] + "×"; toast(si ? `Zeitraffer: ${speeds[si] === 60 ? "1 Jahr = 1 Minute" : "1 Jahr = 6 Sekunden"}` : "Echtzeit: 1 Jahr = 1 Stunde (wieder wie bei allen anderen)"); };
-    $("#st").onclick = () => openStation("map");
+    $("#st").onclick = () => { window.AL_SOUND.play("blip"); openStation("map"); };
+    sndBtn($("#snd"));
     $("#me").onclick = openProfile;
     $("#goto").onclick = toggleGoto;
     lastInfo = {};
@@ -249,6 +254,11 @@
     }
     solar.goLevel(1, 10);
   }
+  function sndBtn(b) {
+    if (!b) return;
+    const paint = () => { const S2 = window.AL_SOUND; b.textContent = S2.classOff ? "🔇 Ton aus (Klasse)" : S2.on ? "🔊 Ton an" : "🔇 Ton aus"; b.disabled = S2.classOff; };
+    paint(); b.onclick = () => { window.AL_SOUND.setOn(!window.AL_SOUND.on); paint(); window.AL_SOUND.play("blip"); };
+  }
   const refreshMe = () => { const b = $("#bal"); if (b) b.textContent = balance(); const f = $("#myface"); if (f) f.innerHTML = A.head(ex().avatar, ex().outfit); };
 
   /* ---------- Info-Panel ---------- */
@@ -256,7 +266,7 @@
   const iconOf = o => o.galaxy || o.id === "laniakea" || o.id === "lokalegruppe" ? "🌌" : o.cluster ? "✨" : o.probe ? "🛰️" : o.id === "universum" ? "🕸️" : o.ring ? "🪨" : o.size ? "⭐" : "";
   function openPanel(id) {
     const o = D.byId(id); if (!o) return;
-    closeGoto();
+    closeGoto(); window.AL_SOUND.play("radio");
     const ic = iconOf(o), f = found(id);
     $("#panelHost").innerHTML = `<aside class="panel" role="dialog" aria-label="${esc(o.name)}">
       <div class="panel-h"><span class="pic" style="${ic ? "background:#0F1648" : ballCss(o)}">${ic}</span><div><p class="eyebrow" style="margin:0">${esc(o.kind || (o.host ? "Mond von " + D.byId(o.host).name : ""))}</p><h2>${esc(o.name)}</h2></div><button class="x" type="button" aria-label="Schliessen">✕</button></div>
@@ -274,14 +284,31 @@
     const db = $("#discBtn");
     if (db) db.onclick = async () => {
       db.disabled = true;
-      try { const st = await S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }); S.prog["entdeckt/" + id] = st; refreshMe(); $("#disc").innerHTML = `<div class="found"><span class="stamp">✓</span>Im Logbuch eingetragen</div>`; toast(`+${o.stars} ⭐ · ${o.name} entdeckt!`); checkRank(); }
+      try { const st = await S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }); S.prog["entdeckt/" + id] = st; refreshMe(); $("#disc").innerHTML = `<div class="found"><span class="stamp">✓</span>Im Logbuch eingetragen</div>`; toast(`+${o.stars} ⭐ · ${o.name} entdeckt!`); window.AL_SOUND.play("chime"); checkRank(); checkClass(); }
       catch (e) { db.disabled = false; toast(e.message); }
     };
     S.solar && (S.solar.select(id), S.solar.setShift(innerWidth > 760 ? -Math.min(210, innerWidth * .16) : 0));
   }
   function closePanel() { const h = $("#panelHost"); if (h) h.innerHTML = ""; S.solar && (S.solar.unselect(), S.solar.setShift(0)); }
   let lastRank = null;
-  function checkRank() { const r = rank().name; if (lastRank && r !== lastRank) toast(`🎉 Neuer Rang: ${r}!`, 4000); lastRank = r; }
+  function checkRank() { const r = rank().name; if (lastRank && r !== lastRank) { toast(`🎉 Neuer Rang: ${r}!`, 4000); setTimeout(() => window.AL_SOUND.play("fanfare"), 500); } lastRank = r; }
+  /* ---------- Klassen-Mission ---------- */
+  S.mission = null;
+  const stagesOf = m => m ? D.CLASS_STAGES.filter(st => m.count >= Math.ceil(m.goal * st[0])).length : 0;
+  async function loadMission() { try { S.mission = await S.be.classMission(S.token); } catch (e) { S.mission = S.mission || null; } return S.mission; }
+  async function checkClass() {
+    const m = await loadMission(); if (!m) return;
+    const n = stagesOf(m), e = ex(), seen = e.clsSeen || 0;
+    if (n > seen) { const st = D.CLASS_STAGES[n - 1]; e.clsSeen = n; S.me.extras = e; saveEx(); if (seen > 0 || n > 0) { window.AL_SOUND.play("fanfare"); toast(`🎉 Klassen-Mission: Eure Klasse hat «${st[1]}» freigeschaltet!`, 5000); } }
+  }
+  function missionBox(m, compact) {
+    if (!m) return "";
+    const n = stagesOf(m), pct = Math.min(100, m.count / m.goal * 100), next = D.CLASS_STAGES[n];
+    return `<div class="cm${compact ? " compact" : ""}"><div class="cm-h"><b>🤝 Klassen-Mission</b><span>${m.count} / ${m.goal} Entdeckungen</span></div>
+      <div class="cm-bar"><i style="width:${pct}%"></i>${D.CLASS_STAGES.map(st => `<span class="cm-mark${m.count >= Math.ceil(m.goal * st[0]) ? " ok" : ""}" style="left:${st[0] * 100}%" title="${esc(st[1])}">${st[2]}</span>`).join("")}</div>
+      <p class="mute">${next ? `Nächste Belohnung bei ${Math.ceil(m.goal * next[0])}: <b>${next[2]} ${esc(next[1])}</b>` : "Mission erfüllt! Eure Station ist komplett ausgebaut. 🎉"}${m.mine != null ? ` · Du hast ${m.mine} beigetragen.` : ""}</p>
+      ${compact ? "" : `<div class="cm-list">${D.CLASS_STAGES.map(st => { const ok = m.count >= Math.ceil(m.goal * st[0]); return `<div class="cm-st${ok ? " ok" : ""}"><span class="ic">${ok ? st[2] : "🔒"}</span><div><b>${esc(st[1])}</b><small>${ok ? esc(st[3]) : `bei ${Math.ceil(m.goal * st[0])} Entdeckungen`}</small></div></div>`; }).join("")}</div>`}</div>`;
+  }
 
   /* ---------- Ziel-Liste ---------- */
   function closeGoto() { const g = $(".goto-list"); if (g) g.remove(); }
@@ -318,26 +345,43 @@
   /* =================================================================
      6) Raumstation
      ================================================================= */
-  function openStation(tab) {
+  async function openStation(tab) {
     closePanel(); closeGoto();
+    await checkClass();
     const el = document.createElement("div"); el.className = "station"; el.id = "station";
-    el.innerHTML = `<div class="st-head">${logoSvg().replace("<svg ", '<svg width="40" height="40" ')}<h2>Raumstation</h2><span class="pill" style="margin-left:12px">⭐ <b id="stbal">${balance()}</b></span><button class="btn x" type="button">🌌 Zurück ins All</button></div>
-      <div class="tabs" role="tablist">${[["map", "🛰️ Übersicht"], ["quarters", "🛏️ Quartier"], ["missions", "🎯 Missionskontrolle"], ["log", "📖 Logbuch"]].map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}">${n}</button>`).join("")}</div>
+    el.innerHTML = `<div class="st-head">${logoSvg().replace("<svg ", '<svg width="40" height="40" ')}<h2>Raumstation</h2><span class="pill" style="margin-left:12px">⭐ <b id="stbal">${balance()}</b></span><button class="pill sndbtn" type="button" id="snd2" style="margin-left:auto"></button><button class="btn x" type="button" style="margin-left:8px">🌌 Zurück ins All</button></div>
+      <div class="tabs" role="tablist">${[["map", "🛰️ Übersicht"], ["build", "🔧 Ausbau"], ["quarters", "🛏️ Quartier"], ["missions", "🎯 Missionskontrolle"], ["log", "📖 Logbuch"]].map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}">${n}</button>`).join("")}</div>
       <div class="st-body" id="stb"></div>`;
     document.body.appendChild(el);
     $(".x", el).onclick = () => { el.remove(); refreshMe(); };
+    sndBtn($("#snd2", el));
     const show = t => {
       $$(".tab", el).forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
       el.classList.toggle("dark", t === "map");
       const B = $("#stb", el);
-      if (t === "map") { B.innerHTML = `<div class="st-map">${window.AL_STATION.scene()}</div>`; $$(".mod, .tag", B).forEach(m => m.onclick = () => show(m.dataset.tab)); }
+      if (t === "map") { B.innerHTML = `<div class="st-map">${window.AL_STATION.scene({ mods: myMods(), stages: stagesOf(S.mission), className: S.me.class_name })}<div class="st-overlay">${missionBox(S.mission, true)}<button class="btn small" type="button" data-go="build">🔧 Station ausbauen</button></div></div>`;
+        $$(".mod, .tag", B).forEach(m => m.onclick = () => { window.AL_SOUND.play("blip"); show(m.dataset.tab); }); $$("[data-go]", B).forEach(b => b.onclick = () => show(b.dataset.go)); }
       if (t === "quarters") quarters(B);
+      if (t === "build") build(B, () => show("build"));
       if (t === "missions") B.innerHTML = `<div class="missions"><h2>Missionskontrolle</h2><p class="mute">Hier startest du bald Missionen auf Planeten, Monden und Kometen. ${esc(LP_NAME)} schaltet sie nach und nach frei.</p>
         ${D.all().filter(o => o.mission).map(o => `<div class="mission"><span class="ic" style="width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span><div><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span style="margin-left:auto">🔒</span></div>`).join("")}</div>`;
       if (t === "log") logbook(B);
     };
     $$(".tab", el).forEach(b => b.onclick = () => show(b.dataset.tab));
     show(tab || "map");
+  }
+  const myMods = () => D.STATION_MODS.filter(m => ex().owned.includes("station:" + m[0])).map(m => m[0]);
+  function build(B, again) {
+    const e = ex(), mine = myMods();
+    B.innerHTML = `<div class="build"><div class="build-l"><h2>Deine Station ausbauen</h2><p class="mute">Kaufe mit deinen Sternen neue Module. Sie erscheinen sofort auf deiner Station.</p>
+      <div class="bmods">${D.STATION_MODS.map(([id, n, p, ic, txt]) => { const own = mine.includes(id); return `<div class="bmod${own ? " own" : ""}"><span class="ic">${ic}</span><div><b>${esc(n)}</b><small>${esc(txt)}</small></div>${own ? `<span class="ok">✓ gebaut</span>` : `<button class="btn small primary" data-buy="${id}" ${balance() < p ? "disabled" : ""}>${p} ⭐ bauen</button>`}</div>`; }).join("")}</div></div>
+      <div class="build-r">${missionBox(S.mission, false)}<p class="mute" style="font-size:13.5px">Die Klassen-Belohnungen erscheinen bei allen Kindern der Klasse auf der Station. Jede Entdeckung im Logbuch zählt mit!</p></div></div>`;
+    $$("[data-buy]", B).forEach(b => b.onclick = () => {
+      const m = D.STATION_MODS.find(x => x[0] === b.dataset.buy); if (!m || balance() < m[2]) return;
+      if (!confirm(`«${m[1]}» für ${m[2]} ⭐ bauen?`)) return;
+      e.owned.push("station:" + m[0]); S.me.extras = e; saveEx(); window.AL_SOUND.play("coin"); setTimeout(() => window.AL_SOUND.play("chime"), 250);
+      toast(`${m[3]} ${m[1]} gebaut!`); const sb = $("#stbal"); if (sb) sb.textContent = balance(); again();
+    });
   }
   function logbook(B) {
     const r = rank(), t = starsTotal(), n = DISC.filter(o => found(o.id)).length;
@@ -361,7 +405,7 @@
           const p = price(cat, id);
           if (balance() < p) return toast(`Dafür brauchst du ${p} ⭐. Entdecke mehr im All!`);
           if (!confirm(`Für ${p} ⭐ kaufen?`)) return;
-          e.owned.push(cat + ":" + id); toast("Gekauft! 🎉");
+          e.owned.push(cat + ":" + id); toast("Gekauft! 🎉"); window.AL_SOUND.play("coin");
         }
         e.outfit[cat] = id; e.avatar = Object.assign({}, e.avatar, { outfit: e.outfit });
         S.me.extras = e; saveEx(); paint(); const sb = $("#stbal"); if (sb) sb.textContent = balance();
@@ -420,6 +464,7 @@
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0">${esc(c.name)}</h1><span class="code-pill" style="font-size:20px">${esc(c.code)}</span><button class="btn small" data-ren>Umbenennen</button></div>
       <div class="row"><button class="btn primary" data-cards>🪪 Login-Karten (PDF)</button><button class="btn" data-add>➕ Kinder eintragen</button><button class="btn" data-tab="${LP.tab === "kids" ? "mx" : "kids"}">${LP.tab === "kids" ? "🔭 Entdeckungen anzeigen" : "👩‍🚀 Kinderliste anzeigen"}</button><button class="btn" data-reload>↻ Aktualisieren</button></div>
       <div id="lpb"><p class="mute">Lade …</p></div>
+      <div class="box" id="lpm"></div>
       <div class="box"><h3>Klasse löschen</h3><p class="mute">Löscht alle Kinder und ihren Fortschritt. Das kann nicht rückgängig gemacht werden.</p><button class="btn danger small" data-del>Klasse löschen</button></div>`;
     bindTop();
     $("[data-back]").onclick = () => { LP.cls = null; viewLP(); };
@@ -431,6 +476,14 @@
     $("[data-cards]").onclick = () => cardsPdf(c, LP.kids);
     try { LP.kids = await S.be.lpKids(c.id); } catch (e) { $("#lpb").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
     const K = LP.kids;
+    { const set = c.settings || {}, goal = +set.goal || 300, cnt = K.reduce((a, k) => a + k.progress.filter(p => p.module_id === "entdeckt").length, 0);
+      $("#lpm").innerHTML = `${missionBox({ count: cnt, goal }, false)}
+        <div class="row"><label class="f" style="margin:0">Ziel (Entdeckungen der ganzen Klasse) <input class="input" id="goal" type="number" min="10" max="5000" value="${goal}" style="width:140px;display:inline-block;margin-left:8px"></label>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="soff" ${set.soundOff ? "checked" : ""}> Ton für die ganze Klasse ausschalten</label>
+        <button class="btn small primary" id="savSet">Speichern</button></div>
+        <p class="mute" style="font-size:13.5px">Tipp: Es gibt ${DISC.length} Objekte zu entdecken. Bei ${K.length} Kindern wären das maximal ${DISC.length * K.length} Entdeckungen.</p>`;
+      $("#savSet").onclick = async () => { const ns = Object.assign({}, set, { goal: Math.max(10, Math.min(5000, +$("#goal").value || 300)), soundOff: $("#soff").checked }); try { await S.be.lpSaveSettings(c.id, ns); c.settings = ns; toast("Gespeichert."); lpClass(); } catch (e) { toast(e.message); } };
+    }
     if (!K.length) { $("#lpb").innerHTML = `<div class="box"><p>Noch keine Kinder. Tipp auf «Kinder eintragen».</p></div>`; return; }
     const st = k => k.progress.reduce((a, p) => a + p.stars, 0);
     const disc = k => k.progress.filter(p => p.module_id === "entdeckt").length;
