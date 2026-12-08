@@ -201,28 +201,20 @@
     app.innerHTML = `<canvas id="sky" aria-label="Sonnensystem – ziehen zum Verschieben, scrollen zum Zoomen"></canvas>
       <div class="hud hud-tl">
         <div class="pill brand">${logoSvg()}<div><b>Astrolab</b><span class="lvl" id="lvl">Sonnensystem</span></div></div>
-        <div class="pill clock" title="In Astrolab dauert ein Erdjahr genau eine Stunde."><span>🌍 Erdrunde</span><span class="bar"><i id="yrbar" style="width:0"></i></span><span id="yr" class="mute" style="min-width:86px"></span><button type="button" id="spd" title="Zeitraffer">1×</button></div>
-        <button class="pill sndbtn" type="button" id="snd" title="Ton an/aus"></button>
-        <div class="hint">Abstände sind echt, Planeten sind vergrössert gezeichnet. 1 Erdjahr = 1 Stunde.</div>
+        <div class="pill clock" title="In Astrolab dauert ein Erdjahr genau eine Stunde."><span>🌍 Erdrunde</span><span class="bar"><i id="yrbar" style="width:0"></i></span><span id="yr" class="mute" style="min-width:86px"></span><button type="button" id="spd" title="Zeitraffer" hidden>1×</button></div>
+        <button class="pill sndbtn ico" type="button" id="snd" title="Ton an/aus"></button>
       </div>
       <div class="hud hud-tr"><button class="me" id="me" type="button"><span class="face" id="myface">${A.head(e.avatar, e.outfit)}</span><div><b>${esc(S.me.student.first_name)}</b><small>⭐ <span id="bal">${balance()}</span></small></div></button></div>
-      <div class="hud hud-bc"><div class="zoombar">
-        <div class="zoom-top"><button class="zb" type="button" id="zin" aria-label="Hineinzoomen">+</button>
-          <div class="ztrack"><div class="rail"></div>${D.LEVELS.map((L, i) => `<span class="tick" data-t="${i}"></span>`).join("")}<span class="knob" id="knob"></span><input type="range" id="zr" min="0" max="1000" value="500" aria-label="Zoom"></div>
-          <button class="zb" type="button" id="zout" aria-label="Hinauszoomen">−</button></div>
-        <div class="chips">${D.LEVELS.map((L, i) => `<button type="button" class="chip" data-l="${i}" title="${esc(L.name)}">${esc(L.short)}</button>`).join("")}</div>
+      <div class="hud hud-bc"><div class="zoombar kid">
+        <button class="zb" type="button" id="zin" aria-label="Näher heran" title="Näher heran">+</button>
+        <div class="kchips">${KIDZ.map(([i, ic, t]) => `<button type="button" class="chip kchip" data-l="${i}" title="${esc(D.LEVELS[i].name)}"><span class="ki">${ic}</span><span>${t}</span></button>`).join("")}</div>
+        <button class="zb" type="button" id="zout" aria-label="Weiter weg" title="Weiter weg">−</button>
       </div></div>
-      <button class="btn goto-btn" type="button" id="goto">🔭 Ziele</button>
+      <button class="btn goto-btn" type="button" id="goto">🚀 Reiseziele</button>
       <div class="hud hud-br"><button class="station-btn holo" type="button" id="moonb">${window.AL_STATION.holoMoon()}Mondbasis</button><button class="station-btn holo" type="button" id="st">${window.AL_STATION.holoStation()}Raumstation</button></div>
       <div id="panelHost"></div>`;
     loadMission(); S.be.base(S.token).then(b => { S.base = b; }).catch(() => { });
     const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: (id, tr) => tr ? (S.pending = id, closePanel()) : openPanel(id), onView: updHud, onTrip: tripHud });
-    const sl = $("#zr");
-    // Zoomleiste: links = nah, rechts = weit
-    const zOf = v => { const i = solar.info(); return i.zMin + v / 1000 * (i.zMax - i.zMin); };
-    const vOf = z => { const i = solar.info(); return (z - i.zMin) / (i.zMax - i.zMin) * 1000; };
-    $$(".tick").forEach(t => t.style.left = vOf(solar.levelZ(+t.dataset.t)) / 10 + "%");
-    sl.oninput = () => solar.setZ(zOf(+sl.value));
     $("#zin").onclick = () => solar.zoomBy(2.2); $("#zout").onclick = () => solar.zoomBy(1 / 2.2);
     $$("[data-l]").forEach(b => b.onclick = () => { closePanel(); solar.goLevel(+b.dataset.l); emit("level", +b.dataset.l); });
     const speeds = [1, 60, 600]; let si = 0;
@@ -235,12 +227,10 @@
     lastInfo = {};
     function updHud(i) {
       if (Math.abs((lastInfo.z || 0) - i.z) > .002 || lastInfo.level !== i.level || lastInfo.sel !== i.sel) {
-        $("#knob").style.left = vOf(i.z) / 10 + "%";
-        if (document.activeElement !== sl) sl.value = vOf(i.z);
         const fo = i.sel && i.selNear ? D.byId(i.sel) : i.follow && i.level <= 1 && i.follow !== "erde" ? D.byId(i.follow) : null;
         const lt = fo ? fo.name + " – Nahansicht" : D.LEVELS[i.level].name;
         if ($("#lvl").textContent !== lt) $("#lvl").textContent = lt;
-        if (lastInfo.level !== i.level) { $$("[data-l]").forEach(b => b.classList.toggle("on", +b.dataset.l === i.level)); if (lastInfo.level != null) emit("level", i.level); }
+        if (lastInfo.level !== i.level) { const kl = KIDMAP[i.level] ?? i.level; $$("[data-l]").forEach(b => b.classList.toggle("on", +b.dataset.l === kl)); if (lastInfo.level != null) emit("level", i.level); }
       }
       i.left = Math.ceil((1 - i.frac) * 60);
       if (lastInfo.left !== i.left || lastInfo.speed !== i.speed) $("#yr").textContent = i.speed > 1 ? "Zeitraffer" : `noch ${i.left} min`;
@@ -252,9 +242,12 @@
     launchedNow = false;
   }
   let launchedNow = false;
+  /* Zoom-Tasten für Kinder: wenige, mit Bild und einfachem Wort (Stufen-Nr. aus LEVELS) */
+  const KIDZ = [[0, "🌍", "Erde"], [1, "☀️", "Sonne"], [2, "🪐", "Planeten"], [4, "⭐", "Sterne"], [5, "🌌", "Galaxie"], [8, "✨", "Weltall"]];
+  const KIDMAP = { 3: 2, 6: 5, 7: 8 };
   function sndBtn(b) {
     if (!b) return;
-    const paint = () => { const S2 = window.AL_SOUND; b.textContent = S2.classOff ? "🔇 Ton aus (Klasse)" : S2.on ? "🔊 Ton an" : "🔇 Ton aus"; b.disabled = S2.classOff; };
+    const paint = () => { const S2 = window.AL_SOUND; b.textContent = b.classList.contains("ico") ? (S2.on && !S2.classOff ? "🔊" : "🔇") : S2.classOff ? "🔇 Ton aus (Klasse)" : S2.on ? "🔊 Ton an" : "🔇 Ton aus"; b.title = S2.classOff ? "Ton ist für die Klasse aus" : S2.on ? "Ton ausschalten" : "Ton einschalten"; b.disabled = S2.classOff; };
     paint(); b.onclick = () => { window.AL_SOUND.setOn(!window.AL_SOUND.on); paint(); window.AL_SOUND.play("blip"); };
   }
   const refreshMe = () => { const b = $("#bal"); if (b) b.textContent = balance(); const f = $("#myface"); if (f) f.innerHTML = A.head(ex().avatar, ex().outfit); };
@@ -273,7 +266,7 @@
           <div class="nodata"><b>📡 KEINE DATEN</b><p>Über dieses Objekt weisst du noch nichts. Starte den Scanner, dann erfährst du alles darüber!</p></div>
           <div class="facts locked">${(o.facts || []).map(([k]) => `<div class="fact"><small>${esc(k)}</small><b>▒▒▒▒▒▒</b></div>`).join("")}</div>
           <div id="disc"><button class="btn primary block big" type="button" id="discBtn">📡 Scannen (+${o.stars} ⭐)</button></div>
-          <div class="row"><button class="btn small" type="button" id="flyBtn">🎯 Hinfliegen</button></div>
+          <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>
         </div></aside>`;
       $("#panelHost .x").onclick = closePanel;
       $("#flyBtn").onclick = () => S.solar && S.solar.focus(id);
@@ -295,7 +288,7 @@
         ${o.wow ? `<div class="wow"><b>Wusstest du?</b> ${esc(o.wow)}</div>` : ""}
         <div id="disc">${f ? `<div class="found"><span class="stamp">✓</span>Gescannt · im Logbuch</div>` : `<button class="btn primary block" type="button" id="discBtn">🔭 Entdeckt! Ins Logbuch eintragen (+${o.stars} ⭐)</button><p class="mute" style="font-size:13px;text-align:center;margin:6px 0 0">Lies zuerst die Infos oben.</p>`}</div>
         ${o.mission ? `<h3 style="margin-top:18px">Missionen</h3><div class="mission"><span class="ic">🛰️</span><div><b>${esc(o.mission)}</b><small>Kommt bald – ${esc(LP_NAME)} schaltet sie frei.</small></div></div>` : ""}
-        <div class="row"><button class="btn small" type="button" id="flyBtn">🎯 Hinfliegen</button></div>
+        <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>
         ${(() => { const q = { sonne: 1, merkur: 1, venus: 1, erde: 1, mond: 1, mars: 1, jupiter: 1, saturn: 1, uranus: 1, neptun: 1 }[id] ? "Solar System Scope (CC BY 4.0), nach NASA-Daten"
           : { io: "NASA/JPL (Voyager & Galileo)", europa: "NASA/JPL (Voyager & Galileo), eingefärbt", ganymed: "NASA/JPL (Voyager & Galileo), eingefärbt", kallisto: "NASA/JPL (Voyager & Galileo), eingefärbt", ceres: "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Raumsonde Dawn)", pluto: "NASA/JHUAPL/SwRI (Raumsonde New Horizons), der dunkle Süden ist ergänzt", titan: "berechnet – Titan ist von einer dichten orangen Dunsthülle umgeben" }[id];
           return q ? `<p class="mute" style="font-size:11.5px;margin-top:14px">Oberflächenbild: ${q}. Lichtseite und Schatten zeigen, wo die Sonne gerade steht.</p>` : ""; })()}
@@ -418,8 +411,8 @@
     closePanel(); closeGoto();
     await checkClass();
     const el = document.createElement("div"); el.className = "station"; el.id = "station";
-    el.innerHTML = `<div class="st-head">${logoSvg().replace("<svg ", '<svg width="40" height="40" ')}<h2>Raumstation</h2><span class="pill" style="margin-left:12px">⭐ <b id="stbal">${balance()}</b></span><button class="pill sndbtn" type="button" id="snd2" style="margin-left:auto"></button><button class="btn x" type="button" style="margin-left:8px">🌌 Zurück ins All</button></div>
-      <div class="tabs" role="tablist">${[["map", "🛰️ Übersicht"], ["build", "🔧 Ausbau"], ["quarters", "🛏️ Quartier"], ["missions", "🎯 Missionskontrolle"], ["log", "📖 Logbuch"]].map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}">${n}</button>`).join("")}</div>
+    el.innerHTML = `<div class="st-head">${logoSvg().replace("<svg ", '<svg width="40" height="40" ')}<h2>Raumstation</h2><span class="pill" style="margin-left:12px">⭐ <b id="stbal">${balance()}</b></span><button class="pill sndbtn ico" type="button" id="snd2" style="margin-left:auto"></button><button class="btn x" type="button" style="margin-left:8px">🌌 Zurück ins All</button></div>
+      <div class="tabs" role="tablist">${[["map", "🛰️ Übersicht"], ["build", "🔧 Ausbau"], ["quarters", "🛏️ Quartier"], ["missions", "🎯 Missionen"], ["log", "📖 Logbuch"]].map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}">${n}</button>`).join("")}</div>
       <div class="st-body" id="stb"></div>`;
     document.body.appendChild(el);
     $(".x", el).onclick = () => { el.remove(); refreshMe(); emit("stationClose"); };
@@ -428,12 +421,12 @@
       $$(".tab", el).forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
       el.classList.toggle("dark", t === "map");
       const B = $("#stb", el);
-      if (t === "map") { B.innerHTML = `<div class="st-map">${window.AL_STATION.scene({ mods: myMods(), stages: 0, className: S.me.class_name })}<div class="st-overlay"><button class="btn small" type="button" data-go="build">🔧 Station ausbauen</button><button class="btn small primary" type="button" data-moon>🌙 Zur Mondbasis der Klasse</button></div></div>`;
+      if (t === "map") { B.innerHTML = `<div class="st-map">${window.AL_STATION.scene({ mods: myMods(), stages: 0, className: S.me.class_name })}<div class="st-overlay"><button class="btn big" type="button" data-go="build">🔧 Station ausbauen</button><button class="btn big primary" type="button" data-moon>🌙 Zur Mondbasis</button></div></div>`;
         $$("[data-moon]", B).forEach(b => b.onclick = () => { el.remove(); openMoon(); });
         $$(".mod, .tag", B).forEach(m => m.onclick = () => { window.AL_SOUND.play("blip"); show(m.dataset.tab); }); $$("[data-go]", B).forEach(b => b.onclick = () => show(b.dataset.go)); }
       if (t === "quarters") quarters(B);
       if (t === "build") build(B, () => show("build"));
-      if (t === "missions") { B.innerHTML = `<div class="missions"><h2>Missionskontrolle</h2>
+      if (t === "missions") { B.innerHTML = `<div class="missions"><h2>Missionen</h2>
         <div class="pmis big"><span class="p-ic">🌍</span><div style="flex:1"><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn small" data-m1>Nochmal</button>` : `<button class="btn small primary" data-m1>▶️ Start</button>`}</div>
         <p class="mute">Weitere Missionen findest du am <b>Missionsterminal</b> auf der Mondbasis. Diese hier kommen bald:</p>
         ${D.all().filter(o => o.mission).map(o => `<div class="mission"><span class="ic" style="width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span><div><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span style="margin-left:auto">🔒</span></div>`).join("")}</div>`;
@@ -528,7 +521,7 @@
     { say: "Gefunden! Aber wir wissen noch nichts über sie. Starte den Scanner: Tippe auf «Scannen».", target: elRect("#discBtn"), wait: "disc", ok: id => id === "erde", skipIf: () => found("erde") },
     { say: "Scan fertig! Jetzt siehst du alles über die Erde, und du hast Sterne bekommen. Lies die Infos und schliesse dann das Fenster mit dem ✕.", target: elRect("#panelHost .x"), wait: "close", skipIf: () => !$("#panelHost .panel") },
     { say: "Jetzt fliegen wir weiter weg. Tippe unten auf «Planeten».", target: elRect('[data-l="2"]'), wait: "level", ok: i => i >= 2 },
-    { say: "So gross ist unser Sonnensystem! Tippe jetzt auf «🔭 Ziele».", target: elRect("#goto"), wait: "goto" },
+    { say: "So gross ist unser Sonnensystem! Tippe jetzt auf «🚀 Reiseziele».", target: elRect("#goto"), wait: "goto" },
     { say: "Tippe in der Liste auf «Mond».", target: elRect('[data-g="mond"]'), wait: "panel", ok: id => id === "mond" },
     { say: "Scanne jetzt den Mond!", target: elRect("#discBtn"), wait: "disc", ok: id => id === "mond", skipIf: () => found("mond") },
     { quiz: [["Wie viele Monde hat die Erde?", ["1", "2", "10"], 0], ["Was ist die Sonne?", ["Ein Stern ⭐", "Ein Planet 🪐", "Ein Mond 🌙"], 0], ["Wie lange dauert ein Erdjahr in Astrolab?", ["1 Minute", "1 Stunde", "1 Tag"], 1]], prep: () => closePanel() },
@@ -611,7 +604,7 @@
   async function openMoon(sel) {
     closePanel(); closeGoto(); if (MB) closeMoon();
     const el = document.createElement("div"); el.className = "station moon"; el.id = "moonview";
-    el.innerHTML = `<div class="st-head"><span style="font-size:30px">🌙</span><h2>Mondbasis</h2><span class="pill" id="mstones" style="margin-left:12px"></span><button class="pill sndbtn" type="button" id="snd3" style="margin-left:auto"></button><button class="btn x" type="button" style="margin-left:8px">🌌 Zurück ins All</button></div>
+    el.innerHTML = `<div class="st-head"><span style="font-size:30px">🌙</span><h2>Mondbasis</h2><span class="pill" id="mstones" style="margin-left:12px"></span><button class="pill sndbtn ico" type="button" id="snd3" style="margin-left:auto"></button><button class="btn x" type="button" style="margin-left:8px">🌌 Zurück ins All</button></div>
       <div class="moon-wrap"><div class="moon-map" id="mmap"><p class="mute" style="padding:20px">Funkverbindung zum Mond …</p></div><aside class="moon-panel" id="mpanel"></aside></div>`;
     document.body.appendChild(el);
     sndBtn($("#snd3", el));

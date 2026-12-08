@@ -454,19 +454,19 @@
     };
     canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
     canvas.addEventListener("dblclick", e => zoomAt(e.offsetX, e.offsetY, 2.5));
-    function pick(sx, sy) { let best = null, bd = 1e9; for (const p of picks) { const d = Math.hypot(p.x - sx, p.y - sy) - p.r; if (d < 12 && d < bd) { bd = d; best = p.id; } if (p.box && sx >= p.box[0] && sx <= p.box[2] && sy >= p.box[1] && sy <= p.box[3] && bd > 0) { bd = 0; best = p.id; } } return best; }
+    function pick(sx, sy) { let best = null, bd = 1e9; for (const p of picks) { const d = Math.hypot(p.x - sx, p.y - sy) - p.r; if (d < 24 && d < bd) { bd = d; best = p.id; } if (p.box && sx >= p.box[0] && sx <= p.box[2] && sy >= p.box[1] && sy <= p.box[3] && bd > 0) { bd = 0; best = p.id; } } return best; }
 
     /* ---------- Zeichnen ---------- */
     const labels = [];
     function label(txt, sx, sy, a, id, o) {
       o = o || {}; if (a < .35) return;
-      x.font = `${o.big ? 700 : 600} ${o.big ? 15 : 12.5}px "Atkinson Hyperlegible", system-ui, sans-serif`;
-      const w = x.measureText(txt).width, bx = sx - w / 2 - 6, by = sy - 10;
-      for (const l of labels) if (Math.abs(l[0] - sx) < (w + l[2]) / 2 + 4 && Math.abs(l[1] - sy) < 18) return;
+      x.font = `${o.big ? 700 : 600} ${o.big ? 17 : 15}px "Atkinson Hyperlegible", system-ui, sans-serif`;
+      const w = x.measureText(txt).width, bx = sx - w / 2 - 8, by = sy - 13;
+      for (const l of labels) if (Math.abs(l[0] - sx) < (w + l[2]) / 2 + 4 && Math.abs(l[1] - sy) < 24) return;
       labels.push([sx, sy, w]);
-      x.globalAlpha = a; x.fillStyle = o.bg || "rgba(8,12,34,.62)"; rr(bx, by, w + 12, 20, 10); x.fill();
+      x.globalAlpha = a; x.fillStyle = o.bg || "rgba(8,12,34,.62)"; rr(bx, by, w + 16, 26, 13); x.fill();
       x.fillStyle = o.color || (id === sel ? "#FFE27A" : "#E9EEFF"); x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, sx, sy); x.globalAlpha = 1;
-      if (id) picks.push({ id, x: sx, y: sy, r: 0, box: [bx, by, bx + w + 12, by + 20] });
+      if (id) picks.push({ id, x: sx, y: sy, r: 0, box: [bx - 4, by - 4, bx + w + 20, by + 30] });
     }
     function rr(X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
     const onScreen = (sx, sy, m) => sx > -m && sx < W + m && sy > -m && sy < H + m;

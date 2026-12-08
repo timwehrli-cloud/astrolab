@@ -6,13 +6,13 @@
 (function () {
   let uid = 0;
   function stars(n, seed) { let x = seed, s = ""; const r = () => (x = (x * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < n; i++) { const z = r(); s += `<circle cx="${(r() * 1200).toFixed(1)}" cy="${(r() * 330).toFixed(1)}" r="${(z * 1.3 + .3).toFixed(2)}" fill="#fff" opacity="${(.3 + z * .6).toFixed(2)}"/>`; } return s; }
-  const POS = { treff: [600, 438], garten: [330, 470], obs: [868, 462], werk: [150, 500], rampe: [1055, 505] };
+  const POS = { treff: [600, 438], garten: [330, 470], obs: [868, 462], werk: [128, 500], rampe: [1070, 505] };
 
   function scene(o) {
     o = o || {}; const id = "mn" + (++uid), U = o.unlocked || new Set(), built = !!o.built;
     const nm = String(o.className || "Unsere Klasse").replace(/[<&>"]/g, "").slice(0, 24);
     const on = k => built && (k === "treff" || U.has(k));
-    const tag = (k, txt, ic, dy) => { const [x, y] = POS[k]; const ok = on(k); return `<g class="tag${ok ? "" : " locked"}" data-mod="${k}"><rect x="${x - 78}" y="${y + dy - 19}" width="156" height="38" rx="19" fill="${ok ? "rgba(10,16,52,.88)" : "rgba(30,30,40,.75)"}" stroke="${ok ? "#FFD54A" : "#6B7280"}" stroke-width="2"/><text x="${x}" y="${y + dy + 6}" font-size="16" font-weight="800" text-anchor="middle" fill="${ok ? "#FFE58A" : "#CBD5E1"}">${ok ? ic : "🔒"} ${txt}</text></g>`; };
+    const tag = (k, txt, ic, dy) => { const [x, y] = POS[k]; const ok = on(k); return `<g class="tag${ok ? "" : " locked"}" data-mod="${k}"><rect x="${x - (txt.length * 6.6 + 26)}" y="${y + dy - 24}" width="${txt.length * 13.2 + 52}" height="48" rx="24" fill="${ok ? "rgba(10,16,52,.9)" : "rgba(30,30,40,.8)"}" stroke="${ok ? "#FFD54A" : "#6B7280"}" stroke-width="2.5"/><text x="${x}" y="${y + dy + 8}" font-size="22" font-weight="800" text-anchor="middle" fill="${ok ? "#FFE58A" : "#CBD5E1"}">${ok ? ic : "🔒"} ${txt}</text></g>`; };
     const ghost = (k, w, h) => { const [x, y] = POS[k]; return `<g class="mod ghost" data-mod="${k}"><path d="M${x - w / 2} ${y} Q${x - w / 2} ${y - h} ${x} ${y - h} Q${x + w / 2} ${y - h} ${x + w / 2} ${y}Z" fill="rgba(148,163,184,.08)" stroke="#94A3B8" stroke-width="2" stroke-dasharray="7 6"/></g>`; };
     const dome = (x, y, w, h, extra) => `<path d="M${x - w / 2} ${y} Q${x - w / 2} ${y - h * 1.05} ${x} ${y - h} Q${x + w / 2} ${y - h * 1.05} ${x + w / 2} ${y}Z" fill="url(#${id}dome)" stroke="#475569" stroke-width="2"/>${extra || ""}<rect x="${x - w / 2 - 6}" y="${y - 8}" width="${w + 12}" height="12" rx="4" fill="url(#${id}met)" stroke="#334155"/>`;
     const tube = (x1, x2, y) => `<rect x="${Math.min(x1, x2)}" y="${y - 14}" width="${Math.abs(x2 - x1)}" height="20" rx="8" fill="url(#${id}tube)" stroke="#475569" stroke-width="1.4"/>${Array.from({ length: Math.floor(Math.abs(x2 - x1) / 22) }, (_, i) => `<line x1="${Math.min(x1, x2) + 11 + i * 22}" y1="${y - 13}" x2="${Math.min(x1, x2) + 11 + i * 22}" y2="${y + 5}" stroke="#7C8796" opacity=".6"/>`).join("")}`;

@@ -106,7 +106,7 @@
   </g>
   ${st >= 4 ? `<g class="cls-part" transform="translate(150 470)"><animateTransform attributeName="transform" type="translate" values="150 470;170 462;150 470" dur="8s" repeatCount="indefinite"/><path d="M0 30 L150 16 Q190 22 196 34 Q190 46 150 52 L0 38Z" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/><path d="M40 30 L80 0 L110 20 L104 30Z M40 38 L80 68 L110 48 L104 38Z" fill="#CBD5E1" stroke="#475569"/><path d="M150 18 Q186 24 194 34 L150 34Z" fill="#1F2937"/><rect x="60" y="28" width="70" height="4" fill="#3B82F6"/><path d="M0 26 L-26 34 L0 42Z" fill="#FFB020"><animate attributeName="d" values="M0 26 L-26 34 L0 42Z;M0 25 L-40 34 L0 43Z;M0 26 L-26 34 L0 42Z" dur=".25s" repeatCount="indefinite"/></path></g>` : ""}
   ${tag(450, 316, 300, 200, "Quartier", "🛏️", "quarters")}
-  ${tag(612, 470, 430, 560, "Missionskontrolle", "🎯", "missions")}
+  ${tag(612, 470, 430, 560, "Missionen", "🎯", "missions")}
   ${tag(745, 316, 900, 200, "Logbuch", "📖", "log")}
   <text x="600" y="660" font-size="15" text-anchor="middle" fill="#A5B0E0">Tipp auf ein Modul</text>
 </svg>`;

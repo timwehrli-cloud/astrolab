@@ -631,3 +631,61 @@ body.ingame .room { border-radius: 0; border-color: var(--hl); clip-path: var(--
 .nodata b { font-family: ui-monospace, Menlo, monospace; letter-spacing: 2px; color: #5EEAD4; animation: blinkhud 1.6s infinite; }
 .nodata p { margin: 6px 0 0; font-size: 17px; }
 .facts.locked .fact b { color: rgba(94,234,212,.45); letter-spacing: 1px; filter: blur(1.2px); }
+
+/* =========================================================
+   Einfach bedienbar für Drittklässler: grosse Tasten, Bild + Wort,
+   normale Schrift statt Code-Schrift, nichts überlappt
+   ========================================================= */
+.zoombar.kid { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.zoombar.kid .zb { width: 54px; height: 54px; flex: none; font-size: 30px; font-weight: 800; line-height: 1; border: 2px solid var(--line); background: var(--card2); border-radius: 14px; }
+.kchips { flex: 1; display: flex; gap: 6px; justify-content: space-between; min-width: 0; }
+.chip.kchip { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 4px; font-size: 14px; min-height: 58px; justify-content: center; }
+.kchip .ki { font-size: 24px; line-height: 1; }
+.kchip span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+body.ingame .chip.kchip { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 14px; color: #CFFAF4; border: 2px solid rgba(94,234,212,.25); }
+body.ingame .chip.kchip.on { color: #04131C; }
+body.ingame .zoombar.kid .zb { border-radius: 0; background: rgba(94,234,212,.1); border-color: var(--hl); color: var(--holo); }
+.sndbtn.ico { width: 52px; height: 52px; padding: 0; font-size: 24px; display: grid; place-items: center; }
+body.ingame .sndbtn.ico { font-size: 24px; letter-spacing: 0; }
+.goto-btn { min-height: 56px; font-size: 18px; padding: 10px 18px; }
+body.ingame .goto-btn { font-size: 18px; }
+.goto-list { bottom: 84px; }
+.goto-list button { padding: 11px 10px; font-size: 18px; min-height: 48px; }
+.goto-list .dot { width: 20px; height: 20px; }
+/* lesbare Schrift für Kinder: keine Code-Schrift bei Wörtern, die sie lesen müssen */
+body.ingame .station-btn { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 15px; }
+body.ingame .tab { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 16px; padding: 12px 18px; min-height: 52px; }
+body.ingame .fact small { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 13px; }
+body.ingame .brand .lvl { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 14px; }
+body.ingame .toast { font-family: inherit; font-size: 17px; }
+.panel-h .x, .st-head .x { min-width: 52px; min-height: 52px; font-size: 18px; }
+.panel .btn, .st-overlay .btn, .moon-panel .btn { min-height: 48px; }
+/* Reise-Anzeige unten statt oben (oben ist schon viel los) */
+.trip { top: auto; bottom: 120px; }
+.trip.on { transform: translateX(-50%); }
+/* Station und Mondbasis: die kleine Kosmo-Leiste und der Helm-Schriftzug stören die Kopfzeile */
+body:has(.station) .kosmo.min, body:has(.station) .khud-top { display: none; }
+.hud-bc { left: 198px; right: 274px; width: auto; transform: none; display: flex; justify-content: center; }
+.hud-bc .zoombar.kid { width: 100%; max-width: 760px; }
+@media (max-width: 1100px) and (min-width: 761px) { .hud-bc { width: auto; } .chip.kchip { font-size: 13px; } .kchip .ki { font-size: 21px; } }
+@media (max-width: 760px) {
+  .hud-bc { left: 10px; right: 10px; bottom: 92px; }
+  .zoombar.kid .zb { width: 44px; height: 44px; font-size: 26px; }
+  .chip.kchip span:last-child { display: none; }
+  .chip.kchip { min-height: 46px; }
+  .trip { bottom: 190px; }
+}
+.st-overlay .btn { font-size: 18px; padding: 12px 20px; }
+body.ingame .st-overlay .btn { background: rgba(6,28,44,.9); }
+@media (max-width: 1100px) and (min-width: 761px) {
+  .station-btn svg { width: 74px; height: 50px; }
+  .station-btn { font-size: 13px; padding: 6px 8px 4px; }
+  .hud-bc { right: 218px; left: 192px; }
+  .kchips { gap: 4px; } .zoombar.kid { gap: 6px; } .zoombar.kid .zb { width: 48px; height: 48px; }
+  .chip.kchip { font-size: 12.5px; }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .station-btn.holo { min-width: 88px; }
+  .station-btn.holo svg.holo-ic { width: 72px; height: 48px; }
+  .station-btn.holo svg.holo-ic[viewBox="0 0 80 80"] { width: 48px; height: 48px; }
+}
