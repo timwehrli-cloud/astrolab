@@ -105,6 +105,8 @@
       ]);
       return kids.map(k => ({ ...k, progress: prog.filter(p => p.student_id === k.id), extras: (ext.find(e => e.student_id === k.id) || {}).data || {} }));
     }
+    /* Wer ist gerade online (letzte 45 Sekunden)? */
+    async lpPresence(ids) { if (!ids.length) return []; const r = await this.q(this.sb.from("presence").select("student_id,at").in("student_id", ids).gt("at", new Date(Date.now() - 45000).toISOString())); return r.map(x => x.student_id); }
     lpAddKids(classId, names) { return this.q(this.sb.from("students").insert(names.map(n => ({ class_id: classId, first_name: cleanName(n), pin: randPin() })))); }
     lpDeleteKid(id) { return this.q(this.sb.from("students").delete().eq("id", id)); }
     lpNewPin(id) { return this.q(this.sb.from("students").update({ pin: randPin(), fails: 0, locked_until: null }).eq("id", id)); }
@@ -182,6 +184,7 @@
     async lpGroupKick(sid) { const d = this.dbB(), g = d.gm[sid]; delete d.gm[sid]; if (g && !Object.values(d.gm).includes(g)) d.groups = d.groups.filter(x => x.id !== g); this.save(); }
     async lpRes(classId) { return this.wait(JSON.parse(JSON.stringify(this.dbB().res.filter(r => r.class_id === classId)))); }
     async lpResSet(id, status) { const r = this.dbB().res.find(r => r.id === id); r.status = status; if (status === "fertig") this.awardPosten(r); this.save(); }
+    async lpPresence(ids) { const d = this.dbB(), now = Date.now(); return ids.filter(i => d.pres[i] && now - d.pres[i] < 45000); }
     async lpResDelete(id) { const d = this.dbB(); d.res = d.res.filter(r => r.id !== id); this.save(); }
     async lpUser() { return this.lp ? { email: "demo@astrolab" } : null; }
     async lpSignIn() { this.lp = true; localStorage.setItem("astrolab.demo.lp", "1"); }

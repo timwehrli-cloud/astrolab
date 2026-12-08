@@ -192,7 +192,7 @@ begin
   s := public._kid_from_token(p_token);
   return json_build_object(
     'count', (select count(*) from public.progress p join public.students st on st.id = p.student_id
-               where st.class_id = s.class_id and p.module_id = 'entdeckt'),
+               where st.class_id = s.class_id and p.module_id in ('entdeckt', 'mission', 'posten')),
     'goal', coalesce(nullif((select settings->>'goal' from public.classes where id = s.class_id), '')::int, 300),
     'kids', (select count(*) from public.students where class_id = s.class_id),
     'mine', (select count(*) from public.progress where student_id = s.id and module_id = 'entdeckt'));

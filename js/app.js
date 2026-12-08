@@ -844,7 +844,61 @@
       const cs = await S.be.lpClasses();
       $("#cg").innerHTML = cs.length ? cs.map(c => `<button class="cls" data-c="${c.id}"><b>${esc(c.name)}</b><span class="code-pill">${esc(c.code)}</span></button>`).join("") : `<p class="mute">Noch keine Klasse. Erstelle unten deine erste.</p>`;
       $$("[data-c]").forEach(b => b.onclick = () => { LP.cls = cs.find(c => c.id === b.dataset.c); lpClass(); });
+      const wq = new URLSearchParams(location.search).get("wand"), wc = wq && cs.find(c => c.id === wq);
+      if (wc && !$("#wand")) { LP.cls = wc; await lpClass(); openWand(wc); }
     } catch (e) { $("#cg").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  }
+  /* =================================================================
+     Wandtafel-Ansicht (Beamer): Fortschritt der Mondbasis, wer an welchem Posten arbeitet
+     Direktlink: ?wand=<Klassen-ID> (nach dem Anmelden als Lehrperson)
+     ================================================================= */
+  const STONE_MODS = ["entdeckt", "mission", "posten"];
+  async function openWand(c) {
+    if ($("#wand")) return;
+    const el = document.createElement("div"); el.className = "wand"; el.id = "wand";
+    el.innerHTML = `<div class="w-top">${logoSvg().replace("<svg ", '<svg width="46" height="46" ')}<div><b>Mondbasis der Klasse</b><span>${esc(c.name)}</span></div>
+      <span class="w-live"><i></i> live · <span id="wt">…</span></span><button class="btn" data-fs>⛶ Vollbild</button><button class="btn" data-close>✕ Schliessen</button></div>
+      <div class="w-body"><div class="w-left"><div class="w-map" id="wmap"></div><div class="w-prog" id="wprog"></div></div><div class="w-right" id="wright"><p class="mute">Lade …</p></div></div>`;
+    document.body.appendChild(el);
+    let timer = 0, key = "";
+    const close = () => { clearInterval(timer); el.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); };
+    $("[data-close]", el).onclick = close;
+    $("[data-fs]", el).onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else el.requestFullscreen && el.requestFullscreen().catch(() => { }); };
+    const load = async () => {
+      if (!document.body.contains(el)) return clearInterval(timer);
+      let K, groups, res, on;
+      try { K = await S.be.lpKids(c.id); [groups, res, on] = await Promise.all([S.be.lpGroups(c.id), S.be.lpRes(c.id), S.be.lpPresence(K.map(k => k.id))]); }
+      catch (e) { $("#wright", el).innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+      const set = c.settings || {}, online = new Set(on), name = id => (K.find(k => k.id === id) || {}).first_name || "?";
+      const count = K.reduce((n, k) => n + k.progress.filter(p => STONE_MODS.includes(p.module_id)).length, 0), goal = +set.goal || 300, m = { count, goal };
+      const m1 = K.filter(k => k.progress.some(p => p.module_id === "mission" && p.activity_id === "erde1")), built = !!set.baseForce || (K.length > 0 && m1.length >= K.length);
+      const U = moonUnlocked(m), next = D.MOON.find(x => x[3] > 0 && count < Math.ceil(goal * x[3]));
+      const present = K.filter(k => online.has(k.id)).map(k => ({ id: k.id, first_name: k.first_name, avatar: k.extras.avatar || null }));
+      $("#wt", el).textContent = new Date().toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const k2 = JSON.stringify([built, [...U], present.map(p => p.id)]);
+      if (k2 !== key) { key = k2; $("#wmap", el).innerHTML = window.AL_MOON.scene({ built, unlocked: U, present, className: c.name }); }
+      const pct = Math.min(100, count / goal * 100);
+      $("#wprog", el).innerHTML = !built ? `<div class="w-big">🚧 Mission 1: <b>${m1.length} von ${K.length}</b> Kindern geschafft</div>
+          <div class="w-bar"><i style="width:${K.length ? m1.length / K.length * 100 : 0}%"></i></div>
+          <p class="w-sub">${K.length - m1.length ? `Noch nicht fertig: ${K.filter(k => !m1.includes(k)).map(k => esc(k.first_name)).join(", ")}` : ""}<br>Wenn alle fertig sind, wird der <b>Treffpunkt</b> gebaut.</p>`
+        : `<div class="w-big">🪨 <b>${count}</b> von ${goal} Mondsteinen</div>
+          <div class="w-bar">${D.MOON.filter(x => x[3] > 0).map(x => `<span class="w-mk${count >= Math.ceil(goal * x[3]) ? " ok" : ""}" style="left:${x[3] * 100}%"><em>${x[2]}</em><small>${esc(x[1])}</small></span>`).join("")}<i style="width:${pct}%"></i></div>
+          <p class="w-next">${next ? `Noch <b>${Math.ceil(goal * next[3]) - count} Mondsteine</b> bis zum nächsten Bauabschnitt: ${next[2]} <b>${esc(next[1])}</b>` : "🎉 Die ganze Mondbasis ist gebaut!"}</p>
+          <p class="w-sub">Jede Entdeckung, jede Mission und jeder Posten bringt 1 Mondstein.</p>`;
+      const P = set.posten || [], recent = r => r.status !== "fertig" || Date.now() - new Date(r.updated_at || r.created_at).getTime() < 12 * 3600e3;
+      const kids = ids => ids.map(id => `<span class="w-kid${online.has(id) ? " on" : ""}">${esc(name(id))}</span>`).join("");
+      $("#wright", el).innerHTML = `<h2>🎯 Posten</h2>
+        ${P.length ? P.map(p => { const R = res.filter(r => r.posten === p.id && recent(r)), act = R.filter(r => r.status === "aktiv"), wait = R.filter(r => r.status === "wartet"), fin = R.filter(r => r.status === "fertig");
+          return `<div class="w-post"><div class="w-ph"><span class="w-pe">${esc(p.emoji)}</span><b>${esc(p.title)}</b><span class="w-slots">${+p.slots ? `${act.length + wait.length} / ${p.slots} Plätze` : "offen"}</span></div>
+            ${act.map(r => `<div class="w-row a"><span class="w-st">arbeitet</span>${kids(r.members)}</div>`).join("")}
+            ${wait.map(r => `<div class="w-row w"><span class="w-st">wartet auf Freigabe</span>${kids(r.members)}</div>`).join("")}
+            ${fin.map(r => `<div class="w-row f"><span class="w-st">✓ fertig</span>${kids(r.members)}</div>`).join("")}
+            ${R.length ? "" : `<div class="w-row e">noch niemand</div>`}</div>`; }).join("") : `<p class="mute">Noch keine Posten-Missionen. Du kannst sie im Lehrpersonen-Bereich anlegen.</p>`}
+        <h2>👥 Gruppen</h2>
+        ${groups.length ? `<div class="w-groups">${groups.map(g => `<div class="w-g"><b>${esc(g.emoji)} ${esc(g.name)}</b>${kids(g.members)}</div>`).join("")}</div>` : `<p class="mute">Noch keine Gruppen.</p>`}
+        <p class="w-online"><i></i> <b>${online.size}</b> von ${K.length} Kindern gerade in Astrolab</p>`;
+    };
+    await load(); timer = setInterval(load, 10000);
   }
   async function lpClass() {
     clearInterval(LP.timer);
@@ -914,7 +968,7 @@
     const missing = K.filter(k => !done.includes(k)), built = set.baseForce || (K.length && !missing.length);
     const P = set.posten || [];
     const stPill = st => st === "wartet" ? `<span class="spill w">⏳ wartet</span>` : st === "aktiv" ? `<span class="spill a">✅ läuft</span>` : `<span class="spill f">🏆 fertig</span>`;
-    box.innerHTML = `<h3>🌙 Mondbasis der Klasse</h3>
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">🌙 Mondbasis der Klasse</h3><button class="btn primary" id="wandBtn" style="margin-left:auto">📺 Auf der Wandtafel zeigen</button></div>
       <p>Mission 1 geschafft: <b>${done.length} von ${K.length}</b> ${missing.length ? `<span class="mute">– noch nicht: ${missing.map(k => esc(k.first_name)).join(", ")}</span>` : ""}</p>
       <p>${built ? "✅ <b>Das Grundmodul «Treffpunkt» steht.</b>" : "🚧 Das Grundmodul wird gebaut, sobald alle Mission 1 geschafft haben."}</p>
       <div class="row"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="bforce" ${set.baseForce ? "checked" : ""}> Grundmodul sofort bauen (auch wenn noch nicht alle fertig sind)</label></div>
@@ -939,6 +993,7 @@
       <div class="row"><button class="btn small" id="lpbRe">↻ Aktualisieren</button><span class="mute" style="font-size:13px">Aktualisiert sich alle 15 Sekunden.</span></div>`;
     const save = async (ns, msg) => { try { await S.be.lpSaveSettings(c.id, ns); c.settings = ns; if (msg) toast(msg); lpBase(c, K); } catch (e) { toast(e.message); } };
     $("#savBase").onclick = () => save(Object.assign({}, c.settings, { baseForce: $("#bforce").checked, groupMax: Math.max(2, Math.min(10, +$("#gmax").value || 4)) }), "Gespeichert.");
+    $("#wandBtn").onclick = () => openWand(c);
     $("#newcode").onclick = () => { if (confirm("Neuen Freigabe-Code erstellen? Der alte gilt dann nicht mehr.")) save(Object.assign({}, c.settings, { code: String(Math.floor(1000 + Math.random() * 9000)) }), "Neuer Code erstellt."); };
     $("#lpbRe").onclick = async () => { LP.kids = await S.be.lpKids(c.id); lpBase(c, LP.kids); };
     $("#padd").onclick = () => { const t = $("#ptit").value.trim(); if (!t) return toast("Bitte einen Titel eingeben."); save(Object.assign({}, c.settings, { posten: [...(c.settings.posten || []), { id: "p" + Date.now().toString(36), emoji: $("#pemo").value, title: t, text: $("#ptxt").value.trim(), slots: Math.max(0, +$("#pslots").value || 0), stars: Math.max(1, Math.min(30, +$("#pstars").value || 5)), approval: $("#pappr").checked }] }), "Posten-Mission hinzugefügt."); };
