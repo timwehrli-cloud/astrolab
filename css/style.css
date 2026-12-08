@@ -470,7 +470,7 @@ table.kids .kn .face svg { width: 100%; height: 100%; }
 .kosmo { position: fixed; left: 14px; bottom: 118px; z-index: 141; width: clamp(320px, calc(100vw - 470px), 600px); animation: holoin .35s ease-out; transition: opacity .3s; }
 body.scanning .kosmo { opacity: .12; }
 @keyframes holoin { from { opacity: 0; transform: scaleY(.2); filter: blur(4px); } }
-.kosmo.min { width: auto; left: 14px; transform: none; bottom: 76px; }
+.kosmo.min { width: auto; left: 50%; transform: translateX(-50%); bottom: auto; top: 34px; animation: none; }
 .kmsg { background: var(--holo-bg); backdrop-filter: blur(6px); border: 2px solid var(--holo); box-shadow: 0 0 18px rgba(94,234,212,.45), inset 0 0 30px rgba(94,234,212,.12); color: #E6FFFB; padding: 12px 18px 14px;
   clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
 .kmsg-h { display: flex; align-items: center; gap: 10px; font: 700 13px/1 ui-monospace, Menlo, monospace; letter-spacing: 2px; color: var(--holo); }
@@ -531,3 +531,77 @@ body.scanning .kosmo { opacity: .12; }
 .scan.done .scan-beam { display: none; }
 .scan.out { opacity: 0; transition: opacity .45s; }
 @media (max-width: 760px) { .kosmo { bottom: 176px; width: calc(100vw - 28px); } .kosmo .kosmo-say { font-size: 18px; } .scan-data { width: 220px; } }
+
+/* =====================================================================
+   Helm-Display-Stil für alle Bedienelemente im Spiel (body.ingame)
+   ===================================================================== */
+body.ingame { --hb: rgba(6, 28, 44, .74); --hl: rgba(94, 234, 212, .75); --hglow: 0 0 14px rgba(94, 234, 212, .35); --chamf: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+body.ingame .khud { opacity: 1; }
+body.ingame .khud .c { opacity: .55; }
+body.ingame .khud-top { opacity: .55; }
+/* Grundbausteine */
+body.ingame .pill, body.ingame .zoombar, body.ingame .me, body.ingame .station-btn, body.ingame .goto-btn,
+body.ingame .goto-list, body.ingame .panel, body.ingame .toast, body.ingame .sheet, body.ingame .cm, body.ingame .moon-panel {
+  background: var(--hb); border: 2px solid var(--hl); border-radius: 0; box-shadow: var(--hglow), inset 0 0 22px rgba(94,234,212,.08); backdrop-filter: blur(6px); clip-path: var(--chamf); color: #E6FFFB; }
+body.ingame .brand b, body.ingame .panel-h h2, body.ingame .sheet h2 { text-shadow: 0 0 10px rgba(94,234,212,.4); }
+body.ingame .brand .lvl, body.ingame .eyebrow, body.ingame .goto-list h4 { color: var(--holo); font-family: ui-monospace, Menlo, monospace; letter-spacing: 1.5px; text-transform: uppercase; font-size: 12px; }
+body.ingame .mute, body.ingame .hint { color: #9FD9D0; }
+/* Knöpfe */
+body.ingame .btn { background: rgba(94,234,212,.1); border: 2px solid var(--hl); border-radius: 0; color: #E6FFFB; clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+body.ingame .btn:hover { background: rgba(94,234,212,.26); }
+body.ingame .btn.primary { background: rgba(94,234,212,.3); color: #F0FFFC; border-color: var(--holo); text-shadow: 0 0 8px rgba(94,234,212,.6); }
+body.ingame .btn.primary:disabled { opacity: .55; }
+body.ingame .btn.danger { border-color: #FF8A8A; color: #FFC9C9; background: rgba(255,90,90,.1); }
+body.ingame .btn.go { background: rgba(255,120,80,.3); border-color: #FF8A5C; }
+body.ingame .link { color: var(--holo); }
+/* Zeit, Ton, Marke */
+body.ingame .clock .bar { background: rgba(94,234,212,.12); border-radius: 0; }
+body.ingame .clock .bar i { background: var(--holo); box-shadow: 0 0 8px var(--holo); }
+body.ingame .clock button { background: transparent; border: 1px solid var(--hl); border-radius: 0; color: var(--holo); font-family: ui-monospace, Menlo, monospace; }
+body.ingame .sndbtn { font-family: ui-monospace, Menlo, monospace; font-size: 13px; letter-spacing: 1px; }
+/* Profil oben rechts */
+body.ingame .me .face { border-radius: 0; border: 2px solid var(--holo); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); background: rgba(94,234,212,.12); }
+body.ingame .me small { color: var(--holo); font-family: ui-monospace, Menlo, monospace; }
+/* Zoomleiste */
+body.ingame .zoom-top .zb { background: transparent; border: 2px solid var(--hl); border-radius: 0; color: var(--holo); }
+body.ingame .ztrack .rail { background: repeating-linear-gradient(90deg, var(--holo) 0 6px, transparent 6px 10px); height: 3px; top: 19px; opacity: .7; }
+body.ingame .ztrack .tick { background: var(--holo); width: 2px; }
+body.ingame .ztrack .knob { border-radius: 0; background: transparent; border: 3px solid var(--holo); transform: rotate(45deg); width: 20px; height: 20px; margin-left: -10px; top: 11px; box-shadow: 0 0 10px var(--holo); }
+body.ingame .chip { color: #9FD9D0; border-radius: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+body.ingame .chip.on { background: var(--holo); color: #04131C; box-shadow: 0 0 10px var(--holo); }
+/* Knöpfe unten rechts */
+body.ingame .station-btn { font-family: ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+body.ingame .station-btn:hover, body.ingame .me:hover { border-color: var(--holo); box-shadow: 0 0 20px rgba(94,234,212,.6); }
+/* Ziele-Liste */
+body.ingame .goto-list button { border-radius: 0; }
+body.ingame .goto-list button:hover { background: rgba(94,234,212,.15); }
+body.ingame .goto-list .ok { color: var(--holo); }
+/* Info-Fenster */
+body.ingame .panel-h .x { background: transparent; border: 2px solid var(--hl); border-radius: 0; color: var(--holo); }
+body.ingame .fact { background: rgba(94,234,212,.06); border: 1px solid rgba(94,234,212,.35); border-radius: 0; }
+body.ingame .fact small { color: var(--holo); font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+body.ingame .wow { background: rgba(94,234,212,.08); border: 1px dashed var(--hl); border-radius: 0; }
+body.ingame .wow b { color: var(--holo); }
+body.ingame .mission, body.ingame .grp, body.ingame .pmis, body.ingame .bmod, body.ingame .lb, body.ingame .item, body.ingame .cm-st, body.ingame .team, body.ingame .riddle, body.ingame .here-kid .face {
+  background: rgba(94,234,212,.06); border: 1px solid rgba(94,234,212,.4); border-radius: 0; }
+body.ingame .found, body.ingame .stamp { color: var(--holo); border-color: var(--holo); }
+/* Meldungen */
+body.ingame .toast { font-family: ui-monospace, Menlo, monospace; letter-spacing: .5px; }
+/* Raumstation & Mondbasis */
+body.ingame .station { background: radial-gradient(1000px 600px at 50% 0%, #0A2A3A, #02060E 70%); }
+body.ingame .station.dark, body.ingame .station.moon { background: #02060C; }
+body.ingame .st-head h2 { font-family: ui-monospace, Menlo, monospace; letter-spacing: 3px; text-transform: uppercase; color: var(--holo); text-shadow: 0 0 10px rgba(94,234,212,.5); }
+body.ingame .tab { background: transparent; border: 2px solid var(--hl); border-radius: 0; color: #CFFAF4; font-family: ui-monospace, Menlo, monospace; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+body.ingame .tab[aria-selected="true"] { background: var(--holo); color: #04131C; box-shadow: 0 0 12px var(--holo); }
+body.ingame .item.on, body.ingame .grp.mine, body.ingame .bmod.own, body.ingame .cm-st.ok { border-color: var(--holo); background: rgba(94,234,212,.18); }
+body.ingame .item small, body.ingame .cm-h b, body.ingame .big-count { color: var(--holo); }
+body.ingame .cm-bar, body.ingame .rankbar .meter { background: rgba(94,234,212,.1); border: 1px solid rgba(94,234,212,.4); border-radius: 0; }
+body.ingame .cm-bar i, body.ingame .rankbar .meter i { background: var(--holo); border-radius: 0; box-shadow: 0 0 10px var(--holo); }
+body.ingame .cm-mark { border-radius: 0; transform: translate(-50%, -50%) rotate(45deg); }
+body.ingame .moon-panel h2, body.ingame .moon-panel h3, body.ingame .shop h3 { color: #CFFAF4; }
+body.ingame .pstate.wait { background: rgba(255,213,74,.1); } body.ingame .pstate.go, body.ingame .pstate.done { background: rgba(94,234,212,.14); color: var(--holo); }
+body.ingame .chips2 span, body.ingame .ok-pill { border-radius: 0; border-color: rgba(94,234,212,.4); }
+body.ingame .sheet .slot { border-radius: 0; border-color: var(--hl); }
+body.ingame .sheet .pic { border-radius: 0; background: rgba(94,234,212,.06); border-color: rgba(94,234,212,.4); }
+body.ingame .room, body.ingame .st-map svg, body.ingame .moon-map svg { outline: none; }
+body.ingame .room { border-radius: 0; border-color: var(--hl); clip-path: var(--chamf); }

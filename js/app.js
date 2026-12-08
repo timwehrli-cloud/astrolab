@@ -63,6 +63,7 @@
   function go(v) {
     if (S.solar && v !== "main") { S.solar.destroy(); S.solar = null; }
     window.AL_SOUND.ambient(v === "main");
+    document.body.classList.toggle("ingame", v === "main"); hudFrame(v === "main");
     if (v !== "main") tutStop(); if (MB) closeMoon();
     ({ code: viewCode, names: viewNames, port: viewPort, launch: viewLaunch, main: viewMain, lp: viewLP })[v]();
   }
@@ -490,13 +491,13 @@
   const TUT = { i: 0, h: null, ev: null, raf: 0, active: false };
   function tutStart(fromStart) { if (!S.me || !$("#sky")) return; TUT.active = true; TUT.i = fromStart ? 0 : Math.min(ex().tut || 0, T1.length - 1); tutStep(); }
   function tutClear() { if (TUT.h) offEv(TUT.ev, TUT.h); TUT.h = null; cancelAnimationFrame(TUT.raf); const r = $("#kring"); if (r) r.remove(); }
-  function tutStop() { tutClear(); TUT.active = false; const k = $("#kosmo"); if (k) k.remove(); hudFrame(false); try { speechSynthesis.cancel(); } catch (e) { } }
+  function tutStop() { tutClear(); TUT.active = false; const k = $("#kosmo"); if (k) k.remove(); try { speechSynthesis.cancel(); } catch (e) { } }
   function tutNext() { tutClear(); TUT.i++; const e = ex(); e.tut = TUT.i; S.me.extras = e; saveEx(); setTimeout(tutStep, 380); }
   /* Helm-Display (HUD): Rahmen + Meldung von Kosmo */
   function hudFrame(on) {
     let f = $("#khud");
     if (!on) { if (f) { f.classList.remove("on"); setTimeout(() => f && f.remove(), 400); } return; }
-    if (!f) { f = document.createElement("div"); f.id = "khud"; f.className = "khud"; f.innerHTML = `<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="khud-top">◉ KOSMO · HELM-DISPLAY AKTIV</div>`; document.body.appendChild(f); requestAnimationFrame(() => f.classList.add("on")); }
+    if (!f) { f = document.createElement("div"); f.id = "khud"; f.className = "khud"; f.innerHTML = `<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="khud-top">◉ HELM-DISPLAY · KOSMO BEREIT</div>`; document.body.appendChild(f); requestAnimationFrame(() => f.classList.add("on")); }
   }
   let typeT = 0;
   function typeInto(el, text, done) {
@@ -507,8 +508,7 @@
     let k = $("#kosmo"); if (!k) { k = document.createElement("div"); k.id = "kosmo"; document.body.appendChild(k); }
     opts = opts || {};
     k.className = "kosmo" + (opts.min ? " min" : "");
-    if (opts.min) { hudFrame(false); k.innerHTML = `<button class="kpill" type="button"><span class="kdot"></span>KOSMO · Mission 1 fortsetzen</button>`; $(".kpill", k).onclick = () => tutStep(); return k; }
-    hudFrame(true);
+    if (opts.min) { k.innerHTML = `<button class="kpill" type="button"><span class="kdot"></span>KOSMO · Mission 1 fortsetzen</button>`; $(".kpill", k).onclick = () => tutStep(); return k; }
     k.innerHTML = `<div class="kmsg"><div class="kmsg-h"><span class="kdot"></span><b>KOSMO</b><span class="kwave">${"<i></i>".repeat(9)}</span><span class="kstep">MISSION 1 · ${Math.min(TUT.i + 1, T1.length)}/${T1.length}</span><button type="button" class="kmin" title="Ausblenden">—</button></div>${html}</div>`;
     $(".kmin", k).onclick = () => { tutClear(); speechSynthesis && speechSynthesis.cancel(); bubble("", { min: true }); };
     $$("[data-say]", k).forEach(b => b.onclick = () => speak(b.dataset.say));
