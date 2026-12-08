@@ -17,3 +17,6 @@ Unten rechts «Für Lehrpersonen» (oder `?lp` an die Adresse anhängen): Konto,
 - Statische Webseite (GitHub Pages), Daten in Supabase (Projekt `astrolab`, Region Zürich). Schema: `supabase/schema.sql`.
 - `?demo=1` → Demo-Modus, alles nur auf diesem Gerät.
 - `.github/workflows/wachhalten.yml` hält die Gratis-Datenbank wach.
+
+## Bildnachweis
+Planeten-Oberflächen: [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0), basierend auf NASA-Daten. Geladen über `.github/workflows/texturen.yml` in den Ordner `tex/`.

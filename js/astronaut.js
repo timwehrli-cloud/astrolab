@@ -170,5 +170,8 @@
     return svg(avatar, outfit, { noPet: true }).replace('viewBox="0 0 200 320"', 'viewBox="52 18 96 96"');
   }
 
-  window.AL_ASTRO = { svg, head, SKINS, HAIRC, STYLES, DEF_HC, shade };
+  /* Nur das Gesicht im Visier (für die Frisuren-Auswahl) */
+  function face2(avatar) { return svg(avatar, {}, { noPet: true }).replace('viewBox="0 0 200 320"', 'viewBox="70 34 60 60"'); }
+
+  window.AL_ASTRO = { svg, head, face: face2, SKINS, HAIRC, STYLES, DEF_HC, shade };
 })();

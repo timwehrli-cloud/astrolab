@@ -87,9 +87,94 @@
     dw: spiralTex(256, { seed: 8, n: 2500, arms: 1, turns: .3, r0: 0, spread: 6, core: "rgba(220,230,255,.5)", core2: "rgba(170,190,255,.2)" })
   });
 
-  /* ---------- Planeten zeichnen (Comic-Stil) ---------- */
+  /* ---------- Echte Oberflächen (Solar System Scope, CC BY 4.0, NASA-Daten) ---------- */
+  const TFILE = { sonne: "2k_sun.jpg", merkur: "2k_mercury.jpg", venus: "2k_venus_atmosphere.jpg", erde: "2k_earth_daymap.jpg", mond: "2k_moon.jpg", mars: "2k_mars.jpg", jupiter: "2k_jupiter.jpg", saturn: "2k_saturn.jpg", uranus: "2k_uranus.jpg", neptun: "2k_neptune.jpg" };
+  /* Drehung um die eigene Achse (Tage, minus = rückwärts) und Achsneigung (Grad) */
+  const SPIN = { sonne: [25.4, 7.25], merkur: [58.65, .03], venus: [-243.0, 2.6], erde: [.9973, 23.44], mond: [27.32, 6.7], mars: [1.026, 25.2], jupiter: [.4135, 3.1], saturn: [.444, 26.7], uranus: [-.718, 97.8], neptun: [.671, 28.3] };
+  const TEXD = {}, TW = 1024, TH = 512;
+  function loadTex(id) {
+    if (TEXD[id] !== undefined || !TFILE[id]) return TEXD[id] || null;
+    TEXD[id] = null;
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas"); c.width = TW; c.height = TH; const g = c.getContext("2d");
+      g.drawImage(im, 0, 0, TW, TH);
+      if (id === "erde") {   // Wolken darüberlegen
+        const cl = new Image(); cl.onload = () => { g.globalCompositeOperation = "screen"; g.globalAlpha = .85; g.drawImage(cl, 0, 0, TW, TH); TEXD[id] = g.getImageData(0, 0, TW, TH).data; }; cl.onerror = () => { TEXD[id] = g.getImageData(0, 0, TW, TH).data; }; cl.src = "tex/2k_earth_clouds.jpg";
+      } else TEXD[id] = g.getImageData(0, 0, TW, TH).data;
+    };
+    im.onerror = () => { TEXD[id] = false; };
+    im.src = "tex/" + TFILE[id];
+    return null;
+  }
+  let RING = undefined;
+  function ringCanvas() {
+    if (RING !== undefined) return RING; RING = null;
+    const im = new Image(); im.onload = () => {
+      const N = 768, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d");
+      const sc = document.createElement("canvas"); sc.width = im.width; sc.height = 1; const sg = sc.getContext("2d"); sg.drawImage(im, 0, 0, im.width, 1); const strip = sg.getImageData(0, 0, im.width, 1).data;
+      const out = g.createImageData(N, N), R0 = 1.24, R1 = 2.27;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const r = Math.hypot(x + .5 - N / 2, y + .5 - N / 2) / (N / 2) * R1; if (r < R0 || r > R1) continue;
+        const u = Math.min(im.width - 1, Math.floor((r - R0) / (R1 - R0) * im.width)) * 4, o = (y * N + x) * 4;
+        out.data[o] = strip[u]; out.data[o + 1] = strip[u + 1]; out.data[o + 2] = strip[u + 2]; out.data[o + 3] = strip[u + 3];
+      }
+      g.putImageData(out, 0, 0); RING = c;
+    };
+    im.onerror = () => { RING = false; }; im.src = "tex/2k_saturn_ring_alpha.png";
+    return null;
+  }
+  const LUT = {};
+  function lut(n) {
+    if (LUT[n]) return LUT[n];
+    const idx = [], u0 = [], v = [], z = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const nx = (x + .5) / n * 2 - 1, ny = (y + .5) / n * 2 - 1, d = nx * nx + ny * ny; if (d > 1) continue;
+      const zz = Math.sqrt(1 - d); idx.push(y * n + x); u0.push(Math.atan2(nx, zz) / TAU); v.push(Math.min(TH - 1, Math.floor((Math.acos(ny) / Math.PI) * TH))); z.push(zz);
+    }
+    return (LUT[n] = { idx: Int32Array.from(idx), u0: Float32Array.from(u0), v: Int32Array.from(v), z: Float32Array.from(z), cv: null });
+  }
+  const SPH = {};
+  function sphere(id, R, T) {
+    const t = loadTex(id); if (!t) return null;
+    const n = Math.max(8, Math.min(560, Math.ceil(R * 2 * Math.min(2, window.devicePixelRatio || 1))));
+    const sp = SPIN[id] || [1, 0], rot = (T * 365.25 / sp[0]) % 1;
+    const key = id, cache = SPH[key];
+    if (cache && cache.n === n && Math.abs(cache.rot - rot) < 0.25 / n) return cache.c;
+    const L = lut(n), c = cache && cache.n === n ? cache.c : document.createElement("canvas"); c.width = n; c.height = n;
+    const g = c.getContext("2d"), img = g.createImageData(n, n), o = img.data, sun = id === "sonne";
+    for (let i = 0; i < L.idx.length; i++) {
+      let u = L.u0[i] - rot + .5; u -= Math.floor(u);
+      const ti = (L.v[i] * TW + Math.floor(u * TW)) * 4, p = L.idx[i] * 4, k = sun ? .55 + .45 * L.z[i] : .82 + .18 * L.z[i];
+      o[p] = t[ti] * k; o[p + 1] = t[ti + 1] * k; o[p + 2] = t[ti + 2] * k; o[p + 3] = 255;
+    }
+    g.putImageData(img, 0, 0); SPH[key] = { n, rot, c };
+    return c;
+  }
+
+  /* ---------- Planeten zeichnen (Bild oder Ersatz-Zeichnung) ---------- */
   function drawBody(x, id, px, py, R, sunAng, col, T) {
     x.save(); x.translate(px, py);
+    const sp = R >= 4 ? sphere(id, R, T) : null;
+    if (sp) {
+      const tilt = -((SPIN[id] || [1, 0])[1]) * Math.PI / 180;
+      if (id === "sonne") {
+        const g = x.createRadialGradient(0, 0, R * .9, 0, 0, R * 2.6); g.addColorStop(0, "rgba(255,200,90,.75)"); g.addColorStop(.3, "rgba(255,150,40,.25)"); g.addColorStop(1, "rgba(255,120,30,0)");
+        x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 2.6, 0, TAU); x.fill();
+      }
+      const rc = id === "saturn" ? ringCanvas() : null;
+      if (rc) ringImg(x, rc, R, tilt, true);
+      x.save(); x.rotate(tilt); x.drawImage(sp, -R, -R, 2 * R, 2 * R); x.restore();
+      if (id !== "sonne") {
+        x.save(); x.beginPath(); x.arc(0, 0, R + .5, 0, TAU); x.clip();
+        const g = x.createLinearGradient(Math.cos(sunAng) * R, -Math.sin(sunAng) * R, -Math.cos(sunAng) * R, Math.sin(sunAng) * R);
+        g.addColorStop(0, "rgba(0,0,8,0)"); g.addColorStop(.44, "rgba(0,0,8,0)"); g.addColorStop(.58, "rgba(0,0,8,.62)"); g.addColorStop(1, "rgba(0,0,8,.8)");
+        x.fillStyle = g; x.fillRect(-R - 1, -R - 1, 2 * R + 2, 2 * R + 2); x.restore();
+        if (id === "erde" || id === "venus") { x.strokeStyle = id === "erde" ? "rgba(120,180,255,.45)" : "rgba(255,230,170,.35)"; x.lineWidth = Math.max(1, R * .03); x.beginPath(); x.arc(0, 0, R, 0, TAU); x.stroke(); }
+      }
+      if (rc) ringImg(x, rc, R, tilt, false);
+      x.restore(); return;
+    }
     if (id === "sonne") {
       const g = x.createRadialGradient(0, 0, R * .2, 0, 0, R * 3.2); g.addColorStop(0, "rgba(255,220,120,.9)"); g.addColorStop(.35, "rgba(255,170,60,.35)"); g.addColorStop(1, "rgba(255,140,40,0)");
       x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 3.2, 0, TAU); x.fill();
@@ -120,6 +205,12 @@
     }
     if (id === "saturn" && R > 3) ring(x, R, sunAng, false);
     x.restore();
+  }
+  function ringImg(x, rc, R, tilt, back) {
+    const Ro = R * 2.27;
+    x.save(); x.rotate(tilt); x.scale(1, .3);
+    x.beginPath(); x.rect(-Ro, back ? -Ro : 0, 2 * Ro, Ro); x.clip();
+    x.drawImage(rc, -Ro, -Ro, 2 * Ro, 2 * Ro); x.restore();
   }
   function ring(x, R, sunAng, back) {
     x.save(); x.rotate(-.35);
@@ -156,7 +247,7 @@
     const setViewW = w => { cam.s = minDim() / w; };
     const toS = (wx, wy) => [W / 2 + ox + (wx - cam.cx) * cam.s, H / 2 - (wy - cam.cy) * cam.s];
     const toW = (sx, sy) => [cam.cx + (sx - W / 2 - ox) / cam.s, cam.cy - (sy - H / 2) / cam.s];
-    const Z_MIN = L10(0.006), Z_MAX = L10(1.15e11 * LY);
+    const Z_MIN = L10(6e-6), Z_MAX = L10(1.15e11 * LY);
 
     /* Position eines Objekts (Welt) */
     function where(id, t) {
@@ -169,10 +260,9 @@
     }
     function fitWidth(id) {
       const o = D.byId(id); if (!o) return 50;
-      if (id === "sonne") return 0.06;
-      if (id === "erde") return 0.014; if (id === "jupiter") return 0.06; if (id === "saturn") return 0.04;
-      if (BMAP[id]) return o.small ? Math.max(o.r * 400, 0.002) : Math.max(o.r * 70, 0.004);
-      if (o.host) return o.a * 4;
+      if (o.comet) return 0.02;
+      if (id === "saturn") return o.r * 2 * 2.3 / .9;
+      if (BMAP[id] || o.host) return o.r * 2 / .8;
       if (o.ring) return o.ring[1] * 2.6;
       if (o.probe) return 600;
       if (o.galaxy || o.cluster || (o.region && o.rad)) return o.rad * 2.8;
@@ -353,13 +443,13 @@
       /* Bahnen */
       const boost = sizeBoost();
       D.BODIES.forEach(b => {
-        if (!b.a) return; const a = smooth(b.a * s, 3, 16) * (1 - smooth(b.a * s, M * 6, M * 30)); if (a < .01) return;
+        if (!b.a || b.r * s > 25) return; const a = smooth(b.a * s, 3, 16) * (1 - smooth(b.a * s, M * 6, M * 30)); if (a < .01) return;
         x.globalAlpha = a * (b.id === sel ? .85 : b.small ? .3 : .42); x.strokeStyle = b.id === sel ? "#FFE27A" : b.comet ? "#9ED9FF" : "#8EA2FF"; x.lineWidth = b.id === sel ? 1.6 : 1;
         if (b.small || b.comet) x.setLineDash([3, 5]);
         x.beginPath(); PATHS[b.id].forEach((p, i) => { const [sx, sy] = toS(p[0], p[1]); i ? x.lineTo(sx, sy) : x.moveTo(sx, sy); }); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
       });
       /* Monde-Bahnen */
-      D.MOONS.forEach(m => { const a = smooth(m.a * s, 10, 30); if (a < .01) return; const h = where(m.host, t), [hx, hy] = toS(...h); x.globalAlpha = a * .35; x.strokeStyle = "#C7D2FE"; x.beginPath(); x.arc(hx, hy, m.a * s, 0, TAU); x.stroke(); x.globalAlpha = 1; });
+      D.MOONS.forEach(m => { const a = smooth(m.a * s, 10, 30) * (1 - smooth(m.r * s, 20, 60)) * (1 - smooth(BMAP[m.host].r * s, M * .2, M * .35)); if (a < .01) return; const h = where(m.host, t), [hx, hy] = toS(...h); x.globalAlpha = a * .35; x.strokeStyle = "#C7D2FE"; x.beginPath(); x.arc(hx, hy, m.a * s, 0, TAU); x.stroke(); x.globalAlpha = 1; });
       /* Heliopause + Voyager */
       const aH = smooth(120 * s, 30, 80) * (1 - smooth(120 * s, M * 3, M * 8));
       if (aH > .01) { const [hx, hy] = toS(0, 0); x.globalAlpha = aH * .35; x.strokeStyle = "#FDBA74"; x.setLineDash([2, 6]); x.beginPath(); x.arc(hx, hy, 120 * s, 0, TAU); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; label("Grenze des Sonnenwinds", hx, hy + 120 * s + 14, aH * .9, null, { color: "#FDBA74" }); }
@@ -381,8 +471,8 @@
         } else drawBody(x, b.id, sx, sy, R, Math.atan2(-p[1], -p[0]), b.color, t);
         x.globalAlpha = 1;
         picks.push({ id: b.id, x: sx, y: sy, r: R + 4 });
-        if (b.id === sel) { x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, R + 6 + Math.sin(now / 250) * 1.5, 0, TAU); x.stroke(); }
-        label(b.name, sx, sy + R + (b.rings ? R * .5 : 0) + 15, a * (b.small ? smooth(b.a * s, 25, 60) : 1), b.id);
+        if (b.id === sel && R < 60) { x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, R + 6 + Math.sin(now / 250) * 1.5, 0, TAU); x.stroke(); }
+        if (R < M * .3) label(b.name, sx, sy + R + (b.rings ? R * .5 : 0) + 15, a * (b.small ? smooth(b.a * s, 25, 60) : 1), b.id);
       });
       D.MOONS.forEach(m => {
         const a = smooth(m.a * s, 10, 30); if (a < .02) return;
@@ -390,8 +480,8 @@
         if (!onScreen(sx, sy, R + 30)) return;
         x.globalAlpha = a; drawBody(x, m.id, sx, sy, R, Math.atan2(-p[1], -p[0]), m.color, t); x.globalAlpha = 1;
         picks.push({ id: m.id, x: sx, y: sy, r: R + 4 });
-        if (m.id === sel) { x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, R + 5, 0, TAU); x.stroke(); }
-        label(m.name, sx, sy + R + 13, a * smooth(m.a * s, 25, 50), m.id);
+        if (m.id === sel && R < 60) { x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, R + 5, 0, TAU); x.stroke(); }
+        if (R < M * .3) label(m.name, sx, sy + R + 13, a * smooth(m.a * s, 25, 50), m.id);
       });
       /* «Du bist hier» */
       const here = smooth(30 * s, 3, .4);

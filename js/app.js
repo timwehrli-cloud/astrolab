@@ -167,7 +167,7 @@
       $$("[data-m]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.m === av.model); b.innerHTML = A.head(Object.assign({}, av, { model: b.dataset.m, hair: hairPicked ? av.hair : (b.dataset.m === "f" ? "lang" : "kurz") }), {}) + (b.dataset.m === "f" ? "Astronautin" : "Astronaut"); });
       $$("[data-s]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.s === av.skin));
       $$("[data-h]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.h === av.hc));
-      $("#hairs").innerHTML = A.STYLES.map(([k, n]) => `<button type="button" class="hair" data-hs="${k}" aria-pressed="${av.hair === k}" title="${n}">${A.head(Object.assign({}, av, { hair: k }), {})}<small>${n}</small></button>`).join("");
+      $("#hairs").innerHTML = A.STYLES.map(([k, n]) => `<button type="button" class="hair" data-hs="${k}" aria-pressed="${av.hair === k}" title="${n}">${A.face(Object.assign({}, av, { hair: k }))}<small>${n}</small></button>`).join("");
       $$("[data-hs]").forEach(b => b.onclick = () => { av.hair = b.dataset.hs; hairPicked = true; paint(); });
     };
     paint();
@@ -268,6 +268,7 @@
         <div id="disc">${f ? `<div class="found"><span class="stamp">✓</span>Im Logbuch eingetragen</div>` : `<button class="btn primary block" type="button" id="discBtn">🔭 Entdeckt! Ins Logbuch eintragen (+${o.stars} ⭐)</button><p class="mute" style="font-size:13px;text-align:center;margin:6px 0 0">Lies zuerst die Infos oben.</p>`}</div>
         ${o.mission ? `<h3 style="margin-top:18px">Missionen</h3><div class="mission"><span class="ic">🛰️</span><div><b>${esc(o.mission)}</b><small>Kommt bald – ${esc(LP_NAME)} schaltet sie frei.</small></div></div>` : ""}
         <div class="row"><button class="btn small" type="button" id="flyBtn">🎯 Hinfliegen</button></div>
+        ${["sonne","merkur","venus","erde","mond","mars","jupiter","saturn","uranus","neptun"].includes(id) ? `<p class="mute" style="font-size:11.5px;margin-top:14px">Oberflächenbild: Solar System Scope (CC BY 4.0), nach NASA-Daten. Lichtseite und Schatten zeigen, wo die Sonne gerade steht.</p>` : ""}
       </div></aside>`;
     $("#panelHost .x").onclick = closePanel;
     $("#flyBtn").onclick = () => S.solar && S.solar.focus(id);
