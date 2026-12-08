@@ -308,5 +308,130 @@
   "file": "g_gewaechshaus-3e8c65.mp3",
   "text": "Ein Gewächshaus ist ein Haus aus Glas für Pflanzen. Drinnen ist es warm und hell, darum wachsen sie gut.",
   "v": 2
+ },
+ "s_intro": {
+  "file": "s_intro-dbcde5.mp3",
+  "text": "Achtung, Funkspruch! Die Raumsonde Kolibri 7 hat sich verirrt. Ihr Funkgerät ist kaputt, sie schickt nur noch Hinweise. Finde heraus, bei welchem Planeten sie ist: Flieg hin, öffne den Planeten und tippe auf «Nach der Sonde suchen».",
+  "v": 2
+ },
+ "s_wrong": {
+  "file": "s_wrong-d0a621.mp3",
+  "text": "Hier ist die Sonde leider nicht. Lies die Hinweise nochmal und vergleiche sie mit den Infos über die Planeten.",
+  "v": 2
+ },
+ "s_new": {
+  "file": "s_new-cca33f.mp3",
+  "text": "Ich empfange einen neuen Hinweis!",
+  "v": 2
+ },
+ "s_found": {
+  "file": "s_found-601da2.mp3",
+  "text": "Gefunden! Kolibri 7 funkt wieder. Super Detektivarbeit!",
+  "v": 2
+ },
+ "s_mars_1": {
+  "file": "s_mars_1-33f67c.mp3",
+  "text": "Hier gibt es festen Boden. Ich kann darauf herumrollen.",
+  "v": 2
+ },
+ "s_mars_2": {
+  "file": "s_mars_2-cbb3b3.mp3",
+  "text": "Überall liegt rostiger, roter Staub.",
+  "v": 2
+ },
+ "s_mars_3": {
+  "file": "s_mars_3-7f5289.mp3",
+  "text": "Neben mir ragt der höchste Vulkan des ganzen Sonnensystems auf.",
+  "v": 2
+ },
+ "s_saturn_1": {
+  "file": "s_saturn_1-e62fc3.mp3",
+  "text": "Hier gibt es keinen festen Boden, nur Gas und Wolken.",
+  "v": 2
+ },
+ "s_saturn_2": {
+  "file": "s_saturn_2-1bab52.mp3",
+  "text": "Es ist eisig kalt, ungefähr minus 140 Grad.",
+  "v": 2
+ },
+ "s_saturn_3": {
+  "file": "s_saturn_3-decdfc.mp3",
+  "text": "Um den Planeten kreisen riesige Ringe aus Eis und Gestein.",
+  "v": 2
+ },
+ "s_merkur_1": {
+  "file": "s_merkur_1-de4dff.mp3",
+  "text": "Die Sonne ist von hier aus riesig und blendend hell.",
+  "v": 2
+ },
+ "s_merkur_2": {
+  "file": "s_merkur_2-386c74.mp3",
+  "text": "Es gibt fast keine Lufthülle. Am Tag ist es glühend heiss, in der Nacht eisig kalt.",
+  "v": 2
+ },
+ "s_merkur_3": {
+  "file": "s_merkur_3-d6976b.mp3",
+  "text": "Der Boden ist voller Krater wie beim Mond, und es ist der kleinste Planet.",
+  "v": 2
+ },
+ "s_jupiter_1": {
+  "file": "s_jupiter_1-e62fc3.mp3",
+  "text": "Hier gibt es keinen festen Boden, nur Gas und Wolken.",
+  "v": 2
+ },
+ "s_jupiter_2": {
+  "file": "s_jupiter_2-8ca076.mp3",
+  "text": "Riesige, bunte Wolkenbänder ziehen an mir vorbei.",
+  "v": 2
+ },
+ "s_jupiter_3": {
+  "file": "s_jupiter_3-714e6b.mp3",
+  "text": "Ein roter Wirbelsturm tobt hier schon seit über 300 Jahren.",
+  "v": 2
+ },
+ "s_venus_1": {
+  "file": "s_venus_1-cd613d.mp3",
+  "text": "Der Planet ist fast gleich gross wie die Erde.",
+  "v": 2
+ },
+ "s_venus_2": {
+  "file": "s_venus_2-09e901.mp3",
+  "text": "Dicke gelbe Wolken versperren mir die Sicht.",
+  "v": 2
+ },
+ "s_venus_3": {
+  "file": "s_venus_3-8ffc9a.mp3",
+  "text": "Es ist heisser als in jedem Backofen. Das ist der heisseste Planet von allen.",
+  "v": 2
+ },
+ "s_neptun_1": {
+  "file": "s_neptun_1-26ef8f.mp3",
+  "text": "Die Sonne sieht von hier aus nur noch aus wie ein heller Stern.",
+  "v": 2
+ },
+ "s_neptun_2": {
+  "file": "s_neptun_2-41646d.mp3",
+  "text": "Der Planet unter mir leuchtet tiefblau.",
+  "v": 2
+ },
+ "s_neptun_3": {
+  "file": "s_neptun_3-5d5a9f.mp3",
+  "text": "Hier wehen die schnellsten Winde im ganzen Sonnensystem.",
+  "v": 2
+ },
+ "s_uranus_1": {
+  "file": "s_uranus_1-b6b7e6.mp3",
+  "text": "Hier ist es dunkel und eisig kalt.",
+  "v": 2
+ },
+ "s_uranus_2": {
+  "file": "s_uranus_2-8e691f.mp3",
+  "text": "Der Planet schimmert hellblau-grün.",
+  "v": 2
+ },
+ "s_uranus_3": {
+  "file": "s_uranus_3-d0fb47.mp3",
+  "text": "Der Planet liegt auf der Seite und rollt so um die Sonne.",
+  "v": 2
  }
 }
