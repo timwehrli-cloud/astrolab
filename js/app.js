@@ -143,26 +143,38 @@
      ================================================================= */
   function viewPort(editing) {
     const e = ex(); const av = Object.assign({ model: "m", skin: 1 }, e.avatar || {});
+    if (!av.hair) av.hair = av.model === "f" ? "lang" : "kurz";
+    if (av.hc == null) av.hc = A.DEF_HC[av.skin] != null ? A.DEF_HC[av.skin] : 1;
+    let hairPicked = !!(e.avatar && e.avatar.hair);
     app.innerHTML = `<div class="port"><div class="sun"></div><div class="ground"></div><div class="pad-scene">${towerSvg()}</div>
       <div class="creator">
         <div class="preview wave-anim" id="pv"></div>
-        <div class="card" style="width:auto">
+        <div class="card cc">
           <p class="eyebrow">Weltraumhafen Astrolab</p>
-          <h1 style="font-size:28px">${editing ? "Figur ändern" : `Willkommen, ${esc(S.me.student.first_name)}!`}</h1>
-          <p class="mute" style="margin-top:0">${editing ? "Wähle Modell und Hautfarbe." : "Bevor du ins All fliegst, stellst du deine Astronautin oder deinen Astronauten zusammen."}</p>
-          <label class="f">Modell</label>
-          <div class="models">${[["f", "Astronautin"], ["m", "Astronaut"]].map(([m, n]) => `<button type="button" class="model" data-m="${m}" aria-pressed="${av.model === m}">${A.head({ model: m, skin: av.skin }, {})}${n}</button>`).join("")}</div>
-          <label class="f">Hautfarbe</label>
-          <div class="skins">${A.SKINS.map((c, i) => `<button type="button" class="skin" data-s="${i}" style="background:${c}" aria-label="Hautfarbe ${i + 1}" aria-pressed="${av.skin === i}"></button>`).join("")}</div>
-          <p class="mute" style="font-size:14px;margin:14px 0 0">${editing ? "" : "Dein Anzug ist zuerst weiss. Weitere Farben und Extras verdienst du dir mit ⭐ Sternen."}</p>
+          <h1 style="font-size:26px">${editing ? "Figur ändern" : `Willkommen, ${esc(S.me.student.first_name)}!`}</h1>
+          ${editing ? "" : `<p class="mute" style="margin-top:0">Stell deine Astronautin oder deinen Astronauten zusammen.</p>`}
+          <div class="models">${[["f", "Astronautin"], ["m", "Astronaut"]].map(([m, n]) => `<button type="button" class="model" data-m="${m}"></button>`).join("")}</div>
+          <div class="skins" style="margin-top:12px">${A.SKINS.map((c, i) => `<button type="button" class="skin" data-s="${i}" style="background:${c}" aria-label="Farbe ${i + 1}"></button>`).join("")}</div>
+          <label class="f">Frisur</label>
+          <div class="hairs" id="hairs"></div>
+          <div class="skins" style="margin-top:10px">${A.HAIRC.map(([n, c], i) => `<button type="button" class="skin hcol" data-h="${i}" style="background:${c}" aria-label="Haarfarbe ${n}"></button>`).join("")}</div>
+          <p class="mute" style="font-size:13.5px;margin:12px 0 0">${editing ? "" : "Dein Anzug ist zuerst weiss. Weitere Farben und Extras verdienst du dir mit ⭐ Sternen."}</p>
           <div class="row">${editing ? `<button class="btn" data-back>Abbrechen</button><button class="btn primary" data-ok>Fertig ✓</button>` : `<button class="btn go" data-start>🚀 Start</button>`}</div>
         </div>
       </div></div>`;
-    const paint = () => { $("#pv").innerHTML = A.svg(av, editing ? e.outfit : {}, { wave: true }); $$("[data-m]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.m === av.model); b.innerHTML = A.head({ model: b.dataset.m, skin: av.skin }, {}) + (b.dataset.m === "f" ? "Astronautin" : "Astronaut"); }); $$("[data-s]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.s === av.skin)); };
+    const paint = () => {
+      $("#pv").innerHTML = A.svg(av, editing ? e.outfit : {}, { wave: true });
+      $$("[data-m]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.m === av.model); b.innerHTML = A.head(Object.assign({}, av, { model: b.dataset.m, hair: hairPicked ? av.hair : (b.dataset.m === "f" ? "lang" : "kurz") }), {}) + (b.dataset.m === "f" ? "Astronautin" : "Astronaut"); });
+      $$("[data-s]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.s === av.skin));
+      $$("[data-h]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.h === av.hc));
+      $("#hairs").innerHTML = A.STYLES.map(([k, n]) => `<button type="button" class="hair" data-hs="${k}" aria-pressed="${av.hair === k}" title="${n}">${A.head(Object.assign({}, av, { hair: k }), {})}<small>${n}</small></button>`).join("");
+      $$("[data-hs]").forEach(b => b.onclick = () => { av.hair = b.dataset.hs; hairPicked = true; paint(); });
+    };
     paint();
-    $$("[data-m]").forEach(b => b.onclick = () => { av.model = b.dataset.m; paint(); });
+    $$("[data-m]").forEach(b => b.onclick = () => { av.model = b.dataset.m; if (!hairPicked) av.hair = av.model === "f" ? "lang" : "kurz"; paint(); });
     $$("[data-s]").forEach(b => b.onclick = () => { av.skin = +b.dataset.s; paint(); });
-    const save = () => { S.me.extras = Object.assign(e, { avatar: { model: av.model, skin: av.skin, outfit: e.outfit } }); return saveEx(true); };
+    $$("[data-h]").forEach(b => b.onclick = () => { av.hc = +b.dataset.h; paint(); });
+    const save = () => { S.me.extras = Object.assign(e, { avatar: { model: av.model, skin: av.skin, hair: av.hair, hc: av.hc, outfit: e.outfit } }); return saveEx(true); };
     if (editing) { $("[data-back]").onclick = () => go("main"); $("[data-ok]").onclick = async () => { await save(); go("main"); toast("Neue Figur gespeichert!"); }; }
     else $("[data-start]").onclick = async () => { $("[data-start]").disabled = true; await save(); go("launch"); };
   }

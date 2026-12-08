@@ -6,7 +6,9 @@
    ===================================================================== */
 (function () {
   const SKINS = ["#F6D7C3", "#EBC09C", "#D7A27A", "#B97F56", "#8C5B3A", "#5E3D27"];
-  const HAIR = ["#A0723F", "#4A3020", "#2E1E14", "#21160F", "#17110D", "#0F0B08"];
+  const HAIRC = [["schwarz", "#151010"], ["dunkelbraun", "#3A2417"], ["braun", "#6B4226"], ["hellbraun", "#9A6B3E"], ["blond", "#D4AE68"], ["rot", "#A3462A"], ["grau", "#A8A8AE"]];
+  const DEF_HC = [3, 2, 1, 1, 0, 0];
+  const STYLES = [["kurz", "Kurz"], ["scheitel", "Scheitel"], ["buzz", "Ganz kurz"], ["locken", "Locken"], ["afro", "Afro"], ["lang", "Lang"], ["pony", "Pony"], ["dutt", "Dutt"]];
   let uid = 0;
   const shade = (hex, f) => {
     if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
@@ -44,7 +46,7 @@
     return g(`<circle r="8" fill="#1E293B" stroke="#CBD5E1" stroke-width="1.5"/><text y="3.6" font-size="10" text-anchor="middle">${p}</text>`);
   }
 
-  function face(model, skin, skinD, skinL, hair, expr, id) {
+  function face(model, skin, skinD, skinL, hair, expr, id, style) {
     const f = model === "f";
     const iris = f ? "#5B7B3A" : "#5A3A22";
     const eye = (cx, flip) => `<path d="M${cx - 5.2} 64.5 Q${cx} 60.6 ${cx + 5.2} 64.5 Q${cx} 67.6 ${cx - 5.2} 64.5Z" fill="#F8FAFC"/>
@@ -60,12 +62,26 @@
     const mouth = expr === "wow"
       ? `<ellipse cx="100" cy="80.5" rx="3.6" ry="3.2" fill="#5B1A1A"/><path d="M96.4 80 Q100 76.8 103.6 80" stroke="${lipC}" stroke-width="1.4" fill="none"/>`
       : `<path d="M93.6 79.4 Q100 83.6 106.4 79.4 Q100 81.2 93.6 79.4Z" fill="${lipC}"/><path d="M94 79.4 Q97 78 100 78.9 Q103 78 106 79.4" stroke="${lipC}" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M93.2 79.2 Q100 82.4 106.8 79.2" stroke="#4A1D1A" stroke-width=".9" fill="none" stroke-linecap="round"/>`;
-    const hairBack = f
-      ? `<path d="M80 60 Q78 38 100 37 Q122 38 120 60 L123 96 Q112 99 106 92 L94 92 Q88 99 77 96 Z" fill="${hair}"/>`
-      : `<path d="M81 62 Q80 40 100 39 Q120 40 119 62 Z" fill="${hair}"/>`;
-    const hairFront = f
-      ? `<path d="M81.5 62 Q81 42 100 41 Q119 42 118.5 62 Q115 50 106 47.5 Q96 52 84 60Z" fill="${hair}"/><path d="M86 52 Q94 46 104 47" stroke="#fff" stroke-width="1" fill="none" opacity=".18"/><path d="M82 62 Q81 76 84 86" stroke="${hair}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M118 62 Q119 76 116 86" stroke="${hair}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
-      : `<path d="M82 60 Q81 43 100 42 Q119 43 118 60 Q116 52 110 50 Q101 47 92 50 Q86 52 82 60Z" fill="${hair}"/><path d="M88 49 Q98 45 110 48" stroke="#fff" stroke-width="1" fill="none" opacity=".15"/>`;
+    const hl = `<path d="M87 49 Q97 44.5 110 47.5" stroke="#fff" stroke-width="1.1" fill="none" opacity=".2"/>`;
+    const curls = (pts, r) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${hair}"/><path d="M${x - r * .5} ${y - r * .3} q${r * .5} -${r * .5} ${r} 0" stroke="#fff" stroke-width=".7" fill="none" opacity=".18"/>`).join("");
+    const arc = (cx, cy, rx, ry, a0, a1, n) => Array.from({ length: n }, (_, i) => { const t = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180; return [+(cx + rx * Math.cos(t)).toFixed(1), +(cy + ry * Math.sin(t)).toFixed(1)]; });
+    const ST = {
+      kurz: [`<path d="M81 62 Q80 40 100 39 Q120 40 119 62 Z" fill="${hair}"/>`,
+        `<path d="M82 60 Q81 43 100 42 Q119 43 118 60 Q116 52 110 50 Q101 47 92 50 Q86 52 82 60Z" fill="${hair}"/>` + hl],
+      scheitel: [`<path d="M81 62 Q80 40 100 39 Q120 40 119 62 Z" fill="${hair}"/>`,
+        `<path d="M82 62 Q81 42 100 41 Q120 42 118.5 61 Q116 50 104 50 Q92 51 86 56 Q84 58 82 62Z" fill="${hair}"/><path d="M93 43 Q99 47 116 52" stroke="#000" stroke-width=".8" fill="none" opacity=".25"/>` + hl],
+      buzz: ["", `<path d="M83.4 60 Q83 44.4 100 44 Q117 44.4 116.6 60 Q113 50.5 100 50 Q87 50.5 83.4 60Z" fill="${hair}" opacity=".9"/>`],
+      locken: [curls(arc(100, 60, 19, 19, 160, 380, 13), 6.2), curls(arc(100, 51, 15, 6, 190, 350, 7), 4.4)],
+      afro: [`<ellipse cx="100" cy="58" rx="27" ry="25" fill="${hair}"/>` + curls(arc(100, 58, 25, 23, 180, 360, 11), 5),
+        `<path d="M83 62 Q83 48 100 47.5 Q117 48 117 62 Q113 53 100 52.5 Q87 53 83 62Z" fill="${hair}"/>`],
+      lang: [`<path d="M80 60 Q78 38 100 37 Q122 38 120 60 L123 96 Q112 99 106 92 L94 92 Q88 99 77 96 Z" fill="${hair}"/>`,
+        `<path d="M81.5 62 Q81 42 100 41 Q119 42 118.5 62 Q115 50 106 47.5 Q96 52 84 60Z" fill="${hair}"/><path d="M82 62 Q81 76 84 86" stroke="${hair}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M118 62 Q119 76 116 86" stroke="${hair}" stroke-width="3.5" fill="none" stroke-linecap="round"/>` + hl],
+      pony: [`<path d="M79 60 Q78 38 100 37 Q122 38 121 60 L121.5 84 Q116 89 111 84 L89 84 Q84 89 78.5 84Z" fill="${hair}"/>`,
+        `<path d="M82.4 59 Q82 41.5 100 41 Q118 41.5 117.6 59 Q113 55.4 107 56.4 Q100 54.6 93 56.4 Q87 55.4 82.4 59Z" fill="${hair}"/>` + hl],
+      dutt: [`<path d="M81 62 Q80 41 100 40 Q120 41 119 62Z" fill="${hair}"/><circle cx="100" cy="39" r="8" fill="${hair}"/>`,
+        `<path d="M82.5 60 Q82 43 100 42.5 Q118 43 117.5 60 Q112 49 100 48.5 Q88 49 82.5 60Z" fill="${hair}"/><path d="M90 46 Q100 43 110 46 M88 50 Q100 45.5 112 50" stroke="#fff" stroke-width=".7" fill="none" opacity=".2"/>`]
+    };
+    const [hairBack, hairFront] = ST[style] || ST[f ? "lang" : "kurz"];
     return `<rect x="70" y="30" width="60" height="72" fill="#162033"/>
       ${hairBack}
       <path d="M92 84 L92 100 L108 100 L108 84Z" fill="${skinD}"/>
@@ -86,7 +102,7 @@
     const base = galaxy ? "#4C3A9E" : suitI[3];
     const white = base === "#F4F6FB";
     const light = shade(base, .35), dark = shade(base, white ? -.3 : -.42), line = shade(base, white ? -.48 : -.6);
-    const skin = SKINS[avatar.skin] || SKINS[1], hair = HAIR[avatar.skin] || HAIR[1];
+    const skin = SKINS[avatar.skin] || SKINS[1], hair = HAIRC[avatar.hc != null ? avatar.hc : DEF_HC[avatar.skin] || 1][1];
     const skinD = shade(skin, -.28), skinL = shade(skin, .25);
     const S = `url(#${id}s)`;
     const vis = visI[3];
@@ -140,7 +156,7 @@
   <circle cx="100" cy="62" r="36" fill="url(#${id}h)" stroke="#64748B" stroke-width="1.6"/>
   <path d="M68 74 Q66 40 100 33 Q134 40 132 74" stroke="${galaxy ? "#6D3FD6" : white ? "#CBD5E1" : base}" stroke-width="4" fill="none" stroke-linecap="round"/>
   <ellipse cx="100" cy="66" rx="29" ry="31" fill="#334155"/>
-  <g clip-path="url(#${id}v)">${face(avatar.model, skin, skinD, skinL, hair, opts.expr, id)}</g>
+  <g clip-path="url(#${id}v)">${face(avatar.model, skin, skinD, skinL, hair, opts.expr, id, avatar.hair || (avatar.model === "f" ? "lang" : "kurz"))}</g>
   <ellipse cx="100" cy="66" rx="26" ry="28" fill="url(#${id}g)"/>
   ${tint}
   <path d="M80 50 Q87 41 99 39.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><path d="M115 86 Q120 81 122 74" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".35"/>
@@ -154,5 +170,5 @@
     return svg(avatar, outfit, { noPet: true }).replace('viewBox="0 0 200 320"', 'viewBox="52 18 96 96"');
   }
 
-  window.AL_ASTRO = { svg, head, SKINS, shade };
+  window.AL_ASTRO = { svg, head, SKINS, HAIRC, STYLES, DEF_HC, shade };
 })();
