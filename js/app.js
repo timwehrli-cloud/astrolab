@@ -280,12 +280,33 @@
     $("#flyBtn").onclick = () => S.solar && S.solar.focus(id);
     const db = $("#discBtn");
     if (db) db.onclick = async () => {
-      db.disabled = true;
-      try { const st = await S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }); S.prog["entdeckt/" + id] = st; refreshMe(); $("#disc").innerHTML = `<div class="found"><span class="stamp">✓</span>Im Logbuch eingetragen</div>`; toast(`+${o.stars} ⭐ · ${o.name} entdeckt!`); window.AL_SOUND.play("chime"); checkRank(); checkClass(); emit("disc", id); }
+      db.disabled = true; db.textContent = "📡 Scanne …";
+      try { const [st] = await Promise.all([S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }), scan(id, o)]); S.prog["entdeckt/" + id] = st; refreshMe(); $("#disc").innerHTML = `<div class="found"><span class="stamp">✓</span>Im Logbuch eingetragen</div>`; toast(`+${o.stars} ⭐ · ${o.name} entdeckt!`); window.AL_SOUND.play("chime"); checkRank(); checkClass(); emit("disc", id); }
       catch (e) { db.disabled = false; toast(e.message); }
     };
     S.solar && (S.solar.select(id), S.solar.setShift(innerWidth > 760 ? -Math.min(210, innerWidth * .16) : 0));
     emit("panel", id);
+  }
+  /* ---------- Scanner: tastet das Objekt ab, bevor es ins Logbuch kommt ---------- */
+  function scan(id, o) {
+    return new Promise(done => {
+      const el = document.createElement("div"); el.className = "scan";
+      const lines = [["OBJEKT", o.name], ["TYP", o.kind || (o.host ? "Mond" : "")], ...(o.facts || []).slice(0, 3).map(([k, v]) => [k.toUpperCase(), v])];
+      el.innerHTML = `<div class="scan-ret"><span class="scan-grid"></span><span class="scan-beam"></span><span class="scan-ring"></span><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
+        <div class="scan-data"><div class="scan-h">📡 SCAN <b id="scp">0 %</b></div><div class="scan-bar"><i id="scb"></i></div>${lines.map(([k, v], i) => `<div class="scan-l" style="animation-delay:${.35 + i * .38}s"><small>${esc(k)}</small>${esc(v)}</div>`).join("")}<div class="scan-ok">✓ INS LOGBUCH ÜBERTRAGEN</div></div>`;
+      document.body.appendChild(el); document.body.classList.add("scanning");
+      window.AL_SOUND.play("scan");
+      const t0 = performance.now(), D = 2600; let raf;
+      const loop = now => {
+        const p = S.solar && S.solar.screen(id), q = Math.min(1, (now - t0) / D);
+        if (p) { const r = Math.max(46, Math.min(p.r * 1.12, Math.min(innerWidth, innerHeight) * .42)); const ret = $(".scan-ret", el); ret.style.left = (p.x - r) + "px"; ret.style.top = (p.y - r) + "px"; ret.style.width = ret.style.height = 2 * r + "px";
+          const dd = $(".scan-data", el), w = dd.offsetWidth || 260; let lx = p.x - r - w - 24; if (lx < 10) lx = Math.min(innerWidth - w - 10, p.x + r + 24); dd.style.left = lx + "px"; dd.style.top = Math.max(70, Math.min(innerHeight - dd.offsetHeight - 120, p.y - 90)) + "px"; }
+        $("#scp", el).textContent = Math.round(q * 100) + " %"; $("#scb", el).style.width = q * 100 + "%";
+        if (q < 1) raf = requestAnimationFrame(loop);
+        else { el.classList.add("done"); window.AL_SOUND.play("chime"); setTimeout(() => { el.classList.add("out"); setTimeout(() => { el.remove(); document.body.classList.remove("scanning"); done(); }, 450); }, 900); }
+      };
+      raf = requestAnimationFrame(loop);
+    });
   }
   function closePanel() { const h = $("#panelHost"), was = !!(h && h.innerHTML); if (h) h.innerHTML = ""; S.solar && (S.solar.unselect(), S.solar.setShift(0)); if (was) emit("close"); }
   let lastRank = null;
@@ -435,12 +456,14 @@
     <rect x="24" y="38" width="52" height="30" rx="14" fill="#0F172A"/>
     <g><ellipse cx="39" cy="53" rx="6" ry="7" fill="#38BDF8"><animate attributeName="ry" values="7;7;1;7;7" keyTimes="0;.45;.5;.55;1" dur="4s" repeatCount="indefinite"/></ellipse><ellipse cx="61" cy="53" rx="6" ry="7" fill="#38BDF8"><animate attributeName="ry" values="7;7;1;7;7" keyTimes="0;.45;.5;.55;1" dur="4s" repeatCount="indefinite"/></ellipse></g>
     <path d="M40 76 Q50 82 60 76" stroke="#38BDF8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-  function speak(t) {
+  function speak(t, auto) {
+    if (auto && !window.AL_SOUND.on) return;
     try {
       const u = new SpeechSynthesisUtterance(String(t).replace(/[«»]/g, "").replace(/[^\p{L}\p{N}\s.,!?:'’-]/gu, ""));
-      u.lang = "de-DE"; const v = speechSynthesis.getVoices().find(v => /^de/i.test(v.lang)); if (v) u.voice = v; u.rate = .92;
+      u.lang = "de-DE"; const v = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)); u.voice = v.find(x => /CH/i.test(x.lang)) || v.find(x => /Anna|Petra|Helena|Google/i.test(x.name)) || v[0] || null; u.rate = .95; u.pitch = 1.05;
+      const m = () => $(".kmsg"); u.onstart = () => { const k = m(); if (k) k.classList.add("talk"); }; u.onend = u.onerror = () => { const k = m(); if (k) k.classList.remove("talk"); };
       speechSynthesis.cancel(); speechSynthesis.speak(u);
-    } catch (e) { toast("Vorlesen geht auf diesem Gerät leider nicht."); }
+    } catch (e) { if (!auto) toast("Vorlesen geht auf diesem Gerät leider nicht."); }
   }
   const elRect = sel => () => {
     const e = $(sel); if (!e) return null;
@@ -467,15 +490,27 @@
   const TUT = { i: 0, h: null, ev: null, raf: 0, active: false };
   function tutStart(fromStart) { if (!S.me || !$("#sky")) return; TUT.active = true; TUT.i = fromStart ? 0 : Math.min(ex().tut || 0, T1.length - 1); tutStep(); }
   function tutClear() { if (TUT.h) offEv(TUT.ev, TUT.h); TUT.h = null; cancelAnimationFrame(TUT.raf); const r = $("#kring"); if (r) r.remove(); }
-  function tutStop() { tutClear(); TUT.active = false; const k = $("#kosmo"); if (k) k.remove(); }
+  function tutStop() { tutClear(); TUT.active = false; const k = $("#kosmo"); if (k) k.remove(); hudFrame(false); try { speechSynthesis.cancel(); } catch (e) { } }
   function tutNext() { tutClear(); TUT.i++; const e = ex(); e.tut = TUT.i; S.me.extras = e; saveEx(); setTimeout(tutStep, 380); }
+  /* Helm-Display (HUD): Rahmen + Meldung von Kosmo */
+  function hudFrame(on) {
+    let f = $("#khud");
+    if (!on) { if (f) { f.classList.remove("on"); setTimeout(() => f && f.remove(), 400); } return; }
+    if (!f) { f = document.createElement("div"); f.id = "khud"; f.className = "khud"; f.innerHTML = `<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="khud-top">◉ KOSMO · HELM-DISPLAY AKTIV</div>`; document.body.appendChild(f); requestAnimationFrame(() => f.classList.add("on")); }
+  }
+  let typeT = 0;
+  function typeInto(el, text, done) {
+    clearInterval(typeT); el.textContent = ""; let i = 0;
+    typeT = setInterval(() => { i += 2; el.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(typeT); done && done(); } }, 24);
+  }
   function bubble(html, opts) {
     let k = $("#kosmo"); if (!k) { k = document.createElement("div"); k.id = "kosmo"; document.body.appendChild(k); }
-    k.className = "kosmo" + (opts && opts.min ? " min" : "");
-    k.innerHTML = opts && opts.min ? `<button class="kosmo-pill" type="button">${kosmoSvg()}<b>Mission 1 weiter</b></button>`
-      : `<div class="kosmo-in"><div class="kosmo-bot">${kosmoSvg()}</div><div class="kosmo-txt"><div class="kosmo-top"><span>🌍 Mission 1 · ${Math.min(TUT.i + 1, T1.length)}/${T1.length}</span><button type="button" class="kmin" title="Kleiner machen">–</button></div>${html}</div></div>`;
-    if (opts && opts.min) { $(".kosmo-pill", k).onclick = () => tutStep(); return k; }
-    $(".kmin", k).onclick = () => { tutClear(); bubble("", { min: true }); };
+    opts = opts || {};
+    k.className = "kosmo" + (opts.min ? " min" : "");
+    if (opts.min) { hudFrame(false); k.innerHTML = `<button class="kpill" type="button"><span class="kdot"></span>KOSMO · Mission 1 fortsetzen</button>`; $(".kpill", k).onclick = () => tutStep(); return k; }
+    hudFrame(true);
+    k.innerHTML = `<div class="kmsg"><div class="kmsg-h"><span class="kdot"></span><b>KOSMO</b><span class="kwave">${"<i></i>".repeat(9)}</span><span class="kstep">MISSION 1 · ${Math.min(TUT.i + 1, T1.length)}/${T1.length}</span><button type="button" class="kmin" title="Ausblenden">—</button></div>${html}</div>`;
+    $(".kmin", k).onclick = () => { tutClear(); speechSynthesis && speechSynthesis.cancel(); bubble("", { min: true }); };
     $$("[data-say]", k).forEach(b => b.onclick = () => speak(b.dataset.say));
     return k;
   }
@@ -487,18 +522,20 @@
     if (st.finish) return tutFinish();
     if (st.quiz) return tutQuiz(st.quiz, 0);
     const txt = typeof st.say === "function" ? st.say() : st.say;
-    const k = bubble(`<p class="kosmo-say">${esc(txt)}</p><div class="kosmo-btns"><button type="button" class="btn small" data-say="${esc(txt)}">🔊 Vorlesen</button>${st.btn ? `<button type="button" class="btn primary" data-next>${esc(st.btn)}</button>` : ""}</div>`);
+    const k = bubble(`<p class="kosmo-say" id="ksay"></p><div class="kosmo-btns"><button type="button" class="kbtn ghost" data-say="${esc(txt)}">🔁 Nochmal hören</button>${st.btn ? `<button type="button" class="kbtn" data-next>${esc(st.btn)}</button>` : ""}</div>`);
+    typeInto($("#ksay", k), txt); speak(txt, true); window.AL_SOUND.play("radio");
     const nb = $("[data-next]", k); if (nb) nb.onclick = () => { window.AL_SOUND.play("blip"); tutNext(); };
     if (st.wait) { TUT.ev = st.wait; TUT.h = a => { if (!st.ok || st.ok(a)) tutNext(); }; onEv(st.wait, TUT.h); }
     if (st.target) {
-      const ring = document.createElement("div"); ring.id = "kring"; ring.className = "kring"; document.body.appendChild(ring);
-      const loop = () => { const r = st.target(); if (r) { ring.style.display = "block"; ring.style.left = r.x + "px"; ring.style.top = r.y + "px"; ring.style.width = r.w + "px"; ring.style.height = r.h + "px"; ring.style.borderRadius = r.round ? "50%" : "16px"; } else ring.style.display = "none"; TUT.raf = requestAnimationFrame(loop); };
+      const ring = document.createElement("div"); ring.id = "kring"; ring.className = "kret"; ring.innerHTML = `<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span class="kret-o"></span><b class="kret-l">ZIEL</b>`; document.body.appendChild(ring);
+      const loop = () => { const r = st.target(); if (r) { ring.style.display = "block"; ring.style.left = r.x + "px"; ring.style.top = r.y + "px"; ring.style.width = r.w + "px"; ring.style.height = r.h + "px"; ring.classList.toggle("round", !!r.round); ring.classList.toggle("low", r.y < 60); } else ring.style.display = "none"; TUT.raf = requestAnimationFrame(loop); };
       loop();
     }
   }
   function tutQuiz(Q, n) {
     const [q, opts, ok] = Q[n];
-    const k = bubble(`<p class="kosmo-say">Quiz ${n + 1} von ${Q.length}: ${esc(q)}</p><div class="kosmo-quiz">${opts.map((o, i) => `<button type="button" class="btn" data-a="${i}">${esc(o)}</button>`).join("")}</div><div class="kosmo-btns"><button type="button" class="btn small" data-say="${esc(q + " " + opts.join(", "))}">🔊 Vorlesen</button><span class="kosmo-fb" id="kfb"></span></div>`);
+    const k = bubble(`<p class="kosmo-say"><span class="kq">QUIZ ${n + 1}/${Q.length}</span> ${esc(q)}</p><div class="kosmo-quiz">${opts.map((o, i) => `<button type="button" class="kbtn opt" data-a="${i}"><span>${"ABC"[i]}</span>${esc(o)}</button>`).join("")}</div><div class="kosmo-btns"><button type="button" class="kbtn ghost" data-say="${esc(q + " " + opts.join(", "))}">🔁 Nochmal hören</button><span class="kosmo-fb" id="kfb"></span></div>`);
+    speak(q + " " + opts.join(", oder "), true);
     $$("[data-a]", k).forEach(b => b.onclick = () => {
       if (+b.dataset.a === ok) { window.AL_SOUND.play("chime"); b.classList.add("right"); $("#kfb").textContent = "Richtig! 🎉"; setTimeout(() => n + 1 < Q.length ? tutQuiz(Q, n + 1) : tutNext(), 900); }
       else { window.AL_SOUND.play("error"); b.classList.add("wrong"); $("#kfb").textContent = "Fast! Versuch es nochmal."; }
@@ -508,8 +545,10 @@
     try { const st = await S.be.award(S.token, "mission", "erde1", 10, { name: "Mission 1: Erde" }); S.prog["mission/erde1"] = st; } catch (e) { return toast(e.message); }
     refreshMe(); window.AL_SOUND.play("fanfare"); checkRank(); checkClass();
     let b = null; try { b = await S.be.base(S.token); } catch (e) { b = null; }
-    const k = bubble(`<p class="kosmo-say"><b>Mission 1 geschafft! 🎉 +10 ⭐</b><br>${b ? `Schon <b>${b.m1} von ${b.kids}</b> Kindern deiner Klasse sind fertig.` : ""} Wenn alle es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!</p>
-      <div class="kosmo-btns"><button type="button" class="btn" data-x>Fertig</button><button type="button" class="btn primary" data-moon>🌙 Zur Mondbasis</button></div>`);
+    const fin = `Mission 1 geschafft! Du bekommst 10 Sterne. ${b ? `Schon ${b.m1} von ${b.kids} Kindern deiner Klasse sind fertig.` : ""} Wenn alle es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!`;
+    const k = bubble(`<p class="kosmo-say"><b class="kok">✓ MISSION 1 ABGESCHLOSSEN · +10 ⭐</b><br>${b ? `Schon <b>${b.m1} von ${b.kids}</b> Kindern deiner Klasse sind fertig.` : ""} Wenn alle es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!</p>
+      <div class="kosmo-btns"><button type="button" class="kbtn ghost" data-x>Fertig</button><button type="button" class="kbtn" data-moon>🌙 Zur Mondbasis</button></div>`);
+    speak(fin, true);
     $("[data-x]", k).onclick = tutStop; $("[data-moon]", k).onclick = () => { tutStop(); openMoon(); };
   }
 

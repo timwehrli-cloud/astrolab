@@ -48,6 +48,14 @@
       s.connect(bp); bp.connect(g); g.connect(master); s.start(t); s.stop(t + .4);
       tone("sine", 1250, t + .4, .005, .1, .08); tone("sine", 1250, t + .52, .005, .1, .08);
     },
+    scan() {
+      const t = now(), o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(1500, t + 2.4);
+      lfo.frequency.value = 14; lg.gain.value = .05; lfo.connect(lg); lg.connect(g.gain);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .15); g.gain.setValueAtTime(.07, t + 2.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+      o.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t + 2.7); lfo.stop(t + 2.7);
+      for (let i = 0; i < 8; i++) tone("square", 1800 + i * 60, t + .2 + i * .28, .004, .025, .04);
+    },
     launch() {
       const t = now(), s = noise(6), lp = ctx.createBiquadFilter(), g = ctx.createGain();
       lp.type = "lowpass"; lp.frequency.setValueAtTime(120, t); lp.frequency.exponentialRampToValueAtTime(1400, t + 2.2); lp.frequency.exponentialRampToValueAtTime(300, t + 5);
