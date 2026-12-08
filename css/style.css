@@ -82,7 +82,7 @@ label.f .input { margin-top: 6px; font-weight: 400; }
 .port .sun { position: absolute; left: 12%; bottom: 14%; width: 22vh; height: 22vh; border-radius: 50%; background: radial-gradient(circle, #FFE7A8, #FFB866 60%, transparent 70%); opacity: .8; }
 .port .pad-scene { position: absolute; right: 6%; bottom: 12%; height: 74%; aspect-ratio: .6; }
 .port .pad-scene svg { width: 100%; height: 100%; overflow: visible; }
-.creator { position: absolute; left: 4%; top: 50%; transform: translateY(-50%); width: min(560px, 92vw); display: grid; grid-template-columns: 210px 1fr; gap: 18px; align-items: center; }
+.creator { position: absolute; left: 4%; top: 50%; transform: translateY(-50%); width: min(640px, 94vw); display: grid; grid-template-columns: 240px 1fr; gap: 18px; align-items: center; }
 .creator .preview { background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.25), rgba(255,255,255,0) 70%); border-radius: 50%; }
 .creator .preview svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 18px rgba(0,0,0,.35)); }
 .models { display: flex; gap: 10px; }
@@ -212,7 +212,7 @@ label.f .input { margin-top: 6px; font-weight: 400; }
 .room .window { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 62%; aspect-ratio: 1.6; border-radius: 40px; border: 8px solid #48518F; background: radial-gradient(circle at 70% 40%, #3B82F6 0 9%, transparent 10%), radial-gradient(circle at 70% 40%, #93C5FD 0 12%, transparent 13%), #050816; box-shadow: inset 0 0 30px rgba(0,0,0,.6); overflow: hidden; }
 .room .window::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(1px 1px at 20px 20px, #fff 50%, transparent 51%), radial-gradient(1.4px 1.4px at 70px 50px, #fff 50%, transparent 51%); background-size: 90px 70px; opacity: .8; }
 .room .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: repeating-linear-gradient(90deg, #39407A 0 60px, #333A70 60px 120px); border-top: 4px solid #4A5296; }
-.room .who { position: relative; width: 62%; margin-bottom: 8%; }
+.room .who { position: relative; width: 50%; margin-bottom: 4%; }
 .room .who svg { width: 100%; display: block; }
 .room .bal { position: absolute; top: 12px; right: 12px; }
 .shop h3 { margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
