@@ -1,1 +1,66 @@
-{}
+{
+ "hallo": {
+  "file": "hallo-e5704f.mp3",
+  "text": "Hallo! Ich bin Kosmo, dein Bordcomputer. Ich zeige dir, wie Astrolab geht."
+ },
+ "erde": {
+  "file": "erde-68713d.mp3",
+  "text": "Siehst du die blaue Kugel? Das ist die Erde. Tippe auf die Erde!"
+ },
+ "scan_erde": {
+  "file": "scan_erde-b2a895.mp3",
+  "text": "Gefunden! Aber wir wissen noch nichts über sie. Starte den Scanner: Tippe auf «Scannen»."
+ },
+ "lesen": {
+  "file": "lesen-77e1ec.mp3",
+  "text": "Scan fertig! Jetzt siehst du alles über die Erde, und du hast Sterne bekommen. Lies die Infos und schliesse dann das Fenster mit dem Kreuz."
+ },
+ "planeten": {
+  "file": "planeten-337a68.mp3",
+  "text": "Jetzt fliegen wir weiter weg. Tippe unten auf «Planeten»."
+ },
+ "ziele": {
+  "file": "ziele-6e3635.mp3",
+  "text": "So gross ist unser Sonnensystem! Tippe jetzt auf «Reiseziele»."
+ },
+ "mond": {
+  "file": "mond-b97ca2.mp3",
+  "text": "Tippe in der Liste auf «Mond»."
+ },
+ "scan_mond": {
+  "file": "scan_mond-f3891f.mp3",
+  "text": "Scanne jetzt den Mond!"
+ },
+ "quiz1": {
+  "file": "quiz1-88f2e7.mp3",
+  "text": "Wie viele Monde hat die Erde? Einer, zwei, oder zehn?"
+ },
+ "quiz2": {
+  "file": "quiz2-54f789.mp3",
+  "text": "Was ist die Sonne? Ein Stern, ein Planet, oder ein Mond?"
+ },
+ "quiz3": {
+  "file": "quiz3-c8c04b.mp3",
+  "text": "Wie lange dauert ein Erdjahr in Astrolab? Eine Minute, eine Stunde, oder einen Tag?"
+ },
+ "richtig": {
+  "file": "richtig-2e914c.mp3",
+  "text": "Richtig!"
+ },
+ "fast": {
+  "file": "fast-bec462.mp3",
+  "text": "Fast! Versuch es nochmal."
+ },
+ "station": {
+  "file": "station-a53e50.mp3",
+  "text": "Zum Schluss: Tippe unten rechts auf die Raumstation."
+ },
+ "station2": {
+  "file": "station2-3cc47c.mp3",
+  "text": "Das ist deine Raumstation! Hier kannst du dich umziehen und die Station ausbauen. Tippe auf «Zurück ins All»."
+ },
+ "fertig": {
+  "file": "fertig-e2e9dc.mp3",
+  "text": "Mission eins geschafft! Du bekommst zehn Sterne. Wenn alle Kinder deiner Klasse es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!"
+ }
+}
