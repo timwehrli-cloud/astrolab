@@ -605,3 +605,9 @@ body.ingame .sheet .slot { border-radius: 0; border-color: var(--hl); }
 body.ingame .sheet .pic { border-radius: 0; background: rgba(94,234,212,.06); border-color: rgba(94,234,212,.4); }
 body.ingame .room, body.ingame .st-map svg, body.ingame .moon-map svg { outline: none; }
 body.ingame .room { border-radius: 0; border-color: var(--hl); clip-path: var(--chamf); }
+
+/* Hologramm-Symbole unten rechts */
+.station-btn.holo { min-width: 112px; }
+.station-btn.holo svg.holo-ic { width: 96px; height: 64px; animation: none; overflow: visible; }
+.station-btn.holo svg.holo-ic[viewBox="0 0 80 80"] { width: 64px; height: 64px; }
+.station-btn.holo:hover svg.holo-ic { filter: drop-shadow(0 0 8px rgba(94,234,212,.9)); }

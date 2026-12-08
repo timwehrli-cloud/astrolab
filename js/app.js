@@ -213,7 +213,7 @@
         <div class="chips">${D.LEVELS.map((L, i) => `<button type="button" class="chip" data-l="${i}" title="${esc(L.name)}">${esc(L.short)}</button>`).join("")}</div>
       </div></div>
       <button class="btn goto-btn" type="button" id="goto">🔭 Ziele</button>
-      <div class="hud hud-br"><button class="station-btn moon-btn" type="button" id="moonb"><span class="mb-ic">🌙</span>Mondbasis</button><button class="station-btn" type="button" id="st">${window.AL_STATION.icon()}Raumstation</button></div>
+      <div class="hud hud-br"><button class="station-btn holo" type="button" id="moonb">${window.AL_STATION.holoMoon()}Mondbasis</button><button class="station-btn holo" type="button" id="st">${window.AL_STATION.holoStation()}Raumstation</button></div>
       <div id="panelHost"></div>`;
     loadMission(); S.be.base(S.token).then(b => { S.base = b; }).catch(() => { });
     const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: id => openPanel(id), onView: updHud });

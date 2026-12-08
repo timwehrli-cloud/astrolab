@@ -177,5 +177,54 @@
 </svg>`;
   }
 
-  window.AL_STATION = { scene, icon, room };
+  /* ---------- Hologramm-Symbole (Helm-Display) ---------- */
+  function holoStation() {
+    const id = "hs" + (++uid), C = "#5EEAD4";
+    const panel = (x, y, w, h, d) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C}" fill-opacity=".14" stroke="${C}" stroke-width="1.4"/>
+      ${[1, 2].map(i => `<line x1="${x + w * i / 3}" y1="${y}" x2="${x + w * i / 3}" y2="${y + h}" stroke="${C}" stroke-width=".7" opacity=".7"/>`).join("")}${[1, 2, 3].map(i => `<line x1="${x}" y1="${y + h * i / 4}" x2="${x + w}" y2="${y + h * i / 4}" stroke="${C}" stroke-width=".6" opacity=".5"/>`).join("")}
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C}" opacity="0"><animate attributeName="opacity" values="0;.35;0" dur="3s" begin="${d}s" repeatCount="indefinite"/></rect></g>`;
+    return `<svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg" class="holo-ic">
+  <defs><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${C}" stop-opacity="0"/><stop offset=".5" stop-color="#CFFFF8" stop-opacity=".9"/><stop offset="1" stop-color="${C}" stop-opacity="0"/></linearGradient>
+    <filter id="${id}g"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <g filter="url(#${id}g)">
+    <g><animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="4s" repeatCount="indefinite"/>
+    ${panel(6, 10, 24, 22, 0)}${panel(6, 48, 24, 22, .7)}${panel(90, 10, 24, 22, 1.4)}${panel(90, 48, 24, 22, 2.1)}
+    <line x1="18" y1="32" x2="18" y2="48" stroke="${C}" stroke-width="1.4"/><line x1="102" y1="32" x2="102" y2="48" stroke="${C}" stroke-width="1.4"/>
+    <rect x="6" y="37" width="108" height="6" fill="none" stroke="${C}" stroke-width="1.4"/>
+    <path d="M10 37 l6 6 M16 37 l6 6 M22 37 l6 6 M28 37 l6 6 M86 37 l6 6 M92 37 l6 6 M98 37 l6 6 M104 37 l6 6" stroke="${C}" stroke-width=".7" opacity=".7"/>
+    <rect x="36" y="43" width="20" height="11" rx="3" fill="${C}" fill-opacity=".12" stroke="${C}" stroke-width="1.3"/><rect x="64" y="43" width="20" height="11" rx="3" fill="${C}" fill-opacity=".12" stroke="${C}" stroke-width="1.3"/>
+    <rect x="53" y="40" width="14" height="24" rx="4" fill="${C}" fill-opacity=".12" stroke="${C}" stroke-width="1.3"/>
+    <path d="M55 64 L65 64 L67 70 L53 70Z" fill="${C}" fill-opacity=".25" stroke="${C}" stroke-width="1.2"/>
+    <path d="M55 30 L65 30 L63 22 Q60 19 57 22Z" fill="${C}" fill-opacity=".15" stroke="${C}" stroke-width="1.2"/><line x1="60" y1="30" x2="60" y2="37" stroke="${C}" stroke-width="1.3"/>
+    <circle cx="4" cy="40" r="1.8" fill="#FF6B6B"><animate attributeName="opacity" values="1;.1;1" dur="1.2s" repeatCount="indefinite"/></circle>
+    <circle cx="116" cy="40" r="1.8" fill="#4ADE80"><animate attributeName="opacity" values="1;.1;1" dur="1.2s" begin=".6s" repeatCount="indefinite"/></circle>
+    </g>
+    <rect x="0" y="0" width="14" height="80" fill="url(#${id}b)" opacity=".8"><animate attributeName="x" values="-14;120;-14" dur="3.6s" repeatCount="indefinite"/></rect>
+  </g>
+</svg>`;
+  }
+  function holoMoon() {
+    const id = "hm" + (++uid), C = "#5EEAD4";
+    return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" class="holo-ic">
+  <defs><clipPath id="${id}c"><circle cx="40" cy="44" r="24"/></clipPath>
+    <filter id="${id}g"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <g filter="url(#${id}g)">
+    <circle cx="40" cy="44" r="24" fill="none" stroke="${C}" stroke-width="1" opacity=".6"><animate attributeName="r" values="24;36" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="2.6s" repeatCount="indefinite"/></circle>
+    <circle cx="40" cy="44" r="24" fill="${C}" fill-opacity=".1" stroke="${C}" stroke-width="1.6"/>
+    <g clip-path="url(#${id}c)" stroke="${C}" fill="none" stroke-width=".8" opacity=".8">
+      <ellipse cx="40" cy="44" rx="24" ry="8"/><ellipse cx="40" cy="44" rx="24" ry="17"/><line x1="16" y1="44" x2="64" y2="44"/>
+      <ellipse cx="40" cy="44" rx="16" ry="24"><animate attributeName="rx" values="24;0;24" dur="6s" repeatCount="indefinite"/></ellipse>
+      <ellipse cx="40" cy="44" rx="8" ry="24"><animate attributeName="rx" values="8;24;0;8" keyTimes="0;.33;.66;1" dur="6s" repeatCount="indefinite"/></ellipse>
+      <circle cx="31" cy="50" r="4" fill="${C}" fill-opacity=".2"/><circle cx="48" cy="54" r="2.6" fill="${C}" fill-opacity=".2"/><circle cx="46" cy="38" r="2" fill="${C}" fill-opacity=".2"/>
+    </g>
+    <path d="M30 22 Q30 13 40 13 Q50 13 50 22Z" fill="${C}" fill-opacity=".2" stroke="${C}" stroke-width="1.4"/><line x1="28" y1="22" x2="52" y2="22" stroke="${C}" stroke-width="1.6"/>
+    <circle cx="36" cy="18" r="1.4" fill="${C}"/><circle cx="41" cy="16.5" r="1.4" fill="${C}"/><circle cx="46" cy="18" r="1.4" fill="${C}"/>
+    <line x1="50" y1="22" x2="50" y2="7" stroke="${C}" stroke-width="1.2"/><path d="M50 7 l8 2.5 -8 2.5Z" fill="#FF6B6B"><animate attributeName="d" values="M50 7 l8 2.5 -8 2.5Z;M50 7 l7 3.5 -7 1.5Z;M50 7 l8 2.5 -8 2.5Z" dur="1.6s" repeatCount="indefinite"/></path>
+    <ellipse cx="40" cy="44" rx="36" ry="10" fill="none" stroke="${C}" stroke-width=".8" stroke-dasharray="2 3" opacity=".6" transform="rotate(-15 40 44)"/>
+    <circle r="2.6" fill="#CFFFF8"><animateMotion dur="4.5s" repeatCount="indefinite" path="M4 53.3 A36 10 -15 1 0 76 34.7 A36 10 -15 1 0 4 53.3"/></circle>
+  </g>
+</svg>`;
+  }
+
+  window.AL_STATION = { scene, icon, room, holoStation, holoMoon };
 })();
