@@ -165,11 +165,11 @@
   const SHOP = {
     suit: { name: "Anzug", items: [
       ["weiss", "Weiss", 0, "#F4F6FB"], ["orange", "Orange", 8, "#FF8A2A"], ["blau", "Blau", 8, "#3B82F6"], ["gruen", "Grün", 12, "#22B573"],
-      ["violett", "Violett", 12, "#8B5CF6"], ["rot", "Rot", 16, "#E54848"], ["pink", "Pink", 16, "#FF5FA2"], ["schwarz", "Schwarz-Gold", 35, "#1F2433"], ["galaxie", "Galaxie", 60, "galaxy"]] },
+      ["violett", "Violett", 12, "#8B5CF6"], ["rot", "Rot", 16, "#E54848"], ["pink", "Pink", 16, "#FF5FA2"], ["schwarz", "Schwarz-Gold", 35, "#1F2433"], ["galaxie", "Galaxie", 60, "galaxy"], ["mond", "Mond-Silber", 20, "#BFC6CF", "werk"]] },
     visor: { name: "Visier", items: [
-      ["klar", "Klar", 0, "#BFE8FF"], ["blau", "Blau", 6, "#6CB6FF"], ["pink", "Rosa", 6, "#FFB3D9"], ["gold", "Gold", 15, "#FFCF5A"], ["spiegel", "Spiegel", 25, "mirror"]] },
+      ["klar", "Klar", 0, "#BFE8FF"], ["blau", "Blau", 6, "#6CB6FF"], ["pink", "Rosa", 6, "#FFB3D9"], ["gold", "Gold", 15, "#FFCF5A"], ["spiegel", "Spiegel", 25, "mirror"], ["mondgold", "Mondgold", 18, "#E6B84A", "werk"]] },
     patch: { name: "Abzeichen", items: [
-      ["keins", "Keins", 0, ""], ["stern", "Stern", 4, "⭐"], ["ch", "Schweiz", 6, "ch"], ["planet", "Planet", 8, "🪐"], ["mond", "Mond", 8, "🌙"], ["rakete", "Rakete", 10, "🚀"], ["komet", "Komet", 14, "☄️"]] },
+      ["keins", "Keins", 0, ""], ["stern", "Stern", 4, "⭐"], ["ch", "Schweiz", 6, "ch"], ["planet", "Planet", 8, "🪐"], ["mond", "Mond", 8, "🌙"], ["rakete", "Rakete", 10, "🚀"], ["komet", "Komet", 14, "☄️"], ["basis", "Mondbasis", 12, "🌕", "werk"]] },
     hat: { name: "Helm-Extra", items: [
       ["keins", "Nichts", 0, ""], ["antenne", "Antenne", 10, "antenne"], ["lampe", "Stirnlampe", 14, "lampe"], ["ohren", "Katzenohren", 18, "ohren"], ["propeller", "Propeller", 25, "propeller"], ["krone", "Krone", 45, "krone"]] },
     pet: { name: "Begleiter", items: [
@@ -184,17 +184,20 @@
     ["obs", "Observatorium", 45, "🔭", "Ein Teleskop im All sieht schärfer, weil keine Luft stört."],
     ["dock", "Andockstation", 60, "🚀", "Hier legen Versorgungsraumschiffe mit Essen und Material an."]
   ];
-  /* Klassen-Mission: Anteil am Klassenziel → gemeinsamer Ausbau */
-  const CLASS_STAGES = [
-    [.25, "Klassen-Banner", "🚩", "Euer Klassenname leuchtet auf dem Gitterträger."],
-    [.5, "Weltraumteleskop", "🛰️", "Ein grosses Teleskop schwebt neben eurer Station."],
-    [.75, "Wohnring", "⭕", "Ein riesiger Ring. Würde er sich drehen, entstünde eine Art künstliche Schwerkraft."],
-    [1, "Raumfähre", "🛸", "Eine grosse Raumfähre besucht eure Station – Mission erfüllt!"]
+  /* Mondbasis der Klasse: Grundmodul nach Mission 1 (alle Kinder), weitere Module mit Mondsteinen (Anteil am Klassenziel) */
+  const MOON = [
+    ["treff", "Treffpunkt", "🏠", 0, "Hier trefft ihr euch, bildet Gruppen und startet Missionen am Missionsterminal."],
+    ["garten", "Gewächshaus", "🌱", .2, "Giesse jeden Tag die Pflanzen. Dafür gibt es 1 ⭐ pro Tag."],
+    ["obs", "Observatorium", "🔭", .45, "Jeden Tag ein Himmels-Rätsel. Richtig gelöst gibt es 2 ⭐."],
+    ["werk", "Werkstatt", "🛠️", .7, "Hier entsteht neue Mond-Ausrüstung für dein Quartier."],
+    ["rampe", "Startrampe", "🚀", 1, "Von hier startet ihr zu neuen Zielen. Neue Missionen werden freigeschaltet."]
   ];
+  const CLASS_STAGES = MOON.slice(1).map(([id, n, ic, f, t]) => [f, n, ic, t, id]);
+  const TEAMS = [["Team Komet", "☄️"], ["Team Rakete", "🚀"], ["Team Saturn", "🪐"], ["Team Mond", "🌙"], ["Team Stern", "⭐"], ["Team Alien", "👽"], ["Team Ufo", "🛸"], ["Team Sonne", "☀️"], ["Team Galaxie", "🌌"], ["Team Erde", "🌍"], ["Team Meteor", "🌠"], ["Team Roboter", "🤖"]];
 
   const RANKS = [[0, "Raumkadett:in"], [15, "Pilot:in"], [40, "Navigator:in"], [75, "Kommandant:in"], [110, "Weltraum-Legende"]];
 
-  window.AL_DATA = { LY, KM, BODIES, MOONS, DEEP, LEVELS, SHOP, RANKS, STATION_MODS, CLASS_STAGES,
+  window.AL_DATA = { LY, KM, BODIES, MOONS, DEEP, LEVELS, SHOP, RANKS, STATION_MODS, CLASS_STAGES, MOON, TEAMS,
     all: () => [...BODIES, ...MOONS, ...DEEP],
     byId: id => [...BODIES, ...MOONS, ...DEEP].find(o => o.id === id) };
 })();

@@ -10,6 +10,13 @@
     NICHT_GEFUNDEN: "Dieses Kind gibt es in der Klasse nicht mehr.",
     SITZUNG_UNGUELTIG: "Du bist nicht mehr angemeldet.",
     KLASSE_FEHLT: "Diesen Klassencode gibt es nicht. Frag deine Lehrperson.",
+    GRUPPE_VOLL: "Diese Gruppe ist schon voll.",
+    GRUPPE_FEHLT: "Diese Gruppe gibt es nicht mehr.",
+    ZU_VIELE_GRUPPEN: "Es gibt schon sehr viele Gruppen.",
+    POSTEN_VOLL: "Alle Plätze sind besetzt. Versuch es später nochmal.",
+    POSTEN_FEHLT: "Diese Mission gibt es nicht mehr.",
+    SCHON_RESERVIERT: "Du oder deine Gruppe habt hier schon einen Platz.",
+    CODE_FALSCH: "Der Code stimmt nicht.",
     "Invalid login credentials": "E-Mail oder Passwort stimmen nicht.",
     "Email not confirmed": "Bitte bestätige zuerst deine E-Mail-Adresse (Link im Mail).",
     "User already registered": "Mit dieser E-Mail gibt es schon ein Konto. Melde dich an."
@@ -46,6 +53,26 @@
     saveExtras(token, data) { return this.rpc("kid_extras_set", { p_token: token, p_data: data || {} }); }
     async logout(token) { try { await this.rpc("kid_logout", { p_token: token }); } catch (e) { /* egal */ } }
     classMission(token) { return this.rpc("kid_class_mission", { p_token: token }); }
+    base(token) { return this.rpc("kid_base", { p_token: token }); }
+    ping(token, place) { return this.rpc("kid_ping", { p_token: token, p_place: place || "basis" }); }
+    groupCreate(token, name, emoji) { return this.rpc("kid_group_create", { p_token: token, p_name: name, p_emoji: emoji }); }
+    groupJoin(token, id) { return this.rpc("kid_group_join", { p_token: token, p_group: id }); }
+    groupLeave(token) { return this.rpc("kid_group_leave", { p_token: token }); }
+    reserve(token, posten) { return this.rpc("kid_reserve", { p_token: token, p_posten: posten }); }
+    resCancel(token, id) { return this.rpc("kid_res_cancel", { p_token: token, p_res: id }); }
+    async resCode(token, id, code, action) { const r = await this.rpc("kid_res_code", { p_token: token, p_res: id, p_code: code, p_action: action }); if (r === "CODE_FALSCH" || r === "GESPERRT") throw new ALError(r); return r; }
+    /* Lehrperson: Mondbasis */
+    async lpGroups(classId) {
+      const gs = await this.q(this.sb.from("groups").select("id,name,emoji,created_at").eq("class_id", classId).order("created_at"));
+      if (!gs.length) return [];
+      const ms = await this.q(this.sb.from("group_members").select("student_id,group_id").in("group_id", gs.map(g => g.id)));
+      return gs.map(g => ({ ...g, members: ms.filter(m => m.group_id === g.id).map(m => m.student_id) }));
+    }
+    lpGroupDelete(id) { return this.q(this.sb.from("groups").delete().eq("id", id)); }
+    lpGroupKick(studentId) { return this.q(this.sb.from("group_members").delete().eq("student_id", studentId)); }
+    lpRes(classId) { return this.q(this.sb.from("reservations").select("id,posten,members,status,group_id,created_at,updated_at").eq("class_id", classId).order("created_at")); }
+    lpResSet(id, status) { return this.rpc("lp_res_set", { p_res: id, p_status: status }); }
+    lpResDelete(id) { return this.q(this.sb.from("reservations").delete().eq("id", id)); }
     lpSaveSettings(id, settings) { return this.q(this.sb.from("classes").update({ settings }).eq("id", id)); }
     /* Lehrpersonen */
     async lpUser() { const { data } = await this.sb.auth.getSession(); return data && data.session ? data.session.user : null; }
@@ -122,8 +149,40 @@
     async saveExtras(token, data) { const s = this.kid(token); this.db.extras[s.id] = data; this.save(); return this.wait(); }
     async logout(token) { delete this.db.sessions[token]; this.save(); }
     async classMission(token) { const s = this.kid(token), c = this.db.classes.find(c => c.id === s.class_id), ids = new Set(this.db.students.filter(x => x.class_id === s.class_id).map(x => x.id));
-      return this.wait({ count: this.db.progress.filter(p => ids.has(p.student_id) && p.module_id === "entdeckt").length, goal: +((c.settings || {}).goal) || 300, kids: ids.size, mine: this.db.progress.filter(p => p.student_id === s.id && p.module_id === "entdeckt").length }); }
+      return this.wait({ count: this.db.progress.filter(p => ids.has(p.student_id) && ["entdeckt", "mission", "posten"].includes(p.module_id)).length, goal: +((c.settings || {}).goal) || 300, kids: ids.size, mine: this.db.progress.filter(p => p.student_id === s.id && p.module_id === "entdeckt").length }); }
     async lpSaveSettings(id, settings) { this.db.classes.find(c => c.id === id).settings = settings; this.save(); }
+    /* Mondbasis (Demo) */
+    dbB() { const d = this.db; d.groups = d.groups || []; d.gm = d.gm || {}; d.pres = d.pres || {}; d.res = d.res || []; return d; }
+    async base(token) {
+      const s = this.kid(token), d = this.dbB(), c = d.classes.find(c => c.id === s.class_id), set = c.settings || {}, kids = d.students.filter(x => x.class_id === c.id);
+      const m1 = kids.filter(k => d.progress.some(p => p.student_id === k.id && p.module_id === "mission" && p.activity_id === "erde1"));
+      const now = Date.now();
+      return this.wait(JSON.parse(JSON.stringify({ kids: kids.length, m1: m1.length, m1_missing: kids.filter(k => !m1.includes(k)).map(k => k.first_name), force: !!set.baseForce, gmax: +set.groupMax || 4, posten: set.posten || [],
+        present: kids.filter(k => d.pres[k.id] && now - d.pres[k.id] < 45000).map(k => ({ id: k.id, first_name: k.first_name, avatar: (d.extras[k.id] || {}).avatar || null })),
+        groups: d.groups.filter(g => g.class_id === c.id).map(g => ({ id: g.id, name: g.name, emoji: g.emoji, members: kids.filter(k => d.gm[k.id] === g.id).map(k => ({ id: k.id, first_name: k.first_name })) })),
+        mygroup: d.gm[s.id] || null,
+        res: d.res.filter(r => r.class_id === c.id).map(r => ({ id: r.id, posten: r.posten, status: r.status, group_id: r.group_id, mine: r.members.includes(s.id), names: kids.filter(k => r.members.includes(k.id)).map(k => k.first_name) })) })));
+    }
+    async ping(token) { const s = this.kid(token); this.dbB().pres[s.id] = Date.now(); this.save(); }
+    async groupLeave(token) { const s = this.kid(token), d = this.dbB(), g = d.gm[s.id]; delete d.gm[s.id]; if (g && !Object.values(d.gm).includes(g)) d.groups = d.groups.filter(x => x.id !== g); this.save(); }
+    async groupCreate(token, name, emoji) { const s = this.kid(token); await this.groupLeave(token); const d = this.dbB(), id = "g" + Date.now(); d.groups.push({ id, class_id: s.class_id, name, emoji }); d.gm[s.id] = id; this.save(); return id; }
+    async groupJoin(token, id) { const s = this.kid(token), d = this.dbB(), c = d.classes.find(c => c.id === s.class_id); if (Object.values(d.gm).filter(g => g === id).length >= (+(c.settings || {}).groupMax || 4)) throw new ALError("GRUPPE_VOLL"); await this.groupLeave(token); d.gm[s.id] = id; this.save(); }
+    async reserve(token, posten) {
+      const s = this.kid(token), d = this.dbB(), c = d.classes.find(c => c.id === s.class_id), p = ((c.settings || {}).posten || []).find(x => x.id === posten); if (!p) throw new ALError("POSTEN_FEHLT");
+      const g = d.gm[s.id], mem = g ? Object.keys(d.gm).filter(k => d.gm[k] === g) : [s.id], open = d.res.filter(r => r.class_id === c.id && r.posten === posten && r.status !== "fertig");
+      if (open.some(r => r.members.some(m => mem.includes(m)))) throw new ALError("SCHON_RESERVIERT");
+      if (+p.slots > 0 && open.length >= +p.slots) throw new ALError("POSTEN_VOLL");
+      const r = { id: "r" + Date.now(), class_id: c.id, posten, members: mem, group_id: g || null, status: p.approval ? "wartet" : "aktiv", created_at: new Date().toISOString() }; d.res.push(r); this.save(); return { id: r.id, status: r.status };
+    }
+    async resCancel(token, id) { const s = this.kid(token), d = this.dbB(); d.res = d.res.filter(r => !(r.id === id && r.members.includes(s.id) && r.status !== "fertig")); this.save(); }
+    async resCode(token, id, code, action) { const s = this.kid(token), d = this.dbB(), c = d.classes.find(c => c.id === s.class_id); if (!(c.settings || {}).code || c.settings.code !== code) throw new ALError("CODE_FALSCH"); const r = d.res.find(r => r.id === id); r.status = action === "fertig" ? "fertig" : "aktiv"; if (r.status === "fertig") this.awardPosten(r); this.save(); return r.status; }
+    awardPosten(r) { const d = this.dbB(), c = d.classes.find(c => c.id === r.class_id), p = ((c.settings || {}).posten || []).find(x => x.id === r.posten) || {}; r.members.forEach(m => { let pr = d.progress.find(x => x.student_id === m && x.module_id === "posten" && x.activity_id === r.posten); if (!pr) { pr = { student_id: m, module_id: "posten", activity_id: r.posten, stars: 0, data: {} }; d.progress.push(pr); } pr.stars = Math.max(pr.stars, +p.stars || 5); pr.updated_at = new Date().toISOString(); }); }
+    async lpGroups(classId) { const d = this.dbB(); return d.groups.filter(g => g.class_id === classId).map(g => ({ ...g, members: Object.keys(d.gm).filter(k => d.gm[k] === g.id) })); }
+    async lpGroupDelete(id) { const d = this.dbB(); d.groups = d.groups.filter(g => g.id !== id); Object.keys(d.gm).forEach(k => { if (d.gm[k] === id) delete d.gm[k]; }); this.save(); }
+    async lpGroupKick(sid) { const d = this.dbB(), g = d.gm[sid]; delete d.gm[sid]; if (g && !Object.values(d.gm).includes(g)) d.groups = d.groups.filter(x => x.id !== g); this.save(); }
+    async lpRes(classId) { return this.wait(JSON.parse(JSON.stringify(this.dbB().res.filter(r => r.class_id === classId)))); }
+    async lpResSet(id, status) { const r = this.dbB().res.find(r => r.id === id); r.status = status; if (status === "fertig") this.awardPosten(r); this.save(); }
+    async lpResDelete(id) { const d = this.dbB(); d.res = d.res.filter(r => r.id !== id); this.save(); }
     async lpUser() { return this.lp ? { email: "demo@astrolab" } : null; }
     async lpSignIn() { this.lp = true; localStorage.setItem("astrolab.demo.lp", "1"); }
     async lpSignUp() { await this.lpSignIn(); return true; }

@@ -588,6 +588,7 @@
     return {
       goLevel, focus,
       select(id) { sel = id; },
+      screen(id) { const o = D.byId(id); if (!o) return null; const p = where(id), q = toS(p[0], p[1]); const R = Math.max((o.r || 0) * cam.s, (o.minPx || 3) * sizeBoost() * (o.host ? .7 : 1)); return { x: q[0], y: q[1], r: R }; },
       setShift(px) { oxT = px; },
       unselect() { sel = null; },
       setZ(z) { anim = null; setViewW(Math.pow(10, clamp(z, Z_MIN, Z_MAX))); },

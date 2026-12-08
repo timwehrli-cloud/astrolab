@@ -63,6 +63,7 @@
   function go(v) {
     if (S.solar && v !== "main") { S.solar.destroy(); S.solar = null; }
     window.AL_SOUND.ambient(v === "main");
+    if (v !== "main") tutStop(); if (MB) closeMoon();
     ({ code: viewCode, names: viewNames, port: viewPort, launch: viewLaunch, main: viewMain, lp: viewLP })[v]();
   }
 
@@ -184,18 +185,10 @@
      4) Raketenstart
      ================================================================= */
   function viewLaunch() {
-    app.innerHTML = `<div class="launch"><div class="sky2"></div><div class="streaks">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i * .13) % .5}s"></i>`).join("")}</div><div class="ground"></div><div class="rocket">${rocketSvg(true)}</div></div>`;
-    const L = $(".launch");
-    let n = 3;
-    const tick = () => {
-      $$(".count").forEach(c => c.remove());
-      if (n > 0) { window.AL_SOUND.play("beep"); const c = document.createElement("div"); c.className = "count"; c.textContent = n; L.appendChild(c); if (n === 1) L.classList.add("shake"); n--; setTimeout(tick, 900); return; }
-      const c = document.createElement("div"); c.className = "count"; c.textContent = "Start!"; c.style.fontSize = "14vh"; L.appendChild(c);
-      L.classList.add("go"); window.AL_SOUND.play("go"); window.AL_SOUND.play("launch");
-      for (let i = 0; i < 8; i++) setTimeout(() => { const p = document.createElement("div"); p.className = "smoke"; p.style.left = `calc(50% + ${(i - 4) * 50}px - 60px)`; L.appendChild(p); }, i * 90);
-      setTimeout(() => { S.me.extras.seenLaunch = true; saveEx(); go("main"); S.solar && S.solar.intro(); toast("Willkommen im All! Tipp auf Planeten, um sie zu entdecken.", 4200); }, 4300);
-    };
-    setTimeout(tick, 500);
+    window.AL_LAUNCH.run(app, {
+      avatar: ex().avatar, outfit: ex().outfit, sound: n => window.AL_SOUND.play(n),
+      onDone: () => { S.me.extras.seenLaunch = true; saveEx(); launchedNow = true; go("main"); S.solar && S.solar.intro(); toast("Willkommen im All! Tipp auf Planeten, um sie zu entdecken.", 4200); }
+    });
   }
 
   /* =================================================================
@@ -219,9 +212,9 @@
         <div class="chips">${D.LEVELS.map((L, i) => `<button type="button" class="chip" data-l="${i}" title="${esc(L.name)}">${esc(L.short)}</button>`).join("")}</div>
       </div></div>
       <button class="btn goto-btn" type="button" id="goto">🔭 Ziele</button>
-      <div class="hud hud-br"><button class="station-btn" type="button" id="st">${window.AL_STATION.icon()}Raumstation</button></div>
+      <div class="hud hud-br"><button class="station-btn moon-btn" type="button" id="moonb"><span class="mb-ic">🌙</span>Mondbasis</button><button class="station-btn" type="button" id="st">${window.AL_STATION.icon()}Raumstation</button></div>
       <div id="panelHost"></div>`;
-    loadMission();
+    loadMission(); S.be.base(S.token).then(b => { S.base = b; }).catch(() => { });
     const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: id => openPanel(id), onView: updHud });
     const sl = $("#zr");
     // Zoomleiste: links = nah, rechts = weit
@@ -230,10 +223,11 @@
     $$(".tick").forEach(t => t.style.left = vOf(solar.levelZ(+t.dataset.t)) / 10 + "%");
     sl.oninput = () => solar.setZ(zOf(+sl.value));
     $("#zin").onclick = () => solar.zoomBy(2.2); $("#zout").onclick = () => solar.zoomBy(1 / 2.2);
-    $$("[data-l]").forEach(b => b.onclick = () => { closePanel(); solar.goLevel(+b.dataset.l); });
+    $$("[data-l]").forEach(b => b.onclick = () => { closePanel(); solar.goLevel(+b.dataset.l); emit("level", +b.dataset.l); });
     const speeds = [1, 60, 600]; let si = 0;
     $("#spd").onclick = () => { si = (si + 1) % speeds.length; solar.setSpeed(speeds[si]); $("#spd").textContent = speeds[si] + "×"; toast(si ? `Zeitraffer: ${speeds[si] === 60 ? "1 Jahr = 1 Minute" : "1 Jahr = 6 Sekunden"}` : "Echtzeit: 1 Jahr = 1 Stunde (wieder wie bei allen anderen)"); };
     $("#st").onclick = () => { window.AL_SOUND.play("blip"); openStation("map"); };
+    $("#moonb").onclick = () => { window.AL_SOUND.play("blip"); openMoon(); };
     sndBtn($("#snd"));
     $("#me").onclick = openProfile;
     $("#goto").onclick = toggleGoto;
@@ -245,7 +239,7 @@
         const fo = i.sel && i.selNear ? D.byId(i.sel) : i.follow && i.level <= 1 && i.follow !== "erde" ? D.byId(i.follow) : null;
         const lt = fo ? fo.name + " – Nahansicht" : D.LEVELS[i.level].name;
         if ($("#lvl").textContent !== lt) $("#lvl").textContent = lt;
-        if (lastInfo.level !== i.level) { $$("[data-l]").forEach(b => b.classList.toggle("on", +b.dataset.l === i.level)); }
+        if (lastInfo.level !== i.level) { $$("[data-l]").forEach(b => b.classList.toggle("on", +b.dataset.l === i.level)); if (lastInfo.level != null) emit("level", i.level); }
       }
       i.left = Math.ceil((1 - i.frac) * 60);
       if (lastInfo.left !== i.left || lastInfo.speed !== i.speed) $("#yr").textContent = i.speed > 1 ? "Zeitraffer" : `noch ${i.left} min`;
@@ -253,7 +247,10 @@
       lastInfo = i;
     }
     solar.goLevel(1, 10);
+    if (!m1Done()) setTimeout(() => { if (S.solar === solar && !TUT.active) tutStart(false); }, launchedNow ? 4800 : 1200);
+    launchedNow = false;
   }
+  let launchedNow = false;
   function sndBtn(b) {
     if (!b) return;
     const paint = () => { const S2 = window.AL_SOUND; b.textContent = S2.classOff ? "🔇 Ton aus (Klasse)" : S2.on ? "🔊 Ton an" : "🔇 Ton aus"; b.disabled = S2.classOff; };
@@ -284,12 +281,13 @@
     const db = $("#discBtn");
     if (db) db.onclick = async () => {
       db.disabled = true;
-      try { const st = await S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }); S.prog["entdeckt/" + id] = st; refreshMe(); $("#disc").innerHTML = `<div class="found"><span class="stamp">✓</span>Im Logbuch eingetragen</div>`; toast(`+${o.stars} ⭐ · ${o.name} entdeckt!`); window.AL_SOUND.play("chime"); checkRank(); checkClass(); }
+      try { const st = await S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }); S.prog["entdeckt/" + id] = st; refreshMe(); $("#disc").innerHTML = `<div class="found"><span class="stamp">✓</span>Im Logbuch eingetragen</div>`; toast(`+${o.stars} ⭐ · ${o.name} entdeckt!`); window.AL_SOUND.play("chime"); checkRank(); checkClass(); emit("disc", id); }
       catch (e) { db.disabled = false; toast(e.message); }
     };
     S.solar && (S.solar.select(id), S.solar.setShift(innerWidth > 760 ? -Math.min(210, innerWidth * .16) : 0));
+    emit("panel", id);
   }
-  function closePanel() { const h = $("#panelHost"); if (h) h.innerHTML = ""; S.solar && (S.solar.unselect(), S.solar.setShift(0)); }
+  function closePanel() { const h = $("#panelHost"), was = !!(h && h.innerHTML); if (h) h.innerHTML = ""; S.solar && (S.solar.unselect(), S.solar.setShift(0)); if (was) emit("close"); }
   let lastRank = null;
   function checkRank() { const r = rank().name; if (lastRank && r !== lastRank) { toast(`🎉 Neuer Rang: ${r}!`, 4000); setTimeout(() => window.AL_SOUND.play("fanfare"), 500); } lastRank = r; }
   /* ---------- Klassen-Mission ---------- */
@@ -299,15 +297,15 @@
   async function checkClass() {
     const m = await loadMission(); if (!m) return;
     const n = stagesOf(m), e = ex(), seen = e.clsSeen || 0;
-    if (n > seen) { const st = D.CLASS_STAGES[n - 1]; e.clsSeen = n; S.me.extras = e; saveEx(); if (seen > 0 || n > 0) { window.AL_SOUND.play("fanfare"); toast(`🎉 Klassen-Mission: Eure Klasse hat «${st[1]}» freigeschaltet!`, 5000); } }
+    if (n > seen) { const st = D.CLASS_STAGES[n - 1]; e.clsSeen = n; S.me.extras = e; saveEx(); if (seen > 0 || n > 0) { window.AL_SOUND.play("fanfare"); toast(`🎉 Auf eurer Mondbasis wurde «${st[1]}» gebaut!`, 5000); } }
   }
   function missionBox(m, compact) {
     if (!m) return "";
     const n = stagesOf(m), pct = Math.min(100, m.count / m.goal * 100), next = D.CLASS_STAGES[n];
-    return `<div class="cm${compact ? " compact" : ""}"><div class="cm-h"><b>🤝 Klassen-Mission</b><span>${m.count} / ${m.goal} Entdeckungen</span></div>
+    return `<div class="cm${compact ? " compact" : ""}"><div class="cm-h"><b>🪨 Mondsteine der Klasse</b><span>${m.count} / ${m.goal}</span></div>
       <div class="cm-bar"><i style="width:${pct}%"></i>${D.CLASS_STAGES.map(st => `<span class="cm-mark${m.count >= Math.ceil(m.goal * st[0]) ? " ok" : ""}" style="left:${st[0] * 100}%" title="${esc(st[1])}">${st[2]}</span>`).join("")}</div>
-      <p class="mute">${next ? `Nächste Belohnung bei ${Math.ceil(m.goal * next[0])}: <b>${next[2]} ${esc(next[1])}</b>` : "Mission erfüllt! Eure Station ist komplett ausgebaut. 🎉"}${m.mine != null ? ` · Du hast ${m.mine} beigetragen.` : ""}</p>
-      ${compact ? "" : `<div class="cm-list">${D.CLASS_STAGES.map(st => { const ok = m.count >= Math.ceil(m.goal * st[0]); return `<div class="cm-st${ok ? " ok" : ""}"><span class="ic">${ok ? st[2] : "🔒"}</span><div><b>${esc(st[1])}</b><small>${ok ? esc(st[3]) : `bei ${Math.ceil(m.goal * st[0])} Entdeckungen`}</small></div></div>`; }).join("")}</div>`}</div>`;
+      <p class="mute">${next ? `Nächstes Modul auf der Mondbasis bei ${Math.ceil(m.goal * next[0])}: <b>${next[2]} ${esc(next[1])}</b>` : "Alle Module der Mondbasis sind gebaut! 🎉"}${m.mine != null ? ` · Du hast ${m.mine} beigetragen.` : ""}</p>
+      ${compact ? "" : `<div class="cm-list">${D.CLASS_STAGES.map(st => { const ok = m.count >= Math.ceil(m.goal * st[0]); return `<div class="cm-st${ok ? " ok" : ""}"><span class="ic">${ok ? st[2] : "🔒"}</span><div><b>${esc(st[1])}</b><small>${ok ? esc(st[3]) : `bei ${Math.ceil(m.goal * st[0])} Mondsteinen`}</small></div></div>`; }).join("")}</div>`}</div>`;
   }
 
   /* ---------- Ziel-Liste ---------- */
@@ -319,6 +317,7 @@
     el.innerHTML = grp.map(([n, l]) => `<h4>${n}</h4>${l.map(o => `<button type="button" data-g="${o.id}"><span class="dot" style="${o.color ? ballCss(o) : "background:#8B5CF6"}"></span>${esc(o.name)}${found(o.id) ? `<span class="ok">✓</span>` : ""}</button>`).join("")}`).join("");
     document.body.appendChild(el);
     $$("[data-g]", el).forEach(b => b.onclick = () => { S.solar.focus(b.dataset.g); openPanel(b.dataset.g); });
+    emit("goto");
   }
 
   /* ---------- Profil ---------- */
@@ -353,29 +352,34 @@
       <div class="tabs" role="tablist">${[["map", "🛰️ Übersicht"], ["build", "🔧 Ausbau"], ["quarters", "🛏️ Quartier"], ["missions", "🎯 Missionskontrolle"], ["log", "📖 Logbuch"]].map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}">${n}</button>`).join("")}</div>
       <div class="st-body" id="stb"></div>`;
     document.body.appendChild(el);
-    $(".x", el).onclick = () => { el.remove(); refreshMe(); };
+    $(".x", el).onclick = () => { el.remove(); refreshMe(); emit("stationClose"); };
     sndBtn($("#snd2", el));
     const show = t => {
       $$(".tab", el).forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
       el.classList.toggle("dark", t === "map");
       const B = $("#stb", el);
-      if (t === "map") { B.innerHTML = `<div class="st-map">${window.AL_STATION.scene({ mods: myMods(), stages: stagesOf(S.mission), className: S.me.class_name })}<div class="st-overlay">${missionBox(S.mission, true)}<button class="btn small" type="button" data-go="build">🔧 Station ausbauen</button></div></div>`;
+      if (t === "map") { B.innerHTML = `<div class="st-map">${window.AL_STATION.scene({ mods: myMods(), stages: 0, className: S.me.class_name })}<div class="st-overlay"><button class="btn small" type="button" data-go="build">🔧 Station ausbauen</button><button class="btn small primary" type="button" data-moon>🌙 Zur Mondbasis der Klasse</button></div></div>`;
+        $$("[data-moon]", B).forEach(b => b.onclick = () => { el.remove(); openMoon(); });
         $$(".mod, .tag", B).forEach(m => m.onclick = () => { window.AL_SOUND.play("blip"); show(m.dataset.tab); }); $$("[data-go]", B).forEach(b => b.onclick = () => show(b.dataset.go)); }
       if (t === "quarters") quarters(B);
       if (t === "build") build(B, () => show("build"));
-      if (t === "missions") B.innerHTML = `<div class="missions"><h2>Missionskontrolle</h2><p class="mute">Hier startest du bald Missionen auf Planeten, Monden und Kometen. ${esc(LP_NAME)} schaltet sie nach und nach frei.</p>
+      if (t === "missions") { B.innerHTML = `<div class="missions"><h2>Missionskontrolle</h2>
+        <div class="pmis big"><span class="p-ic">🌍</span><div style="flex:1"><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn small" data-m1>Nochmal</button>` : `<button class="btn small primary" data-m1>▶️ Start</button>`}</div>
+        <p class="mute">Weitere Missionen findest du am <b>Missionsterminal</b> auf der Mondbasis. Diese hier kommen bald:</p>
         ${D.all().filter(o => o.mission).map(o => `<div class="mission"><span class="ic" style="width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span><div><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span style="margin-left:auto">🔒</span></div>`).join("")}</div>`;
+        $$("[data-m1]", B).forEach(b => b.onclick = () => { el.remove(); tutStart(true); }); }
       if (t === "log") logbook(B);
     };
     $$(".tab", el).forEach(b => b.onclick = () => show(b.dataset.tab));
     show(tab || "map");
+    emit("station");
   }
   const myMods = () => D.STATION_MODS.filter(m => ex().owned.includes("station:" + m[0])).map(m => m[0]);
   function build(B, again) {
     const e = ex(), mine = myMods();
     B.innerHTML = `<div class="build"><div class="build-l"><h2>Deine Station ausbauen</h2><p class="mute">Kaufe mit deinen Sternen neue Module. Sie erscheinen sofort auf deiner Station.</p>
       <div class="bmods">${D.STATION_MODS.map(([id, n, p, ic, txt]) => { const own = mine.includes(id); return `<div class="bmod${own ? " own" : ""}"><span class="ic">${ic}</span><div><b>${esc(n)}</b><small>${esc(txt)}</small></div>${own ? `<span class="ok">✓ gebaut</span>` : `<button class="btn small primary" data-buy="${id}" ${balance() < p ? "disabled" : ""}>${p} ⭐ bauen</button>`}</div>`; }).join("")}</div></div>
-      <div class="build-r">${missionBox(S.mission, false)}<p class="mute" style="font-size:13.5px">Die Klassen-Belohnungen erscheinen bei allen Kindern der Klasse auf der Station. Jede Entdeckung im Logbuch zählt mit!</p></div></div>`;
+      <div class="build-r">${missionBox(S.mission, false)}<p class="mute" style="font-size:13.5px">Die Mondbasis gehört der ganzen Klasse. Jede Entdeckung und jede Mission bringt 1 Mondstein 🪨.</p></div></div>`;
     $$("[data-buy]", B).forEach(b => b.onclick = () => {
       const m = D.STATION_MODS.find(x => x[0] === b.dataset.buy); if (!m || balance() < m[2]) return;
       if (!confirm(`«${m[1]}» für ${m[2]} ⭐ bauen?`)) return;
@@ -394,11 +398,13 @@
     const e = ex();
     const paint = () => {
       B.innerHTML = `<div class="quarters"><div class="room">${window.AL_STATION.room()}<span class="pill bal">⭐ ${balance()}</span><div class="who">${A.svg(e.avatar, e.outfit)}</div></div>
-        <div class="shop">${Object.entries(D.SHOP).map(([cat, c]) => `<h3>${esc(c.name)}</h3><div class="items">${c.items.map(([id, n, p, v]) => {
+        <div class="shop">${Object.entries(D.SHOP).map(([cat, c]) => `<h3>${esc(c.name)}</h3><div class="items">${c.items.map(([id, n, p, v, req]) => {
           const on = (e.outfit[cat] || c.items[0][0]) === id, own = owns(cat, id);
+          if (req === "werk" && !own && !werkOpen()) return `<button type="button" class="item locked werk" data-werk="1"><span class="sw" style="background:#1C2560">🛠️</span>${esc(n)}<small>Werkstatt nötig</small></button>`;
           const sw = cat === "suit" ? `<span class="sw" style="background:${v === "galaxy" ? "linear-gradient(135deg,#2B1B6B,#6D3FD6,#1E3A8A)" : v}"></span>` : cat === "visor" ? `<span class="sw" style="background:${v === "mirror" ? "linear-gradient(135deg,#F8FAFC,#64748B)" : v}"></span>` : `<span class="sw" style="background:#1C2560">${v === "ch" ? "🇨🇭" : cat === "hat" ? ({ antenne: "📡", lampe: "🔦", ohren: "🐱", propeller: "🌀", krone: "👑" }[v] || "–") : cat === "pet" ? ({ robo: "🤖", alien: "👽", katze: "🐈", ufo: "🛸" }[v] || "–") : (v || "–")}</span>`;
           return `<button type="button" class="item${on ? " on" : ""}${own ? "" : " locked"}" data-c="${cat}" data-i="${id}">${sw}${esc(n)}<small>${on ? "angezogen" : own ? "gehört dir" : p + " ⭐"}</small></button>`;
         }).join("")}</div>`).join("")}</div></div>`;
+      $$("[data-werk]", B).forEach(b => b.onclick = () => toast("Das gibt es erst, wenn eure Mondbasis eine Werkstatt hat. 🛠️"));
       $$("[data-c]", B).forEach(b => b.onclick = () => {
         const cat = b.dataset.c, id = b.dataset.i;
         if (!owns(cat, id)) {
@@ -412,6 +418,250 @@
       });
     };
     paint();
+  }
+
+  /* =================================================================
+     8) Bordcomputer Kosmo & Mission 1 «Erde» (Tutorial)
+     ================================================================= */
+  const BUS = {};
+  const onEv = (ev, fn) => (BUS[ev] = BUS[ev] || []).push(fn);
+  const offEv = (ev, fn) => { BUS[ev] = (BUS[ev] || []).filter(f => f !== fn); };
+  const emit = (ev, a) => (BUS[ev] || []).slice().forEach(fn => fn(a));
+  const m1Done = () => S.prog["mission/erde1"] > 0;
+  const kosmoSvg = () => `<svg viewBox="0 0 100 100" class="kosmo-svg"><defs><radialGradient id="kb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#CBD5E1"/><stop offset="1" stop-color="#64748B"/></radialGradient></defs>
+    <line x1="50" y1="16" x2="50" y2="6" stroke="#64748B" stroke-width="3"/><circle cx="50" cy="5" r="4" fill="#F43F5E"><animate attributeName="opacity" values="1;.3;1" dur="1.4s" repeatCount="indefinite"/></circle>
+    <ellipse cx="14" cy="56" rx="7" ry="12" fill="#94A3B8"/><ellipse cx="86" cy="56" rx="7" ry="12" fill="#94A3B8"/>
+    <circle cx="50" cy="54" r="38" fill="url(#kb)" stroke="#475569" stroke-width="2"/>
+    <rect x="24" y="38" width="52" height="30" rx="14" fill="#0F172A"/>
+    <g><ellipse cx="39" cy="53" rx="6" ry="7" fill="#38BDF8"><animate attributeName="ry" values="7;7;1;7;7" keyTimes="0;.45;.5;.55;1" dur="4s" repeatCount="indefinite"/></ellipse><ellipse cx="61" cy="53" rx="6" ry="7" fill="#38BDF8"><animate attributeName="ry" values="7;7;1;7;7" keyTimes="0;.45;.5;.55;1" dur="4s" repeatCount="indefinite"/></ellipse></g>
+    <path d="M40 76 Q50 82 60 76" stroke="#38BDF8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+  function speak(t) {
+    try {
+      const u = new SpeechSynthesisUtterance(String(t).replace(/[«»]/g, "").replace(/[^\p{L}\p{N}\s.,!?:'’-]/gu, ""));
+      u.lang = "de-DE"; const v = speechSynthesis.getVoices().find(v => /^de/i.test(v.lang)); if (v) u.voice = v; u.rate = .92;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) { toast("Vorlesen geht auf diesem Gerät leider nicht."); }
+  }
+  const elRect = sel => () => {
+    const e = $(sel); if (!e) return null;
+    let r = e.getBoundingClientRect(); if (!r.width) return null;
+    const sc = e.closest(".panel-b, .goto-list, .st-body, .moon-panel");   // Knopf sichtbar machen, falls er im Fenster unten versteckt ist
+    if (sc) { const b = sc.getBoundingClientRect(); if (r.top < b.top || r.bottom > b.bottom) { e.scrollIntoView({ block: "center" }); r = e.getBoundingClientRect(); } }
+    return { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 };
+  };
+  const objRect = id => () => { const p = S.solar && S.solar.screen(id); if (!p) return null; const r = Math.max(p.r, 8) + 14; return { x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r, round: true }; };
+  const T1 = [
+    { say: () => `Hallo ${S.me.student.first_name}! Ich bin Kosmo, dein Bordcomputer. Ich zeige dir, wie Astrolab geht.`, btn: "Los geht's! 🚀" },
+    { say: "Siehst du die blaue Kugel? Das ist die Erde. Tippe auf die Erde!", target: objRect("erde"), wait: "panel", ok: id => id === "erde", prep: () => { closePanel(); S.solar && S.solar.goLevel(1); } },
+    { say: "Super! Hier steht viel über die Erde. Tippe auf den gelben Knopf «Entdeckt!».", target: elRect("#discBtn"), wait: "disc", ok: id => id === "erde", skipIf: () => found("erde") },
+    { say: "Toll, du bekommst Sterne! ⭐ Schliesse das Fenster mit dem ✕.", target: elRect("#panelHost .x"), wait: "close", skipIf: () => !$("#panelHost .panel") },
+    { say: "Jetzt fliegen wir weiter weg. Tippe unten auf «Planeten».", target: elRect('[data-l="2"]'), wait: "level", ok: i => i >= 2 },
+    { say: "So gross ist unser Sonnensystem! Tippe jetzt auf «🔭 Ziele».", target: elRect("#goto"), wait: "goto" },
+    { say: "Tippe in der Liste auf «Mond».", target: elRect('[data-g="mond"]'), wait: "panel", ok: id => id === "mond" },
+    { say: "Trag den Mond ins Logbuch ein!", target: elRect("#discBtn"), wait: "disc", ok: id => id === "mond", skipIf: () => found("mond") },
+    { quiz: [["Wie viele Monde hat die Erde?", ["1", "2", "10"], 0], ["Was ist die Sonne?", ["Ein Stern ⭐", "Ein Planet 🪐", "Ein Mond 🌙"], 0], ["Wie lange dauert ein Erdjahr in Astrolab?", ["1 Minute", "1 Stunde", "1 Tag"], 1]], prep: () => closePanel() },
+    { say: "Zum Schluss: Tippe unten rechts auf die Raumstation.", target: elRect("#st"), wait: "station" },
+    { say: "Das ist deine Raumstation! Hier kannst du dich umziehen und die Station ausbauen. Tippe auf «Zurück ins All».", target: elRect("#station .x"), wait: "stationClose" },
+    { finish: true }
+  ];
+  const TUT = { i: 0, h: null, ev: null, raf: 0, active: false };
+  function tutStart(fromStart) { if (!S.me || !$("#sky")) return; TUT.active = true; TUT.i = fromStart ? 0 : Math.min(ex().tut || 0, T1.length - 1); tutStep(); }
+  function tutClear() { if (TUT.h) offEv(TUT.ev, TUT.h); TUT.h = null; cancelAnimationFrame(TUT.raf); const r = $("#kring"); if (r) r.remove(); }
+  function tutStop() { tutClear(); TUT.active = false; const k = $("#kosmo"); if (k) k.remove(); }
+  function tutNext() { tutClear(); TUT.i++; const e = ex(); e.tut = TUT.i; S.me.extras = e; saveEx(); setTimeout(tutStep, 380); }
+  function bubble(html, opts) {
+    let k = $("#kosmo"); if (!k) { k = document.createElement("div"); k.id = "kosmo"; document.body.appendChild(k); }
+    k.className = "kosmo" + (opts && opts.min ? " min" : "");
+    k.innerHTML = opts && opts.min ? `<button class="kosmo-pill" type="button">${kosmoSvg()}<b>Mission 1 weiter</b></button>`
+      : `<div class="kosmo-in"><div class="kosmo-bot">${kosmoSvg()}</div><div class="kosmo-txt"><div class="kosmo-top"><span>🌍 Mission 1 · ${Math.min(TUT.i + 1, T1.length)}/${T1.length}</span><button type="button" class="kmin" title="Kleiner machen">–</button></div>${html}</div></div>`;
+    if (opts && opts.min) { $(".kosmo-pill", k).onclick = () => tutStep(); return k; }
+    $(".kmin", k).onclick = () => { tutClear(); bubble("", { min: true }); };
+    $$("[data-say]", k).forEach(b => b.onclick = () => speak(b.dataset.say));
+    return k;
+  }
+  function tutStep() {
+    tutClear();
+    const st = T1[TUT.i]; if (!st) return tutStop();
+    if (st.skipIf && st.skipIf()) return tutNext();
+    if (st.prep) st.prep();
+    if (st.finish) return tutFinish();
+    if (st.quiz) return tutQuiz(st.quiz, 0);
+    const txt = typeof st.say === "function" ? st.say() : st.say;
+    const k = bubble(`<p class="kosmo-say">${esc(txt)}</p><div class="kosmo-btns"><button type="button" class="btn small" data-say="${esc(txt)}">🔊 Vorlesen</button>${st.btn ? `<button type="button" class="btn primary" data-next>${esc(st.btn)}</button>` : ""}</div>`);
+    const nb = $("[data-next]", k); if (nb) nb.onclick = () => { window.AL_SOUND.play("blip"); tutNext(); };
+    if (st.wait) { TUT.ev = st.wait; TUT.h = a => { if (!st.ok || st.ok(a)) tutNext(); }; onEv(st.wait, TUT.h); }
+    if (st.target) {
+      const ring = document.createElement("div"); ring.id = "kring"; ring.className = "kring"; document.body.appendChild(ring);
+      const loop = () => { const r = st.target(); if (r) { ring.style.display = "block"; ring.style.left = r.x + "px"; ring.style.top = r.y + "px"; ring.style.width = r.w + "px"; ring.style.height = r.h + "px"; ring.style.borderRadius = r.round ? "50%" : "16px"; } else ring.style.display = "none"; TUT.raf = requestAnimationFrame(loop); };
+      loop();
+    }
+  }
+  function tutQuiz(Q, n) {
+    const [q, opts, ok] = Q[n];
+    const k = bubble(`<p class="kosmo-say">Quiz ${n + 1} von ${Q.length}: ${esc(q)}</p><div class="kosmo-quiz">${opts.map((o, i) => `<button type="button" class="btn" data-a="${i}">${esc(o)}</button>`).join("")}</div><div class="kosmo-btns"><button type="button" class="btn small" data-say="${esc(q + " " + opts.join(", "))}">🔊 Vorlesen</button><span class="kosmo-fb" id="kfb"></span></div>`);
+    $$("[data-a]", k).forEach(b => b.onclick = () => {
+      if (+b.dataset.a === ok) { window.AL_SOUND.play("chime"); b.classList.add("right"); $("#kfb").textContent = "Richtig! 🎉"; setTimeout(() => n + 1 < Q.length ? tutQuiz(Q, n + 1) : tutNext(), 900); }
+      else { window.AL_SOUND.play("error"); b.classList.add("wrong"); $("#kfb").textContent = "Fast! Versuch es nochmal."; }
+    });
+  }
+  async function tutFinish() {
+    try { const st = await S.be.award(S.token, "mission", "erde1", 10, { name: "Mission 1: Erde" }); S.prog["mission/erde1"] = st; } catch (e) { return toast(e.message); }
+    refreshMe(); window.AL_SOUND.play("fanfare"); checkRank(); checkClass();
+    let b = null; try { b = await S.be.base(S.token); } catch (e) { b = null; }
+    const k = bubble(`<p class="kosmo-say"><b>Mission 1 geschafft! 🎉 +10 ⭐</b><br>${b ? `Schon <b>${b.m1} von ${b.kids}</b> Kindern deiner Klasse sind fertig.` : ""} Wenn alle es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!</p>
+      <div class="kosmo-btns"><button type="button" class="btn" data-x>Fertig</button><button type="button" class="btn primary" data-moon>🌙 Zur Mondbasis</button></div>`);
+    $("[data-x]", k).onclick = tutStop; $("[data-moon]", k).onclick = () => { tutStop(); openMoon(); };
+  }
+
+  /* =================================================================
+     9) Mondbasis der Klasse
+     ================================================================= */
+  let MB = null;
+  const today = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); };
+  const baseBuilt = b => !!b && (b.force || (b.kids > 0 && b.m1 >= b.kids));
+  const moonUnlocked = m => new Set(D.MOON.filter(x => x[3] > 0 && m && m.count >= Math.ceil(m.goal * x[3])).map(x => x[0]));
+  const werkOpen = () => !!(S.base && baseBuilt(S.base) && moonUnlocked(S.mission).has("werk"));
+  async function openMoon(sel) {
+    closePanel(); closeGoto(); if (MB) closeMoon();
+    const el = document.createElement("div"); el.className = "station moon"; el.id = "moonview";
+    el.innerHTML = `<div class="st-head"><span style="font-size:30px">🌙</span><h2>Mondbasis</h2><span class="pill" id="mstones" style="margin-left:12px"></span><button class="pill sndbtn" type="button" id="snd3" style="margin-left:auto"></button><button class="btn x" type="button" style="margin-left:8px">🌌 Zurück ins All</button></div>
+      <div class="moon-wrap"><div class="moon-map" id="mmap"><p class="mute" style="padding:20px">Funkverbindung zum Mond …</p></div><aside class="moon-panel" id="mpanel"></aside></div>`;
+    document.body.appendChild(el);
+    sndBtn($("#snd3", el));
+    $(".x", el).onclick = closeMoon;
+    MB = { el, sel: sel || "treff", key: "", pkey: "", busy: false };
+    window.AL_SOUND.play("radio");
+    S.be.ping(S.token, "basis").catch(() => { });
+    MB.ping = setInterval(() => S.be.ping(S.token, "basis").catch(() => { }), 15000);
+    MB.timer = setInterval(() => refreshMoon(), 6000);
+    await refreshMoon(true);
+  }
+  function closeMoon() { if (!MB) return; clearInterval(MB.timer); clearInterval(MB.ping); MB.el.remove(); MB = null; refreshMe(); }
+  async function refreshMoon(force) {
+    if (!MB) return;
+    let b, m;
+    try { [b, m] = await Promise.all([S.be.base(S.token), loadMission()]); } catch (e) { if (force) $("#mpanel").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    if (!MB) return;
+    S.base = b;
+    const built = baseBuilt(b), U = moonUnlocked(m);
+    $("#mstones").innerHTML = m ? `🪨 ${m.count} / ${m.goal} Mondsteine` : "";
+    const key = JSON.stringify([built, [...U], b.present.map(p => p.id + JSON.stringify(p.avatar || {}))]);
+    if (force || key !== MB.key) {
+      MB.key = key;
+      $("#mmap").innerHTML = window.AL_MOON.scene({ built, unlocked: U, present: b.present, className: S.me.class_name });
+      $$("#mmap [data-mod]").forEach(g => g.onclick = () => { window.AL_SOUND.play("blip"); MB.sel = g.dataset.mod; MB.pkey = ""; renderMoonPanel(); });
+    }
+    if (!MB.busy) renderMoonPanel();
+  }
+  function stoneBar(m, need) { const pct = m ? Math.min(100, m.count / need * 100) : 0; return `<div class="cm-bar" style="margin:10px 0"><i style="width:${pct}%"></i></div>`; }
+  function renderMoonPanel() {
+    if (!MB || !S.base) return;
+    const b = S.base, m = S.mission, built = baseBuilt(b), U = moonUnlocked(m), sel = MB.sel, P = $("#mpanel");
+    const mod = D.MOON.find(x => x[0] === (sel === "terminal" ? "treff" : sel)) || D.MOON[0];
+    let h = "";
+    if (!built) {
+      const pct = b.kids ? b.m1 / b.kids * 100 : 0;
+      h = `<h2>🚧 Hier entsteht eure Mondbasis</h2><p>Sobald <b>alle Kinder</b> deiner Klasse <b>Mission 1</b> geschafft haben, wird hier euer <b>Treffpunkt</b> gebaut.</p>
+        <div class="big-count">✅ ${b.m1} von ${b.kids} Kindern</div><div class="cm-bar" style="margin:10px 0 16px"><i style="width:${pct}%"></i></div>
+        ${m1Done() ? `<p class="mute">Du hast Mission 1 schon geschafft. Hilf den anderen, damit ihr bald bauen könnt! 🤝</p>` : `<button class="btn primary block" data-m1>▶️ Mission 1 starten</button>`}`;
+    } else if (sel !== "treff" && sel !== "terminal" && !U.has(sel)) {
+      const need = Math.ceil((m ? m.goal : 300) * mod[3]);
+      h = `<h2>🔒 ${esc(mod[1])}</h2><p>${esc(mod[4])}</p><div class="big-count">🪨 ${m ? m.count : 0} von ${need} Mondsteinen</div>${stoneBar(m, need)}
+        <p class="mute">Jede Entdeckung im Logbuch und jede Mission bringt eurer Klasse 1 Mondstein. Zusammen schafft ihr das!</p>`;
+    } else if (sel === "treff") {
+      const mine = b.groups.find(g => g.id === b.mygroup);
+      h = `<h2>🏠 Treffpunkt</h2><p class="mute">Hier trefft ihr euch und bildet Gruppen.</p>
+        <h3>Gerade hier (${b.present.length})</h3><div class="here">${b.present.length ? b.present.map(k => `<span class="here-kid"><span class="face">${A.head(k.avatar || { model: "m", skin: 1 }, (k.avatar || {}).outfit || {})}</span>${esc(k.first_name)}</span>`).join("") : `<span class="mute">Noch niemand da.</span>`}</div>
+        <h3>Gruppen</h3>
+        ${mine ? `<div class="grp mine"><span class="g-ic">${esc(mine.emoji)}</span><div><b>${esc(mine.name)}</b><small>${mine.members.map(x => esc(x.first_name)).join(", ")}</small></div><button class="btn small danger" data-leave>Verlassen</button></div>` : `<p class="mute">Du bist noch in keiner Gruppe.</p>`}
+        ${b.groups.filter(g => g.id !== b.mygroup).map(g => `<div class="grp"><span class="g-ic">${esc(g.emoji)}</span><div><b>${esc(g.name)}</b><small>${g.members.map(x => esc(x.first_name)).join(", ")} · ${g.members.length}/${b.gmax}</small></div><button class="btn small" data-join="${g.id}" ${g.members.length >= b.gmax ? "disabled" : ""}>${g.members.length >= b.gmax ? "voll" : "Beitreten"}</button></div>`).join("")}
+        <button class="btn block" data-newg style="margin-top:8px">➕ Neue Gruppe gründen</button>
+        <button class="btn primary block big" data-term style="margin-top:16px">🖥️ Missionsterminal</button>`;
+    } else if (sel === "terminal") {
+      const mine = b.groups.find(g => g.id === b.mygroup);
+      h = `<button class="link" data-back style="padding:0">← Treffpunkt</button><h2>🖥️ Missionsterminal</h2>
+        <p class="mute" style="font-size:14px">${mine ? `Du bist in <b>${esc(mine.emoji)} ${esc(mine.name)}</b>. Du reservierst für die ganze Gruppe.` : "Du bist allein unterwegs. Willst du mit anderen zusammen arbeiten? Gründe im Treffpunkt eine Gruppe."}</p>
+        <h3>Für alle</h3>
+        <div class="pmis"><span class="p-ic">🌍</span><div><b>Mission 1: Erde</b><small>Lerne Astrolab kennen.</small></div>${m1Done() ? `<button class="btn small" data-m1>Nochmal</button>` : `<button class="btn small primary" data-m1>▶️ Start</button>`}</div>
+        <h3>Posten-Missionen</h3>
+        ${b.posten.length ? b.posten.map(p => {
+          const open = b.res.filter(r => r.posten === p.id && r.status !== "fertig"), my = b.res.filter(r => r.posten === p.id && r.mine).pop();
+          const slots = +p.slots || 0, free = slots ? Math.max(0, slots - open.length) : null, done = S.prog["posten/" + p.id] > 0;
+          let act = "";
+          if (my && my.status === "wartet") act = `<div class="pstate wait">⏳ Warte auf ${esc(LP_NAME)}.</div><div class="row" style="margin-top:6px"><button class="btn small primary" data-code="${my.id}" data-act="aktiv">🔑 Code eingeben</button><button class="btn small" data-cancel="${my.id}">Abmelden</button></div>`;
+          else if (my && my.status === "aktiv") act = `<div class="pstate go">✅ Los geht's! Geht zum Posten.</div><div class="row" style="margin-top:6px"><button class="btn small primary" data-code="${my.id}" data-act="fertig">🏁 Fertig (Code)</button><button class="btn small" data-cancel="${my.id}">Abmelden</button></div>`;
+          else if (my && my.status === "fertig") act = `<div class="pstate done">🏆 Geschafft! +${+p.stars || 5} ⭐</div>`;
+          else act = `<button class="btn small primary" data-res="${esc(p.id)}" ${free === 0 ? "disabled" : ""}>${free === 0 ? "Alle Plätze besetzt" : "Platz reservieren"}</button>`;
+          return `<div class="pmis big"><span class="p-ic">${esc(p.emoji || "🎯")}</span><div style="flex:1"><b>${esc(p.title)}</b>${done ? ` <span class="ok-pill">✓ schon gemacht</span>` : ""}<small>${esc(p.text || "")}</small>
+            <div class="chips2">${slots ? `<span>👥 ${free} von ${slots} Plätzen frei</span>` : `<span>👥 für alle</span>`}${p.approval ? `<span>🧑‍🏫 ${esc(LP_NAME)} nötig</span>` : ""}<span>⭐ +${+p.stars || 5}</span></div>
+            ${open.length ? `<small>Gerade dran: ${open.map(r => esc((r.names || []).join(", "))).join(" · ")}</small>` : ""}
+            <div style="margin-top:8px">${act}</div></div></div>`;
+        }).join("") : `<p class="mute">Noch keine Posten-Missionen. ${esc(LP_NAME)} richtet sie ein.</p>`}`;
+    } else if (sel === "garten") {
+      const done = S.prog["basis/giessen-" + today()] > 0;
+      h = `<h2>🌱 Gewächshaus</h2><p>${esc(mod[4])}</p><div class="plants">🌱🥬🍅🌻🥕</div>
+        ${done ? `<div class="pstate done">💧 Heute schon gegossen. Komm morgen wieder!</div>` : `<button class="btn primary block big" data-water>💧 Pflanzen giessen (+1 ⭐)</button>`}`;
+    } else if (sel === "obs") {
+      const pool = DISC.filter(o => (o.facts || []).length >= 2), seed = +today() % 9973, o = pool[seed % pool.length];
+      const others = pool.filter(x => x.id !== o.id); const a1 = others[(seed * 7) % others.length], a2 = others.filter(x => x.id !== a1.id)[(seed * 13) % (others.length - 1)];
+      const opts = [o, a1, a2].sort((x, y) => (hashS(x.id + seed) - hashS(y.id + seed)));
+      const done = S.prog["basis/raetsel-" + today()] > 0;
+      h = `<h2>🔭 Observatorium</h2><p class="mute">Das Himmels-Rätsel von heute:</p>
+        <div class="riddle"><p>💡 Ich bin ${esc(o.host ? "ein Mond" : (o.kind ? "ein" + (/^(Galaxie|Wolke|Sonde|Raumsonde|Galaxiengruppe|Zwerggalaxie)$/.test(o.kind) ? "e" : "") + " " + o.kind : "ein Himmelskörper"))}.</p><p>💡 ${esc(o.facts[0][0])}: ${esc(o.facts[0][1])}</p><p>💡 ${esc(o.facts[1][0])}: ${esc(o.facts[1][1])}</p><p><b>Wer bin ich?</b></p></div>
+        ${done ? `<div class="pstate done">✅ Gelöst: ${esc(o.name)}! Morgen gibt es ein neues Rätsel.</div>` : `<div class="kosmo-quiz">${opts.map(x => `<button class="btn" data-guess="${x.id}" data-right="${x.id === o.id ? 1 : 0}">${esc(x.name)}</button>`).join("")}</div><p class="kosmo-fb" id="rfb"></p>`}`;
+    } else if (sel === "werk") {
+      h = `<h2>🛠️ Werkstatt</h2><p>${esc(mod[4])}</p><div class="riddle"><p>✨ Mond-Silber-Anzug</p><p>✨ Mondgold-Visier</p><p>✨ Mondbasis-Abzeichen 🌕</p></div><button class="btn primary block" data-q>👕 Zum Quartier</button>`;
+    } else if (sel === "rampe") {
+      h = `<h2>🚀 Startrampe</h2><p>${esc(mod[4])}</p><p class="mute">Bald geht es von hier zum Mars, zu Jupiter und noch weiter. ${esc(LP_NAME)} schaltet die Missionen frei.</p><button class="btn go block" data-launch>🚀 Probestart!</button>`;
+    }
+    if (h === MB.pkey) return; MB.pkey = h; P.innerHTML = h;
+    const q = s => $(s, P), qa = s => $$(s, P);
+    const run = async (fn, okMsg) => { MB.busy = true; try { await fn(); if (okMsg) toast(okMsg); } catch (e) { window.AL_SOUND.play("error"); toast(e.message); } MB.busy = false; MB.pkey = ""; refreshMoon(); };
+    qa("[data-m1]").forEach(x => x.onclick = () => { closeMoon(); tutStart(true); });
+    if (q("[data-term]")) q("[data-term]").onclick = () => { MB.sel = "terminal"; MB.pkey = ""; window.AL_SOUND.play("blip"); renderMoonPanel(); };
+    if (q("[data-back]")) q("[data-back]").onclick = () => { MB.sel = "treff"; MB.pkey = ""; renderMoonPanel(); };
+    if (q("[data-leave]")) q("[data-leave]").onclick = () => run(() => S.be.groupLeave(S.token), "Du hast die Gruppe verlassen.");
+    qa("[data-join]").forEach(x => x.onclick = () => run(() => S.be.groupJoin(S.token, x.dataset.join), "Willkommen in der Gruppe! 🤝"));
+    if (q("[data-newg]")) q("[data-newg]").onclick = () => pickTeam(b);
+    qa("[data-res]").forEach(x => x.onclick = () => run(async () => { const r = await S.be.reserve(S.token, x.dataset.res); window.AL_SOUND.play("chime"); toast(r.status === "wartet" ? `Platz reserviert! Warte auf ${LP_NAME}.` : "Platz reserviert! Los geht's! 🚀"); }));
+    qa("[data-cancel]").forEach(x => x.onclick = () => { if (confirm("Platz wirklich abgeben?")) run(() => S.be.resCancel(S.token, x.dataset.cancel), "Platz abgegeben."); });
+    qa("[data-code]").forEach(x => x.onclick = () => codePad(x.dataset.code, x.dataset.act));
+    if (q("[data-water]")) q("[data-water]").onclick = () => run(async () => { const st = await S.be.award(S.token, "basis", "giessen-" + today(), 1, {}); S.prog["basis/giessen-" + today()] = st; window.AL_SOUND.play("chime"); refreshMe(); }, "💧 Die Pflanzen freuen sich! +1 ⭐");
+    qa("[data-guess]").forEach(x => x.onclick = () => {
+      if (x.dataset.right === "1") run(async () => { const st = await S.be.award(S.token, "basis", "raetsel-" + today(), 2, {}); S.prog["basis/raetsel-" + today()] = st; window.AL_SOUND.play("fanfare"); refreshMe(); }, "Richtig! +2 ⭐");
+      else { window.AL_SOUND.play("error"); x.classList.add("wrong"); $("#rfb").textContent = "Leider nicht. Versuch es nochmal!"; }
+    });
+    if (q("[data-q]")) q("[data-q]").onclick = () => { closeMoon(); openStation("quarters"); };
+    if (q("[data-launch]")) q("[data-launch]").onclick = () => { const r = $("#mmap .mrocket"); if (!r) return; window.AL_SOUND.play("launch"); r.classList.remove("fly"); void r.getBoundingClientRect(); r.classList.add("fly"); };
+  }
+  const hashS = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+  function pickTeam(b) {
+    const used = new Set(b.groups.map(g => g.name));
+    const ov = document.createElement("div"); ov.className = "overlay";
+    ov.innerHTML = `<div class="sheet"><h2>Neue Gruppe</h2><p class="mute">Wähle einen Namen für eure Gruppe.</p><div class="teams">${D.TEAMS.filter(t => !used.has(t[0])).map(([n, e]) => `<button class="team" data-t="${esc(n)}" data-e="${e}"><span>${e}</span>${esc(n)}</button>`).join("")}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-x>Abbrechen</button></div></div>`;
+    document.body.appendChild(ov); MB.busy = true;
+    const close = () => { ov.remove(); if (MB) { MB.busy = false; MB.pkey = ""; refreshMoon(); } };
+    $("[data-x]", ov).onclick = close;
+    $$("[data-t]", ov).forEach(x => x.onclick = async () => { try { await S.be.groupCreate(S.token, x.dataset.t, x.dataset.e); window.AL_SOUND.play("chime"); toast(`${x.dataset.e} ${x.dataset.t} gegründet!`); } catch (e) { toast(e.message); } close(); });
+  }
+  function codePad(resId, action) {
+    let code = "";
+    const ov = document.createElement("div"); ov.className = "overlay";
+    ov.innerHTML = `<div class="sheet" style="text-align:center"><h2>🔑 Code von ${esc(LP_NAME)}</h2><p class="mute">${action === "fertig" ? `${esc(LP_NAME)} schaut eure Arbeit an und tippt den Code ein.` : `${esc(LP_NAME)} gibt euch frei und tippt den Code ein.`}</p>
+      <div class="slots">${[0, 1, 2, 3].map(i => `<span class="slot" id="cs${i}"></span>`).join("")}</div><p class="err" id="cerr"></p>
+      <div class="pad num">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "⌫", 0, "✕"].map(d => `<button class="pic" data-d="${d}">${d}</button>`).join("")}</div></div>`;
+    document.body.appendChild(ov); MB.busy = true;
+    const close = () => { ov.remove(); if (MB) { MB.busy = false; MB.pkey = ""; refreshMoon(); } };
+    const paint = () => [0, 1, 2, 3].forEach(i => { const s = $("#cs" + i, ov); s.textContent = code[i] ? "●" : ""; s.classList.toggle("full", !!code[i]); });
+    $$("[data-d]", ov).forEach(x => x.onclick = async () => {
+      const d = x.dataset.d;
+      if (d === "✕") return close();
+      if (d === "⌫") { code = code.slice(0, -1); return paint(); }
+      if (code.length >= 4) return; code += d; paint(); window.AL_SOUND.play("blip");
+      if (code.length < 4) return;
+      try { const r = await S.be.resCode(S.token, resId, code, action); window.AL_SOUND.play(r === "fertig" ? "fanfare" : "chime"); toast(r === "fertig" ? "🏆 Mission geschafft! Sterne für alle in der Gruppe." : "✅ Freigegeben! Los geht's!"); if (r === "fertig") { await loadMe(); refreshMe(); checkClass(); } close(); }
+      catch (e) { window.AL_SOUND.play("error"); $("#cerr", ov).textContent = e.message; code = ""; paint(); }
+    });
   }
 
   /* =================================================================
@@ -459,11 +709,13 @@
     } catch (e) { $("#cg").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   }
   async function lpClass() {
+    clearInterval(LP.timer);
     const c = LP.cls, w = $("#lpw");
     w.innerHTML = `${lpTop(`<button class="btn small" data-back>← Alle Klassen</button>`)}
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0">${esc(c.name)}</h1><span class="code-pill" style="font-size:20px">${esc(c.code)}</span><button class="btn small" data-ren>Umbenennen</button></div>
       <div class="row"><button class="btn primary" data-cards>🪪 Login-Karten (PDF)</button><button class="btn" data-add>➕ Kinder eintragen</button><button class="btn" data-tab="${LP.tab === "kids" ? "mx" : "kids"}">${LP.tab === "kids" ? "🔭 Entdeckungen anzeigen" : "👩‍🚀 Kinderliste anzeigen"}</button><button class="btn" data-reload>↻ Aktualisieren</button></div>
       <div id="lpb"><p class="mute">Lade …</p></div>
+      <div class="box" id="lpbase"><p class="mute">Lade Mondbasis …</p></div>
       <div class="box" id="lpm"></div>
       <div class="box"><h3>Klasse löschen</h3><p class="mute">Löscht alle Kinder und ihren Fortschritt. Das kann nicht rückgängig gemacht werden.</p><button class="btn danger small" data-del>Klasse löschen</button></div>`;
     bindTop();
@@ -476,13 +728,15 @@
     $("[data-cards]").onclick = () => cardsPdf(c, LP.kids);
     try { LP.kids = await S.be.lpKids(c.id); } catch (e) { $("#lpb").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
     const K = LP.kids;
-    { const set = c.settings || {}, goal = +set.goal || 300, cnt = K.reduce((a, k) => a + k.progress.filter(p => p.module_id === "entdeckt").length, 0);
+    lpBase(c, K);
+    LP.timer = setInterval(() => { if ($("#lpbase") && LP.cls === c) lpBase(c, LP.kids, true); else clearInterval(LP.timer); }, 15000);
+    { const set = c.settings || {}, goal = +set.goal || 300, cnt = K.reduce((a, k) => a + k.progress.filter(p => ["entdeckt", "mission", "posten"].includes(p.module_id)).length, 0);
       $("#lpm").innerHTML = `${missionBox({ count: cnt, goal }, false)}
-        <div class="row"><label class="f" style="margin:0">Ziel (Entdeckungen der ganzen Klasse) <input class="input" id="goal" type="number" min="10" max="5000" value="${goal}" style="width:140px;display:inline-block;margin-left:8px"></label>
+        <div class="row"><label class="f" style="margin:0">Ziel (Mondsteine der ganzen Klasse) <input class="input" id="goal" type="number" min="10" max="5000" value="${goal}" style="width:140px;display:inline-block;margin-left:8px"></label>
         <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="soff" ${set.soundOff ? "checked" : ""}> Ton für die ganze Klasse ausschalten</label>
         <button class="btn small primary" id="savSet">Speichern</button></div>
-        <p class="mute" style="font-size:13.5px">Tipp: Es gibt ${DISC.length} Objekte zu entdecken. Bei ${K.length} Kindern wären das maximal ${DISC.length * K.length} Entdeckungen.</p>`;
-      $("#savSet").onclick = async () => { const ns = Object.assign({}, set, { goal: Math.max(10, Math.min(5000, +$("#goal").value || 300)), soundOff: $("#soff").checked }); try { await S.be.lpSaveSettings(c.id, ns); c.settings = ns; toast("Gespeichert."); lpClass(); } catch (e) { toast(e.message); } };
+        <p class="mute" style="font-size:13.5px">Jede Entdeckung, Mission 1 und jede abgeschlossene Posten-Mission bringt 1 Mondstein. Es gibt ${DISC.length} Objekte zu entdecken – bei ${K.length} Kindern also über ${DISC.length * K.length} Mondsteine.</p>`;
+      $("#savSet").onclick = async () => { const ns = Object.assign({}, c.settings || {}, { goal: Math.max(10, Math.min(5000, +$("#goal").value || 300)), soundOff: $("#soff").checked }); try { await S.be.lpSaveSettings(c.id, ns); c.settings = ns; toast("Gespeichert."); lpClass(); } catch (e) { toast(e.message); } };
     }
     if (!K.length) { $("#lpb").innerHTML = `<div class="box"><p>Noch keine Kinder. Tipp auf «Kinder eintragen».</p></div>`; return; }
     const st = k => k.progress.reduce((a, p) => a + p.stars, 0);
@@ -494,9 +748,9 @@
         <tr><td><b>Klasse</b></td>${DISC.map(o => `<td>${K.filter(k => k.progress.some(p => p.module_id === "entdeckt" && p.activity_id === o.id)).length}</td>`).join("")}<td></td></tr></tbody></table></div>`;
       return;
     }
-    $("#lpb").innerHTML = `<table class="kids"><thead><tr><th>Kind</th><th>Emoji-Passwort</th><th>Rang</th><th>⭐</th><th>Entdeckt</th><th>Zuletzt aktiv</th><th></th></tr></thead><tbody>
+    $("#lpb").innerHTML = `<table class="kids"><thead><tr><th>Kind</th><th>Emoji-Passwort</th><th>Rang</th><th>⭐</th><th>Entdeckt</th><th>Mission 1</th><th>Zuletzt aktiv</th><th></th></tr></thead><tbody>
       ${K.map(k => { const a = (k.extras || {}).avatar; const t = st(k); let r = D.RANKS[0][1]; D.RANKS.forEach(x => { if (t >= x[0]) r = x[1]; });
-        return `<tr><td><span class="kn"><span class="face">${a ? A.head(a, (k.extras || {}).outfit || {}) : "👩‍🚀"}</span>${esc(k.first_name)}</span></td><td class="pinv">${pinPics(k.pin)}</td><td>${a ? esc(r) : `<span class="mute">noch nicht gestartet</span>`}</td><td>${t}</td><td>${disc(k)} / ${DISC.length}</td><td>${last(k)}</td>
+        return `<tr><td><span class="kn"><span class="face">${a ? A.head(a, (k.extras || {}).outfit || {}) : "👩‍🚀"}</span>${esc(k.first_name)}</span></td><td class="pinv">${pinPics(k.pin)}</td><td>${a ? esc(r) : `<span class="mute">noch nicht gestartet</span>`}</td><td>${t}</td><td>${disc(k)} / ${DISC.length}</td><td>${k.progress.some(p => p.module_id === "mission" && p.activity_id === "erde1") ? "✅" : "–"}</td><td>${last(k)}</td>
         <td style="white-space:nowrap"><button class="btn small" data-k="${k.id}" data-a="pin" title="Neues Emoji-Passwort">🔄</button> <button class="btn small" data-k="${k.id}" data-a="ren" title="Umbenennen">✏️</button> <button class="btn small danger" data-k="${k.id}" data-a="del" title="Löschen">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
     $$("[data-a]").forEach(b => b.onclick = async () => {
       const k = K.find(x => x.id === b.dataset.k), a = b.dataset.a;
@@ -507,6 +761,54 @@
         lpClass();
       } catch (e) { toast(e.message); }
     });
+  }
+  /* ---------- Mondbasis, Gruppen, Posten (Lehrperson) ---------- */
+  const PEMO = ["🎯", "🧪", "🔭", "🪐", "🚀", "🌋", "🧲", "💡", "🌍", "🌙", "☄️", "📏", "✂️", "🎨", "🧩", "📖"];
+  async function lpBase(c, K, quiet) {
+    const box = $("#lpbase"); if (!box) return;
+    const set = c.settings = c.settings || {};
+    if (!set.code) { set.code = String(Math.floor(1000 + Math.random() * 9000)); try { await S.be.lpSaveSettings(c.id, set); } catch (e) { } }
+    let groups = [], res = [];
+    try { [groups, res] = await Promise.all([S.be.lpGroups(c.id), S.be.lpRes(c.id)]); } catch (e) { box.innerHTML = `<h3>🌙 Mondbasis</h3><p class="err">${esc(e.message)}</p>`; return; }
+    if (quiet && (document.activeElement && box.contains(document.activeElement))) return;   // nicht stören, während getippt wird
+    const name = id => (K.find(k => k.id === id) || {}).first_name || "?";
+    const done = K.filter(k => k.progress.some(p => p.module_id === "mission" && p.activity_id === "erde1"));
+    const missing = K.filter(k => !done.includes(k)), built = set.baseForce || (K.length && !missing.length);
+    const P = set.posten || [];
+    const stPill = st => st === "wartet" ? `<span class="spill w">⏳ wartet</span>` : st === "aktiv" ? `<span class="spill a">✅ läuft</span>` : `<span class="spill f">🏆 fertig</span>`;
+    box.innerHTML = `<h3>🌙 Mondbasis der Klasse</h3>
+      <p>Mission 1 geschafft: <b>${done.length} von ${K.length}</b> ${missing.length ? `<span class="mute">– noch nicht: ${missing.map(k => esc(k.first_name)).join(", ")}</span>` : ""}</p>
+      <p>${built ? "✅ <b>Das Grundmodul «Treffpunkt» steht.</b>" : "🚧 Das Grundmodul wird gebaut, sobald alle Mission 1 geschafft haben."}</p>
+      <div class="row"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="bforce" ${set.baseForce ? "checked" : ""}> Grundmodul sofort bauen (auch wenn noch nicht alle fertig sind)</label></div>
+      <div class="row"><label class="f" style="margin:0">Max. Kinder pro Gruppe <input class="input" id="gmax" type="number" min="2" max="10" value="${+set.groupMax || 4}" style="width:90px;display:inline-block;margin-left:8px"></label>
+        <span class="codebox">🔑 Freigabe-Code: <b>${esc(set.code)}</b></span><button class="btn small" id="newcode">Neuer Code</button><button class="btn small primary" id="savBase">Speichern</button></div>
+      <p class="mute" style="font-size:13.5px">Mit dem Freigabe-Code gibst du Posten-Missionen direkt auf dem Gerät der Kinder frei oder bestätigst, dass sie fertig sind. Verrate ihn nicht. 😉</p>
+      <h3 style="margin-top:20px">👥 Gruppen (${groups.length})</h3>
+      ${groups.length ? `<div class="lp-groups">${groups.map(g => `<div class="lp-g"><b>${esc(g.emoji)} ${esc(g.name)}</b><div>${g.members.map(m => `<span class="kchip">${esc(name(m))} <button class="link" data-kick="${m}" title="Aus der Gruppe nehmen">✕</button></span>`).join("")}</div><button class="btn small danger" data-gdel="${g.id}">Auflösen</button></div>`).join("")}</div>` : `<p class="mute">Noch keine Gruppen. Die Kinder gründen sie im Treffpunkt auf der Mondbasis.</p>`}
+      <h3 style="margin-top:20px">🎯 Posten-Missionen</h3>
+      <p class="mute" style="font-size:13.5px">Für Aufgaben im Schulzimmer: z. B. ein Posten mit Material für nur 2 Gruppen oder eine Aufgabe, bei der du dabei sein musst. Die Kinder reservieren am Missionsterminal einen Platz.</p>
+      ${P.map(p => { const R = res.filter(r => r.posten === p.id && (r.status !== "fertig" || Date.now() - new Date(r.updated_at || r.created_at).getTime() < 12 * 3600e3)); const open = R.filter(r => r.status !== "fertig").length;
+        return `<div class="lp-p"><div class="lp-p-h"><span style="font-size:26px">${esc(p.emoji)}</span><div style="flex:1"><b>${esc(p.title)}</b><small class="mute" style="display:block">${esc(p.text || "")}</small>
+          <small>${+p.slots ? `👥 ${open} von ${p.slots} Plätzen belegt` : "👥 unbegrenzt"} · ${p.approval ? "🧑‍🏫 Freigabe nötig" : "startet sofort"} · ⭐ ${+p.stars || 5}</small></div><button class="btn small danger" data-pdel="${esc(p.id)}">Löschen</button></div>
+          ${R.length ? R.map(r => `<div class="lp-r">${stPill(r.status)} <span>${r.members.map(name).map(esc).join(", ")}</span><span style="margin-left:auto;display:flex;gap:6px">${r.status === "wartet" ? `<button class="btn small" data-rs="${r.id}" data-st="aktiv">Freigeben</button>` : ""}${r.status !== "fertig" ? `<button class="btn small primary" data-rs="${r.id}" data-st="fertig">Fertig ✓</button>` : ""}<button class="btn small" data-rdel="${r.id}">✕</button></span></div>`).join("") : `<p class="mute" style="margin:6px 0 0;font-size:13.5px">Keine Reservationen.</p>`}</div>`; }).join("")}
+      <details class="lp-new"><summary class="btn small">➕ Neue Posten-Mission</summary>
+        <div class="row"><select class="input" id="pemo" style="width:80px">${PEMO.map(e => `<option>${e}</option>`).join("")}</select><input class="input" id="ptit" placeholder="Titel, z. B. «Planeten-Modell bauen»" maxlength="40" style="flex:1;min-width:200px"></div>
+        <input class="input" id="ptxt" placeholder="Kurze Beschreibung für die Kinder" maxlength="140" style="margin-top:8px">
+        <div class="row"><label class="f" style="margin:0">Plätze (0 = unbegrenzt) <input class="input" id="pslots" type="number" min="0" max="30" value="2" style="width:80px;display:inline-block;margin-left:6px"></label>
+          <label class="f" style="margin:0">⭐ <input class="input" id="pstars" type="number" min="1" max="30" value="5" style="width:70px;display:inline-block;margin-left:6px"></label>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="pappr" checked> Ich muss freigeben</label>
+          <button class="btn small primary" id="padd">Hinzufügen</button></div></details>
+      <div class="row"><button class="btn small" id="lpbRe">↻ Aktualisieren</button><span class="mute" style="font-size:13px">Aktualisiert sich alle 15 Sekunden.</span></div>`;
+    const save = async (ns, msg) => { try { await S.be.lpSaveSettings(c.id, ns); c.settings = ns; if (msg) toast(msg); lpBase(c, K); } catch (e) { toast(e.message); } };
+    $("#savBase").onclick = () => save(Object.assign({}, c.settings, { baseForce: $("#bforce").checked, groupMax: Math.max(2, Math.min(10, +$("#gmax").value || 4)) }), "Gespeichert.");
+    $("#newcode").onclick = () => { if (confirm("Neuen Freigabe-Code erstellen? Der alte gilt dann nicht mehr.")) save(Object.assign({}, c.settings, { code: String(Math.floor(1000 + Math.random() * 9000)) }), "Neuer Code erstellt."); };
+    $("#lpbRe").onclick = async () => { LP.kids = await S.be.lpKids(c.id); lpBase(c, LP.kids); };
+    $("#padd").onclick = () => { const t = $("#ptit").value.trim(); if (!t) return toast("Bitte einen Titel eingeben."); save(Object.assign({}, c.settings, { posten: [...(c.settings.posten || []), { id: "p" + Date.now().toString(36), emoji: $("#pemo").value, title: t, text: $("#ptxt").value.trim(), slots: Math.max(0, +$("#pslots").value || 0), stars: Math.max(1, Math.min(30, +$("#pstars").value || 5)), approval: $("#pappr").checked }] }), "Posten-Mission hinzugefügt."); };
+    $$("[data-pdel]", box).forEach(b => b.onclick = () => { if (confirm("Diese Posten-Mission löschen?")) save(Object.assign({}, c.settings, { posten: (c.settings.posten || []).filter(p => p.id !== b.dataset.pdel) }), "Gelöscht."); });
+    $$("[data-gdel]", box).forEach(b => b.onclick = async () => { if (!confirm("Gruppe auflösen?")) return; try { await S.be.lpGroupDelete(b.dataset.gdel); lpBase(c, K); } catch (e) { toast(e.message); } });
+    $$("[data-kick]", box).forEach(b => b.onclick = async () => { try { await S.be.lpGroupKick(b.dataset.kick); lpBase(c, K); } catch (e) { toast(e.message); } });
+    $$("[data-rs]", box).forEach(b => b.onclick = async () => { try { await S.be.lpResSet(b.dataset.rs, b.dataset.st); toast(b.dataset.st === "fertig" ? "Fertig – die Kinder bekommen ihre Sterne." : "Freigegeben."); LP.kids = await S.be.lpKids(c.id); lpBase(c, LP.kids); } catch (e) { toast(e.message); } });
+    $$("[data-rdel]", box).forEach(b => b.onclick = async () => { if (!confirm("Reservation löschen?")) return; try { await S.be.lpResDelete(b.dataset.rdel); lpBase(c, K); } catch (e) { toast(e.message); } });
   }
   function addKids() {
     const ov = document.createElement("div"); ov.className = "overlay";
