@@ -311,3 +311,19 @@ table.kids .kn .face svg { width: 100%; height: 100%; }
 .room .bal { z-index: 2; }
 .station-btn svg { width: 104px; height: 70px; }
 .station.dark { background: #02040E; }
+
+/* Animiertes Logo */
+.al-logo { display: block; overflow: visible; }
+.al-full { display: inline-flex; align-items: center; gap: 10px; }
+.al-full .al-logo { width: 64px; height: 64px; flex: none; }
+.al-word b { display: block; font-family: var(--head); font-weight: 800; font-size: 30px; letter-spacing: .5px; line-height: 1;
+  background: linear-gradient(90deg, #FFE58A, #FFB020 30%, #FF5FA2 60%, #A78BFA 85%, #FFE58A); background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite; }
+.al-word small { display: block; color: var(--mute); font-size: 14px; margin-top: 4px; }
+@keyframes shine { to { background-position: -250% 0; } }
+.al-full.big { flex-direction: column; gap: 2px; width: 100%; text-align: center; }
+.al-full.big .al-logo { width: 150px; height: 150px; margin: -18px auto -8px; }
+.al-full.big .al-word b { font-size: 44px; }
+.hero-logo { margin-bottom: 10px; }
+.brand svg.al-logo, .logo svg.al-logo { width: 40px; height: 40px; }
+.lp-top .logo svg.al-logo { width: 56px; height: 56px; }

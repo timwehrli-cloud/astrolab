@@ -16,7 +16,7 @@
   function toast(msg, ms) { let t = $(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); } t.textContent = msg; t.style.animation = "none"; void t.offsetWidth; t.style.animation = ""; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), ms || 2600); }
 
   /* ---------- Grafiken ---------- */
-  const logoSvg = () => `<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="17" fill="#8B5CF6"/><path d="M19 28 Q32 22 45 30" stroke="#C4B5FD" stroke-width="3" fill="none" opacity=".7"/><circle cx="26" cy="38" r="3" fill="#6D28D9"/><ellipse cx="32" cy="34" rx="29" ry="8" fill="none" stroke="#FFD54A" stroke-width="3.5" transform="rotate(-18 32 34)"/><path d="M15 34 a17 17 0 0 0 34 0" fill="#8B5CF6"/><path d="M52 6 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#FFD54A"/></svg>`;
+  const logoSvg = (o) => window.AL_LOGO.mark(o);
   function rocketSvg(withKid) {
     const head = withKid && S.me ? A.head(ex().avatar, ex().outfit).replace("<svg ", '<svg x="36" y="88" width="48" height="48" ') : "";
     return `<svg viewBox="0 0 120 320" xmlns="http://www.w3.org/2000/svg">
@@ -72,7 +72,7 @@
   const bindLp = () => $$("[data-lp]").forEach(b => b.onclick = () => go("lp"));
   function viewCode() {
     app.innerHTML = `${bg}<main class="screen"><form class="card" id="f" autocomplete="off">
-      <div class="logo">${logoSvg()}<div><b>Astrolab</b><small>Planeten &amp; Weltraum</small></div></div>
+      <div class="hero-logo">${window.AL_LOGO.full({ big: true, sub: "Planeten &amp; Weltraum" })}</div>
       <h1>Hallo, Astronaut:in!</h1><p class="mute">Gib den Klassencode von deiner Login-Karte ein.</p>
       <input class="input code" id="code" placeholder="z. B. KOMET-4821" value="${esc(S.code)}" autocapitalize="characters" spellcheck="false">
       <p class="err" id="err" role="alert"></p>
@@ -95,7 +95,7 @@
   async function viewNames() {
     if (!S.cls) { try { S.cls = await S.be.classByCode(S.code); } catch (e) { store.del("astrolab.code"); S.code = ""; return go("code"); } }
     app.innerHTML = `${bg}<main class="screen"><section class="card wide">
-      <div class="logo">${logoSvg()}<div><b>Astrolab</b><small>${esc(S.cls.name)}</small></div></div>
+      <div class="hero-logo">${window.AL_LOGO.full({ sub: esc(S.cls.name) })}</div>
       <h1>Wer bist du?</h1><p class="mute">Tipp auf deinen Namen.</p>
       ${S.cls.students.length ? `<div class="names">${S.cls.students.map(s => `<button type="button" class="name" data-kid="${s.id}">${faceOf(s)}${esc(s.first_name)}</button>`).join("")}</div>` : `<p class="mute">In dieser Klasse gibt es noch keine Kinder. ${esc(LP_NAME)} muss sie zuerst eintragen.</p>`}
       <div class="row"><button type="button" class="link" data-other>Anderer Klassencode</button></div>
@@ -481,7 +481,7 @@
     const base = location.origin + location.pathname.replace(/index\.html$/, ""), link = base + "?code=" + encodeURIComponent(c.code);
     const q = window.qrcode(0, "M"); q.addData(link); q.make();
     const qimg = await svgImg(q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
-    const logo = await svgImg(logoSvg().replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" '));
+    const logo = await svgImg(logoSvg({ still: true }).replace("<svg ", '<svg width="120" height="120" '));
     const card = async k => {
       const cv = document.createElement("canvas"); cv.width = W * PX; cv.height = Hc * PX; const x = cv.getContext("2d");
       const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
