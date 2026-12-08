@@ -377,19 +377,37 @@
       const target = L.follow ? () => where(L.follow) : L.center ? (() => { const o = deep(L.center); const p = posOf(o); return L.center === "milchstrasse" ? [p[0] * .5, p[1] * .5] : L.center === "lokalegruppe" ? [(GC[0] + AND[0]) / 2, (GC[1] + AND[1]) / 2] : p; })() : [0, 0];
       flyTo(target, L.w, dur);
     }
+    /* Reise: Zündung → hinaus → hinüber → hinein (gibt true zurück, wenn eine Reise startet) */
+    let trip = null, shake = 0, warp = 0;
+    const STREAKS = Array.from({ length: 110 }, () => ({ a: Math.random() * TAU, r: Math.random(), s: .6 + Math.random() * .9, w: .6 + Math.random() * 1.4 }));
     function focus(id, zoom) {
-      const o = D.byId(id); if (!o) return;
+      const o = D.byId(id); if (!o) return false;
       sel = id;
       const moving = !!(BMAP[id] || o.host);
-      follow = moving ? id : null;
       const w = zoom === false ? viewW() : fitWidth(id);
-      flyTo(moving ? () => where(id) : (o.galaxy === "mw" ? GC : o.region && id === "lokalegruppe" ? [(GC[0] + AND[0]) / 2, (GC[1] + AND[1]) / 2] : where(id)), w);
+      const tgt = moving ? () => where(id) : (o.galaxy === "mw" ? GC : o.region && id === "lokalegruppe" ? [(GC[0] + AND[0]) / 2, (GC[1] + AND[1]) / 2] : where(id));
+      const tp = typeof tgt === "function" ? tgt() : tgt, vw = viewW();
+      const dist = Math.hypot(tp[0] - cam.cx, tp[1] - cam.cy);
+      const big = zoom !== false && (dist > vw * .35 || Math.abs(L10(w) - L10(vw)) > 1.4);
+      if (!big) { follow = moving ? id : null; trip = null; flyTo(tgt, w); return false; }
+      follow = null; anim = null;
+      const zMid = L10(Math.max(dist * 2.4, vw * 1.3, w * 1.3));
+      trip = { id, stage: 0, t0: performance.now(), tgt, w, mid: [(cam.cx + tp[0]) / 2, (cam.cy + tp[1]) / 2], zMid, fol: moving ? id : null };
+      opts.onTrip && opts.onTrip({ phase: "ignite", id, dist });
+      return true;
+    }
+    function stepTrip(now) {
+      if (!trip) { shake *= .9; warp *= .92; return; }
+      const el = now - trip.t0;
+      if (trip.stage === 0) { shake = 3.5 * Math.min(1, el / 300); warp = Math.min(.25, el / 3000); if (el > 1000) { trip.stage = 1; trip.t1 = now; flyTo(trip.mid, Math.pow(10, trip.zMid), 1500); opts.onTrip && opts.onTrip({ phase: "cruise", id: trip.id }); } }
+      else if (trip.stage === 1) { shake *= .94; warp = Math.min(1, warp + .04); if (!anim) { trip.stage = 2; flyTo(trip.tgt, trip.w, 2100); opts.onTrip && opts.onTrip({ phase: "approach", id: trip.id }); } }
+      else if (trip.stage === 2) { const p = anim ? clamp((now - anim.t0) / anim.dur, 0, 1) : 1; warp = Math.max(0, 1 - p * 1.4); shake = p > .7 ? 1.6 * (1 - p) * 3 : 0; if (!anim) { follow = trip.fol; const id = trip.id; trip = null; opts.onTrip && opts.onTrip({ phase: "arrive", id }); } }
     }
 
     /* ---------- Eingabe ---------- */
     const ptrs = new Map(); let drag = null, moved = 0, pinch = null;
     function zoomAt(sx, sy, factor) {
-      anim = null;
+      anim = null; if (trip) { trip = null; opts.onTrip && opts.onTrip({ phase: "cancel" }); }
       const before = toW(sx, sy);
       let z = clamp(L10(viewW() / factor), Z_MIN, Z_MAX); setViewW(Math.pow(10, z));
       if (follow) return;   // beim Verfolgen bleibt das Objekt in der Mitte
@@ -402,11 +420,11 @@
       const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
       if (ptrs.size === 2 && pinch) { const p = [...ptrs.values()], d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); zoomAt((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, d / pinch); pinch = d; moved += 10; return; }
       const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
-      if (moved > 6) { anim = null; follow = null; cam.cx -= dx / cam.s; cam.cy += dy / cam.s; canvas.style.cursor = "grabbing"; }
+      if (moved > 6) { anim = null; follow = null; if (trip) { trip = null; opts.onTrip && opts.onTrip({ phase: "cancel" }); } cam.cx -= dx / cam.s; cam.cy += dy / cam.s; canvas.style.cursor = "grabbing"; }
     });
     const up = e => {
       const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
-      if (was && ptrs.size === 0 && moved <= 6 && e.type === "pointerup") { const p = pick(e.offsetX, e.offsetY); if (p) { focus(p); opts.onPick && opts.onPick(p); } }
+      if (was && ptrs.size === 0 && moved <= 6 && e.type === "pointerup") { const p = pick(e.offsetX, e.offsetY); if (p) { const tr = focus(p); opts.onPick && opts.onPick(p, tr); } }
       canvas.style.cursor = "grab";
     };
     canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
@@ -442,7 +460,7 @@
       if (!running) return;
       const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
       if (speed !== 1) simT = (simT == null ? realT() : simT) + dt * (speed - 1) / 3600 + dt / 3600;
-      stepAnim(now); ox += (oxT - ox) * Math.min(1, dt * 8);
+      stepAnim(now); stepTrip(now); ox += (oxT - ox) * Math.min(1, dt * 8);
       if (follow && !anim) { const p = where(follow); cam.cx = p[0]; cam.cy = p[1]; }
       { const fo = follow && (BMAP[follow] || D.MOONS.find(m => m.id === follow)); if (fo && fo.r && !anim) { const maxS = minDim() * 1.15 / fo.r; if (cam.s > maxS) cam.s = maxS; } }
       draw(now);
@@ -451,6 +469,7 @@
     }
     function draw(now) {
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (shake > .05) x.translate((Math.random() - .5) * shake * 2, (Math.random() - .5) * shake * 2);
       const t = T(), s = cam.s, M = minDim(); VIEW.W = W; VIEW.H = H; VIEW.dpr = dpr;
       picks = []; labels.length = 0;
       const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#060A1F"); g.addColorStop(1, "#0B0F2E"); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -458,6 +477,17 @@
       const par = L10(s) * 7;
       for (const b of BG) { const sx = ((b[0] * W + par * b[2]) % W + W) % W, sy = b[1] * H; x.globalAlpha = .25 + .35 * (Math.sin(now / 900 + b[3]) * .5 + .5) * b[4]; x.fillStyle = "#fff"; x.fillRect(sx, sy, b[2], b[2]); }
       x.globalAlpha = 1;
+      /* Sternstreifen während der Reise */
+      if (warp > .02) {
+        const cx0 = W / 2 + ox, cy0 = H / 2, R0 = Math.hypot(W, H) * .6;
+        x.lineCap = "round";
+        for (const st of STREAKS) {
+          st.r += .012 * st.s * (.3 + warp * 2.2); if (st.r > 1) { st.r = .02 + Math.random() * .1; st.a = Math.random() * TAU; }
+          const r1 = st.r * R0, r2 = r1 + (20 + st.r * 160) * warp;
+          x.strokeStyle = `rgba(${st.s > 1.2 ? "207,255,248" : "180,220,255"},${(.15 + st.r * .7) * warp})`; x.lineWidth = st.w * (.5 + st.r);
+          x.beginPath(); x.moveTo(cx0 + Math.cos(st.a) * r1, cy0 + Math.sin(st.a) * r1); x.lineTo(cx0 + Math.cos(st.a) * r2, cy0 + Math.sin(st.a) * r2); x.stroke();
+        }
+      }
 
       const U = 46.5e9 * LY;
       /* Universum */
@@ -597,6 +627,7 @@
       intro() { follow = "erde"; const p = where("erde"); cam.cx = p[0]; cam.cy = p[1]; setViewW(0.01); setTimeout(() => goLevel(1, 3800), 900); },
       levelZ: i => L10(D.LEVELS[i].w),
       info, resize,
+      travelling: () => !!trip,
       destroy() { running = false; window.removeEventListener("resize", resize); }
     };
   }

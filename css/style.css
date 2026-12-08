@@ -611,3 +611,23 @@ body.ingame .room { border-radius: 0; border-color: var(--hl); clip-path: var(--
 .station-btn.holo svg.holo-ic { width: 96px; height: 64px; animation: none; overflow: visible; }
 .station-btn.holo svg.holo-ic[viewBox="0 0 80 80"] { width: 64px; height: 64px; }
 .station-btn.holo:hover svg.holo-ic { filter: drop-shadow(0 0 8px rgba(94,234,212,.9)); }
+
+/* ---------- Reise-Anzeige ---------- */
+.trip { position: fixed; left: 50%; top: 86px; transform: translateX(-50%) translateY(-10px); z-index: 138; pointer-events: none; opacity: 0; transition: opacity .3s, transform .3s; min-width: 320px; text-align: center;
+  background: rgba(6,28,44,.78); border: 2px solid #5EEAD4; box-shadow: 0 0 18px rgba(94,234,212,.45); padding: 10px 22px 12px; color: #E6FFFB; font-family: ui-monospace, Menlo, monospace;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px); }
+.trip.on { opacity: 1; transform: translateX(-50%); }
+.trip-a { font-weight: 800; font-size: 18px; letter-spacing: 2px; color: #5EEAD4; text-shadow: 0 0 10px rgba(94,234,212,.7); }
+.trip-b { font-size: 13px; letter-spacing: 2px; margin-top: 4px; opacity: .9; }
+.trip-bar { height: 4px; background: rgba(94,234,212,.15); margin-top: 8px; overflow: hidden; }
+.trip-bar i { display: block; height: 100%; width: 30%; background: #5EEAD4; box-shadow: 0 0 8px #5EEAD4; animation: tripbar 1s linear infinite; }
+.trip.ign .trip-a { animation: blinkhud .5s infinite; color: #FDBA74; text-shadow: 0 0 10px rgba(253,186,116,.8); }
+.trip.ign { border-color: #FDBA74; }
+.trip.arr .trip-bar { display: none; }
+@keyframes tripbar { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+/* Planetenfenster vor dem Scan */
+.nodata { border: 2px dashed rgba(94,234,212,.6); background: rgba(94,234,212,.07); padding: 12px 14px; margin: 6px 0 12px; }
+.nodata b { font-family: ui-monospace, Menlo, monospace; letter-spacing: 2px; color: #5EEAD4; animation: blinkhud 1.6s infinite; }
+.nodata p { margin: 6px 0 0; font-size: 17px; }
+.facts.locked .fact b { color: rgba(94,234,212,.45); letter-spacing: 1px; filter: blur(1.2px); }

@@ -216,7 +216,7 @@
       <div class="hud hud-br"><button class="station-btn holo" type="button" id="moonb">${window.AL_STATION.holoMoon()}Mondbasis</button><button class="station-btn holo" type="button" id="st">${window.AL_STATION.holoStation()}Raumstation</button></div>
       <div id="panelHost"></div>`;
     loadMission(); S.be.base(S.token).then(b => { S.base = b; }).catch(() => { });
-    const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: id => openPanel(id), onView: updHud });
+    const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: (id, tr) => tr ? (S.pending = id, closePanel()) : openPanel(id), onView: updHud, onTrip: tripHud });
     const sl = $("#zr");
     // Zoomleiste: links = nah, rechts = weit
     const zOf = v => { const i = solar.info(); return i.zMin + v / 1000 * (i.zMax - i.zMin); };
@@ -262,17 +262,38 @@
   /* ---------- Info-Panel ---------- */
   const ballCss = o => o.color ? `background:radial-gradient(circle at 35% 30%, ${A.shade(o.color, .45)}, ${o.color} 55%, ${A.shade(o.color, -.45)})` : "background:radial-gradient(circle at 40% 35%, #C4B5FD, #4C1D95)";
   const iconOf = o => o.galaxy || o.id === "laniakea" || o.id === "lokalegruppe" ? "🌌" : o.cluster ? "✨" : o.probe ? "🛰️" : o.id === "universum" ? "🕸️" : o.ring ? "🪨" : o.size ? "⭐" : "";
-  function openPanel(id) {
+  function openPanel(id, quiet) {
     const o = D.byId(id); if (!o) return;
-    closeGoto(); window.AL_SOUND.play("radio");
+    closeGoto(); if (!quiet) window.AL_SOUND.play("radio");
     const ic = iconOf(o), f = found(id);
+    if (!f) {   // noch nicht gescannt: nur Name und Art, Daten gesperrt
+      $("#panelHost").innerHTML = `<aside class="panel" role="dialog" aria-label="${esc(o.name)}">
+        <div class="panel-h"><span class="pic" style="${ic ? "background:#0F1648" : ballCss(o)}">${ic}</span><div><p class="eyebrow" style="margin:0">${esc(o.kind || (o.host ? "Mond von " + D.byId(o.host).name : ""))}</p><h2>${esc(o.name)}</h2></div><button class="x" type="button" aria-label="Schliessen">✕</button></div>
+        <div class="panel-b">
+          <div class="nodata"><b>📡 KEINE DATEN</b><p>Über dieses Objekt weisst du noch nichts. Starte den Scanner, dann erfährst du alles darüber!</p></div>
+          <div class="facts locked">${(o.facts || []).map(([k]) => `<div class="fact"><small>${esc(k)}</small><b>▒▒▒▒▒▒</b></div>`).join("")}</div>
+          <div id="disc"><button class="btn primary block big" type="button" id="discBtn">📡 Scannen (+${o.stars} ⭐)</button></div>
+          <div class="row"><button class="btn small" type="button" id="flyBtn">🎯 Hinfliegen</button></div>
+        </div></aside>`;
+      $("#panelHost .x").onclick = closePanel;
+      $("#flyBtn").onclick = () => S.solar && S.solar.focus(id);
+      const db = $("#discBtn");
+      db.onclick = async () => {
+        db.disabled = true; db.textContent = "📡 Scanne …";
+        try { const [st] = await Promise.all([S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }), scan(id, o)]); S.prog["entdeckt/" + id] = st; refreshMe(); openPanel(id, true); toast(`+${o.stars} ⭐ · ${o.name} gescannt und im Logbuch!`); checkRank(); checkClass(); emit("disc", id); }
+        catch (e) { db.disabled = false; db.textContent = `📡 Scannen (+${o.stars} ⭐)`; toast(e.message); }
+      };
+      S.solar && (S.solar.select(id), S.solar.setShift(innerWidth > 760 ? -Math.min(210, innerWidth * .16) : 0));
+      if (!quiet) emit("panel", id);
+      return;
+    }
     $("#panelHost").innerHTML = `<aside class="panel" role="dialog" aria-label="${esc(o.name)}">
       <div class="panel-h"><span class="pic" style="${ic ? "background:#0F1648" : ballCss(o)}">${ic}</span><div><p class="eyebrow" style="margin:0">${esc(o.kind || (o.host ? "Mond von " + D.byId(o.host).name : ""))}</p><h2>${esc(o.name)}</h2></div><button class="x" type="button" aria-label="Schliessen">✕</button></div>
       <div class="panel-b">
         <p>${esc(o.text)}</p>
         <div class="facts">${(o.facts || []).map(([k, v]) => `<div class="fact"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>
         ${o.wow ? `<div class="wow"><b>Wusstest du?</b> ${esc(o.wow)}</div>` : ""}
-        <div id="disc">${f ? `<div class="found"><span class="stamp">✓</span>Im Logbuch eingetragen</div>` : `<button class="btn primary block" type="button" id="discBtn">🔭 Entdeckt! Ins Logbuch eintragen (+${o.stars} ⭐)</button><p class="mute" style="font-size:13px;text-align:center;margin:6px 0 0">Lies zuerst die Infos oben.</p>`}</div>
+        <div id="disc">${f ? `<div class="found"><span class="stamp">✓</span>Gescannt · im Logbuch</div>` : `<button class="btn primary block" type="button" id="discBtn">🔭 Entdeckt! Ins Logbuch eintragen (+${o.stars} ⭐)</button><p class="mute" style="font-size:13px;text-align:center;margin:6px 0 0">Lies zuerst die Infos oben.</p>`}</div>
         ${o.mission ? `<h3 style="margin-top:18px">Missionen</h3><div class="mission"><span class="ic">🛰️</span><div><b>${esc(o.mission)}</b><small>Kommt bald – ${esc(LP_NAME)} schaltet sie frei.</small></div></div>` : ""}
         <div class="row"><button class="btn small" type="button" id="flyBtn">🎯 Hinfliegen</button></div>
         ${["sonne","merkur","venus","erde","mond","mars","jupiter","saturn","uranus","neptun"].includes(id) ? `<p class="mute" style="font-size:11.5px;margin-top:14px">Oberflächenbild: Solar System Scope (CC BY 4.0), nach NASA-Daten. Lichtseite und Schatten zeigen, wo die Sonne gerade steht.</p>` : ""}
@@ -286,7 +307,7 @@
       catch (e) { db.disabled = false; toast(e.message); }
     };
     S.solar && (S.solar.select(id), S.solar.setShift(innerWidth > 760 ? -Math.min(210, innerWidth * .16) : 0));
-    emit("panel", id);
+    if (!quiet) emit("panel", id);
   }
   /* ---------- Scanner: tastet das Objekt ab, bevor es ins Logbuch kommt ---------- */
   function scan(id, o) {
@@ -330,6 +351,31 @@
       ${compact ? "" : `<div class="cm-list">${D.CLASS_STAGES.map(st => { const ok = m.count >= Math.ceil(m.goal * st[0]); return `<div class="cm-st${ok ? " ok" : ""}"><span class="ic">${ok ? st[2] : "🔒"}</span><div><b>${esc(st[1])}</b><small>${ok ? esc(st[3]) : `bei ${Math.ceil(m.goal * st[0])} Mondsteinen`}</small></div></div>`; }).join("")}</div>`}</div>`;
   }
 
+  /* ---------- Reise zu einem Objekt (Helm-Display-Anzeige) ---------- */
+  function flyOpen(id) { closeGoto(); const tr = S.solar && S.solar.focus(id); if (tr) { S.pending = id; closePanel(); } else openPanel(id); }
+  function fmtDist(au) {
+    const km = au * 149597870.7, ly = au / D.LY;
+    if (ly >= 1e9) return (ly / 1e9).toLocaleString("de-CH", { maximumFractionDigits: 1 }) + " Mrd. Lichtjahre";
+    if (ly >= 1e6) return (ly / 1e6).toLocaleString("de-CH", { maximumFractionDigits: 1 }) + " Mio. Lichtjahre";
+    if (ly >= .5) return Math.round(ly).toLocaleString("de-CH") + " Lichtjahre";
+    if (km >= 1e9) return (km / 1e9).toLocaleString("de-CH", { maximumFractionDigits: 1 }) + " Mrd. km";
+    if (km >= 1e6) return Math.round(km / 1e6).toLocaleString("de-CH") + " Mio. km";
+    return Math.round(km).toLocaleString("de-CH") + " km";
+  }
+  let tripT = 0;
+  function tripHud(ev) {
+    let el = $("#trip");
+    if (!el) { el = document.createElement("div"); el.id = "trip"; el.className = "trip"; document.body.appendChild(el); }
+    clearTimeout(tripT);
+    const o = ev.id ? D.byId(ev.id) : null, nm = o ? o.name.toUpperCase() : "";
+    const show = (a, b, cls) => { el.className = "trip on " + (cls || ""); el.innerHTML = `<div class="trip-a">${a}</div><div class="trip-b">${b}</div><div class="trip-bar"><i></i></div>`; };
+    if (ev.phase === "ignite") { S.tripDist = ev.dist; show(`◉ KURS GESETZT: ${esc(nm)}`, "TRIEBWERKE ZÜNDEN …", "ign"); window.AL_SOUND.play("thrust"); closeGoto(); }
+    else if (ev.phase === "cruise") show(`▲ UNTERWEGS NACH ${esc(nm)}`, `ENTFERNUNG: ${esc(fmtDist(S.tripDist || 0))}`, "go");
+    else if (ev.phase === "approach") { show(`▼ ANFLUG: ${esc(nm)}`, "BREMSDÜSEN AKTIV", "app"); setTimeout(() => window.AL_SOUND.play("brake"), 900); }
+    else if (ev.phase === "arrive") { show(`✓ ANKUNFT: ${esc(nm)}`, "", "arr"); window.AL_SOUND.play("blip"); tripT = setTimeout(() => el.className = "trip", 1700); if (S.pending === ev.id) { S.pending = null; openPanel(ev.id); } }
+    else { el.className = "trip"; S.pending = null; }
+  }
+
   /* ---------- Ziel-Liste ---------- */
   function closeGoto() { const g = $(".goto-list"); if (g) g.remove(); }
   function toggleGoto() {
@@ -338,7 +384,7 @@
     const el = document.createElement("div"); el.className = "goto-list";
     el.innerHTML = grp.map(([n, l]) => `<h4>${n}</h4>${l.map(o => `<button type="button" data-g="${o.id}"><span class="dot" style="${o.color ? ballCss(o) : "background:#8B5CF6"}"></span>${esc(o.name)}${found(o.id) ? `<span class="ok">✓</span>` : ""}</button>`).join("")}`).join("");
     document.body.appendChild(el);
-    $$("[data-g]", el).forEach(b => b.onclick = () => { S.solar.focus(b.dataset.g); openPanel(b.dataset.g); });
+    $$("[data-g]", el).forEach(b => b.onclick = () => flyOpen(b.dataset.g));
     emit("goto");
   }
 
@@ -414,7 +460,7 @@
     const pct = r.next ? (t - r.at) / (r.next[0] - r.at) * 100 : 100;
     B.innerHTML = `<div class="rankbar"><div><p class="eyebrow" style="margin:0">Dein Rang</p><h2 style="margin:0">${esc(r.name)}</h2></div><div class="meter"><i style="width:${pct}%"></i></div><span class="mute">${r.next ? `noch ${r.next[0] - t} ⭐ bis ${esc(r.next[1])}` : "Höchster Rang!"}</span><span class="pill">🔭 ${n} / ${DISC.length} entdeckt</span></div>
       <div class="logbook">${DISC.map(o => { const f = found(o.id), ic = iconOf(o); return `<button type="button" class="lb${f ? "" : " no"}" data-o="${o.id}">${f ? `<span class="stamp">✓</span>` : ""}<div class="ball" style="${ic ? "background:#0F1648;display:grid;place-items:center;font-size:30px" : ballCss(o)}">${ic}</div><b>${esc(o.name)}</b><small>${f ? esc(o.kind || "Mond") : "noch nicht entdeckt"}</small></button>`; }).join("")}</div>`;
-    $$("[data-o]", B).forEach(b => b.onclick = () => { $("#station").remove(); refreshMe(); S.solar.focus(b.dataset.o); openPanel(b.dataset.o); });
+    $$("[data-o]", B).forEach(b => b.onclick = () => { $("#station").remove(); refreshMe(); flyOpen(b.dataset.o); });
   }
   function quarters(B) {
     const e = ex();
@@ -477,12 +523,12 @@
   const T1 = [
     { say: () => `Hallo ${S.me.student.first_name}! Ich bin Kosmo, dein Bordcomputer. Ich zeige dir, wie Astrolab geht.`, btn: "Los geht's! 🚀" },
     { say: "Siehst du die blaue Kugel? Das ist die Erde. Tippe auf die Erde!", target: objRect("erde"), wait: "panel", ok: id => id === "erde", prep: () => { closePanel(); S.solar && S.solar.goLevel(1); } },
-    { say: "Super! Hier steht viel über die Erde. Tippe auf den gelben Knopf «Entdeckt!».", target: elRect("#discBtn"), wait: "disc", ok: id => id === "erde", skipIf: () => found("erde") },
-    { say: "Toll, du bekommst Sterne! ⭐ Schliesse das Fenster mit dem ✕.", target: elRect("#panelHost .x"), wait: "close", skipIf: () => !$("#panelHost .panel") },
+    { say: "Gefunden! Aber wir wissen noch nichts über sie. Starte den Scanner: Tippe auf «Scannen».", target: elRect("#discBtn"), wait: "disc", ok: id => id === "erde", skipIf: () => found("erde") },
+    { say: "Scan fertig! Jetzt siehst du alles über die Erde, und du hast Sterne bekommen. Lies die Infos und schliesse dann das Fenster mit dem ✕.", target: elRect("#panelHost .x"), wait: "close", skipIf: () => !$("#panelHost .panel") },
     { say: "Jetzt fliegen wir weiter weg. Tippe unten auf «Planeten».", target: elRect('[data-l="2"]'), wait: "level", ok: i => i >= 2 },
     { say: "So gross ist unser Sonnensystem! Tippe jetzt auf «🔭 Ziele».", target: elRect("#goto"), wait: "goto" },
     { say: "Tippe in der Liste auf «Mond».", target: elRect('[data-g="mond"]'), wait: "panel", ok: id => id === "mond" },
-    { say: "Trag den Mond ins Logbuch ein!", target: elRect("#discBtn"), wait: "disc", ok: id => id === "mond", skipIf: () => found("mond") },
+    { say: "Scanne jetzt den Mond!", target: elRect("#discBtn"), wait: "disc", ok: id => id === "mond", skipIf: () => found("mond") },
     { quiz: [["Wie viele Monde hat die Erde?", ["1", "2", "10"], 0], ["Was ist die Sonne?", ["Ein Stern ⭐", "Ein Planet 🪐", "Ein Mond 🌙"], 0], ["Wie lange dauert ein Erdjahr in Astrolab?", ["1 Minute", "1 Stunde", "1 Tag"], 1]], prep: () => closePanel() },
     { say: "Zum Schluss: Tippe unten rechts auf die Raumstation.", target: elRect("#st"), wait: "station" },
     { say: "Das ist deine Raumstation! Hier kannst du dich umziehen und die Station ausbauen. Tippe auf «Zurück ins All».", target: elRect("#station .x"), wait: "stationClose" },
