@@ -296,7 +296,9 @@
         <div id="disc">${f ? `<div class="found"><span class="stamp">✓</span>Gescannt · im Logbuch</div>` : `<button class="btn primary block" type="button" id="discBtn">🔭 Entdeckt! Ins Logbuch eintragen (+${o.stars} ⭐)</button><p class="mute" style="font-size:13px;text-align:center;margin:6px 0 0">Lies zuerst die Infos oben.</p>`}</div>
         ${o.mission ? `<h3 style="margin-top:18px">Missionen</h3><div class="mission"><span class="ic">🛰️</span><div><b>${esc(o.mission)}</b><small>Kommt bald – ${esc(LP_NAME)} schaltet sie frei.</small></div></div>` : ""}
         <div class="row"><button class="btn small" type="button" id="flyBtn">🎯 Hinfliegen</button></div>
-        ${["sonne","merkur","venus","erde","mond","mars","jupiter","saturn","uranus","neptun"].includes(id) ? `<p class="mute" style="font-size:11.5px;margin-top:14px">Oberflächenbild: Solar System Scope (CC BY 4.0), nach NASA-Daten. Lichtseite und Schatten zeigen, wo die Sonne gerade steht.</p>` : ""}
+        ${(() => { const q = { sonne: 1, merkur: 1, venus: 1, erde: 1, mond: 1, mars: 1, jupiter: 1, saturn: 1, uranus: 1, neptun: 1 }[id] ? "Solar System Scope (CC BY 4.0), nach NASA-Daten"
+          : { io: "NASA/JPL (Voyager & Galileo)", europa: "NASA/JPL (Voyager & Galileo), eingefärbt", ganymed: "NASA/JPL (Voyager & Galileo), eingefärbt", kallisto: "NASA/JPL (Voyager & Galileo), eingefärbt", ceres: "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Raumsonde Dawn)", pluto: "NASA/JHUAPL/SwRI (Raumsonde New Horizons), der dunkle Süden ist ergänzt", titan: "berechnet – Titan ist von einer dichten orangen Dunsthülle umgeben" }[id];
+          return q ? `<p class="mute" style="font-size:11.5px;margin-top:14px">Oberflächenbild: ${q}. Lichtseite und Schatten zeigen, wo die Sonne gerade steht.</p>` : ""; })()}
       </div></aside>`;
     $("#panelHost .x").onclick = closePanel;
     $("#flyBtn").onclick = () => S.solar && S.solar.focus(id);

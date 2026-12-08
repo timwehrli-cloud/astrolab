@@ -88,14 +88,19 @@
   });
 
   /* ---------- Echte Oberflächen (Solar System Scope, CC BY 4.0, NASA-Daten) ---------- */
-  const TFILE = { sonne: "2k_sun.jpg", merkur: "2k_mercury.jpg", venus: "2k_venus_atmosphere.jpg", erde: "2k_earth_daymap.jpg", mond: "2k_moon.jpg", mars: "2k_mars.jpg", jupiter: "2k_jupiter.jpg", saturn: "2k_saturn.jpg", uranus: "2k_uranus.jpg", neptun: "2k_neptune.jpg" };
+  const TFILE = { sonne: "2k_sun.jpg", merkur: "2k_mercury.jpg", venus: "2k_venus_atmosphere.jpg", erde: "2k_earth_daymap.jpg", mond: "2k_moon.jpg", mars: "2k_mars.jpg", jupiter: "2k_jupiter.jpg", saturn: "2k_saturn.jpg", uranus: "2k_uranus.jpg", neptun: "2k_neptune.jpg",
+    /* Monde & Zwergplaneten: Karten von NASA/JPL/USGS (Voyager, Galileo, Dawn, New Horizons) */
+    io: "io.jpg", europa: "europa.jpg", ganymed: "ganymed.jpg", kallisto: "kallisto.jpg", ceres: "ceres.jpg", pluto: "pluto.jpg",
+    titan: "@titan" /* Titan zeigt im sichtbaren Licht nur seine orange Dunsthülle – wird hier berechnet */ };
   /* Drehung um die eigene Achse (Tage, minus = rückwärts) und Achsneigung (Grad) */
-  const SPIN = { sonne: [25.4, 7.25], merkur: [58.65, .03], venus: [-243.0, 2.6], erde: [.9973, 23.44], mond: [27.32, 6.7], mars: [1.026, 25.2], jupiter: [.4135, 3.1], saturn: [.444, 26.7], uranus: [-.718, 97.8], neptun: [.671, 28.3] };
+  const SPIN = { sonne: [25.4, 7.25], merkur: [58.65, .03], venus: [-243.0, 2.6], erde: [.9973, 23.44], mond: [27.32, 6.7], mars: [1.026, 25.2], jupiter: [.4135, 3.1], saturn: [.444, 26.7], uranus: [-.718, 97.8], neptun: [.671, 28.3],
+    io: [1.769, 0], europa: [3.551, .1], ganymed: [7.155, .2], kallisto: [16.69, .3], titan: [15.95, 26.7], ceres: [.378, 4], pluto: [-6.387, 122.5] };
   const TEXD = {}, TEXC = {}, TW = 1024, TH = 512;
   const SPIN_SLOW = .1;   // Eigendrehung 10× verlangsamt, sonst wird es in der Nahansicht hektisch
   function loadTex(id) {
     if (TEXD[id] !== undefined || !TFILE[id]) return TEXD[id] || null;
     TEXD[id] = null;
+    if (TFILE[id][0] === "@") { titanTex(id); return null; }
     const im = new Image();
     im.onload = () => {
       const c = document.createElement("canvas"); c.width = TW; c.height = TH; const g = c.getContext("2d");
@@ -109,6 +114,24 @@
     im.onerror = () => { TEXD[id] = false; };
     im.src = "tex/" + TFILE[id];
     return null;
+  }
+  /* Titan: dichte orange Dunsthülle mit sanften Bändern und dunklerer Nordkappe */
+  function titanTex(id) {
+    const W = 1024, H = 512, big = document.createElement("canvas"); big.width = W; big.height = H;
+    const g = big.getContext("2d"), img = g.createImageData(W, H), o = img.data;
+    for (let y = 0; y < H; y++) {
+      const lat = 90 - (y + .5) / H * 180;
+      let k = 1 - .04 * Math.max(0, lat) / 90;   // Norden etwas dunkler als Süden
+      if (lat > 55) k *= 1 - .28 * Math.min(1, (lat - 55) / 25);      // dunkle Polhaube im Norden
+      if (lat < -60) k *= 1 + .06 * Math.min(1, (-60 - lat) / 25);
+      for (let x = 0; x < W; x++) {
+        const lon = x / W * Math.PI * 2, n = 1, f = k * n, p = (y * W + x) * 4;
+        o[p] = Math.min(255, 222 * f); o[p + 1] = Math.min(255, 156 * f); o[p + 2] = Math.min(255, 66 * f); o[p + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    const c = document.createElement("canvas"); c.width = TW; c.height = TH; const gc = c.getContext("2d"); gc.drawImage(big, 0, 0, TW, TH);
+    TEXC[id] = big; TEXD[id] = gc.getImageData(0, 0, TW, TH).data;
   }
   let RING = undefined;
   function ringCanvas() {
@@ -211,8 +234,8 @@
       gl.uniform2f(loc.c, (px - x0) * k, (y1 - py) * k); gl.uniform1f(loc.r, R * k); gl.uniform1f(loc.rot, rot);
       gl.uniform1f(loc.tilt, sp[1] * Math.PI / 180); gl.uniform1f(loc.sun, id === "sonne" ? 1 : 0);
       gl.uniform2f(loc.L, Math.cos(sunAng), Math.sin(sunAng));
-      const atm = id === "erde" ? 1 : id === "venus" ? .7 : id === "mars" ? .35 : id === "neptun" || id === "uranus" ? .4 : 0;
-      gl.uniform1f(loc.atm, atm); const ac = id === "erde" ? [.45, .7, 1] : id === "venus" ? [1, .9, .65] : id === "mars" ? [1, .6, .45] : [.55, .8, 1]; gl.uniform3f(loc.ac, ac[0], ac[1], ac[2]);
+      const atm = id === "erde" ? 1 : id === "titan" ? .8 : id === "venus" ? .7 : id === "mars" ? .35 : id === "neptun" || id === "uranus" ? .4 : 0;
+      gl.uniform1f(loc.atm, atm); const ac = id === "erde" ? [.45, .7, 1] : id === "titan" ? [1, .68, .3] : id === "venus" ? [1, .9, .65] : id === "mars" ? [1, .6, .45] : [.55, .8, 1]; gl.uniform3f(loc.ac, ac[0], ac[1], ac[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(cv, x0, y0, x1 - x0, y1 - y0); x.restore();
       return true;
@@ -354,9 +377,9 @@
     }
 
     /* ---------- Animationen ---------- */
-    function flyTo(target, w, dur) {
+    function flyTo(target, w, dur, lock) {
       const z0 = L10(viewW()), z1 = L10(w), c0 = [cam.cx, cam.cy];
-      anim = { t0: performance.now(), dur: dur || clamp(700 + Math.abs(z1 - z0) * 260, 700, 4200), z0, z1, c0, target };
+      anim = { t0: performance.now(), dur: dur || clamp(700 + Math.abs(z1 - z0) * 260, 700, 4200), z0, z1, c0, target, lock };
     }
     function stepAnim(now) {
       if (!anim) return;
@@ -366,7 +389,7 @@
       // Mittelpunkt: beim Hinauszoomen wandert er mit der Breite, beim Hineinzoomen umgekehrt
       const w0 = Math.pow(10, anim.z0), w1 = Math.pow(10, anim.z1), wn = Math.pow(10, z);
       let f = Math.abs(w1 - w0) > 1e-12 ? (Math.abs(anim.z1 - anim.z0) > 1 ? (anim.z1 > anim.z0 ? (wn - w0) / (w1 - w0) : (1 / wn - 1 / w0) / (1 / w1 - 1 / w0)) : e) : e;
-      f = clamp(f, 0, 1);
+      f = clamp(f, 0, 1); if (anim.lock) f = 1;   // Kamera bleibt fest auf dem (bewegten) Objekt
       cam.cx = anim.c0[0] + (tgt[0] - anim.c0[0]) * f; cam.cy = anim.c0[1] + (tgt[1] - anim.c0[1]) * f;
       if (p >= 1) anim = null;
     }
@@ -390,17 +413,19 @@
       const dist = Math.hypot(tp[0] - cam.cx, tp[1] - cam.cy);
       const big = zoom !== false && (dist > vw * .35 || Math.abs(L10(w) - L10(vw)) > 1.4);
       if (!big) { follow = moving ? id : null; trip = null; flyTo(tgt, w); return false; }
-      follow = null; anim = null;
-      const zMid = L10(Math.max(dist * 2.4, vw * 1.3, w * 1.3));
-      trip = { id, stage: 0, t0: performance.now(), tgt, w, mid: [(cam.cx + tp[0]) / 2, (cam.cy + tp[1]) / 2], zMid, fol: moving ? id : null };
+      const from = follow && follow !== id ? follow : null, fromP = [cam.cx, cam.cy];
+      follow = from; anim = null;
+      const zMid = L10(Math.max(dist * 2.8, vw * 1.6, w * 1.6));
+      trip = { id, from, stage: 0, t0: performance.now(), tgt, w, origin: from ? () => where(from) : fromP, zMid, fol: moving ? id : null };
       opts.onTrip && opts.onTrip({ phase: "ignite", id, dist });
       return true;
     }
     function stepTrip(now) {
       if (!trip) { shake *= .9; warp *= .92; return; }
       const el = now - trip.t0;
-      if (trip.stage === 0) { shake = 3.5 * Math.min(1, el / 300); warp = Math.min(.25, el / 3000); if (el > 1000) { trip.stage = 1; trip.t1 = now; flyTo(trip.mid, Math.pow(10, trip.zMid), 1500); opts.onTrip && opts.onTrip({ phase: "cruise", id: trip.id }); } }
-      else if (trip.stage === 1) { shake *= .94; warp = Math.min(1, warp + .04); if (!anim) { trip.stage = 2; flyTo(trip.tgt, trip.w, 2100); opts.onTrip && opts.onTrip({ phase: "approach", id: trip.id }); } }
+      if (trip.stage === 0) { shake = 3.5 * Math.min(1, el / 300); warp = Math.min(.25, el / 3000); if (el > 1000) { trip.stage = 1; follow = null; flyTo(trip.origin, Math.pow(10, trip.zMid), 1900, true); opts.onTrip && opts.onTrip({ phase: "cruise", id: trip.id }); } }
+      else if (trip.stage === 1) { shake *= .94; warp = Math.min(.8, warp + .03); if (!anim) { trip.stage = 15; flyTo(trip.tgt, Math.pow(10, trip.zMid), 1400); } }
+      else if (trip.stage === 15) { warp = Math.min(1, warp + .04); if (!anim) { trip.stage = 2; flyTo(trip.tgt, trip.w, 2600, true); opts.onTrip && opts.onTrip({ phase: "approach", id: trip.id }); } }
       else if (trip.stage === 2) { const p = anim ? clamp((now - anim.t0) / anim.dur, 0, 1) : 1; warp = Math.max(0, 1 - p * 1.4); shake = p > .7 ? 1.6 * (1 - p) * 3 : 0; if (!anim) { follow = trip.fol; const id = trip.id; trip = null; opts.onTrip && opts.onTrip({ phase: "arrive", id }); } }
     }
 
@@ -576,6 +601,7 @@
         const p = bodyPos(b, t), [sx, sy] = toS(p[0], p[1]);
         let R = Math.max(b.r * s, b.minPx * (b.id === "sonne" ? 1 + 4 * clamp((L10(s) - 1) / 4, 0, 1) : boost));
         let a = b.a ? smooth(b.a * s, 3, 16) : sysA; if (b.id === "sonne") a = Math.max(sysA, sunA * 0);
+        if (trip && (b.id === trip.id || b.id === trip.from)) { a = 1; R = Math.max(R, 6); }
         if (a < .02 || !onScreen(sx, sy, R * 4 + 40)) return;
         x.globalAlpha = a;
         if (b.comet) {
@@ -589,14 +615,26 @@
         if (R < M * .3) label(b.name, sx, sy + R + (b.rings ? R * .5 : 0) + 15, a * (b.small ? smooth(b.a * s, 25, 60) : 1), b.id);
       });
       D.MOONS.forEach(m => {
-        const a = smooth(m.a * s, 10, 30); if (a < .02) return;
-        const p = where(m.id, t), [sx, sy] = toS(...p), R = Math.max(m.r * s, m.minPx * boost * .7);
+        const tr = trip && (m.id === trip.id || m.id === trip.from);
+        const a = tr ? 1 : smooth(m.a * s, 10, 30); if (a < .02) return;
+        const p = where(m.id, t), [sx, sy] = toS(...p), R = Math.max(m.r * s, m.minPx * boost * .7, tr ? 5 : 0);
         if (!onScreen(sx, sy, R + 30)) return;
         x.globalAlpha = a; drawBody(x, m.id, sx, sy, R, Math.atan2(-p[1], -p[0]), m.color, t); x.globalAlpha = 1;
         picks.push({ id: m.id, x: sx, y: sy, r: R + 4 });
         if (m.id === sel && R < 60) { x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, R + 5, 0, TAU); x.stroke(); }
         if (R < M * .3) label(m.name, sx, sy + R + 13, a * smooth(m.a * s, 25, 50), m.id);
       });
+      /* Reise-Markierungen START / ZIEL */
+      if (trip && trip.stage >= 1 && trip.stage !== 2) {
+        [[trip.from, "START"], [trip.id, "ZIEL"]].forEach(([id, lab]) => {
+          if (!id) return; const o = D.byId(id); if (!o) return; const [mx, my] = toS(...where(id, t));
+          const rr = Math.max(14, Math.min(60, (o.r || 0) * s + 12)), c = lab === "ZIEL" ? "#5EEAD4" : "rgba(94,234,212,.55)", k = rr * .45;
+          x.strokeStyle = c; x.lineWidth = 2; x.beginPath();
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => { x.moveTo(mx + dx * rr, my + dy * (rr - k)); x.lineTo(mx + dx * rr, my + dy * rr); x.lineTo(mx + dx * (rr - k), my + dy * rr); });
+          x.stroke();
+          x.font = "700 12px ui-monospace, Menlo, monospace"; x.textAlign = "center"; x.fillStyle = c; x.fillText(`${lab} · ${o.name.toUpperCase()}`, mx, my - rr - 8); x.textAlign = "left";
+        });
+      }
       /* «Du bist hier» */
       const here = smooth(30 * s, 3, .4);
       if (here > .02) {

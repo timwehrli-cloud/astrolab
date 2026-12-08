@@ -20,3 +20,5 @@ Unten rechts «Für Lehrpersonen» (oder `?lp` an die Adresse anhängen): Konto,
 
 ## Bildnachweis
 Planeten-Oberflächen: [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0), basierend auf NASA-Daten. Geladen über `.github/workflows/texturen.yml` in den Ordner `tex/`.
+
+Monde und Zwergplaneten (gemeinfrei, NASA): Io, Europa, Ganymed, Kallisto – NASA/JPL Voyager/Galileo-Karten (maps.jpl.nasa.gov, Europa/Ganymed/Kallisto eingefärbt); Ceres – NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, PIA20354 (von Mercator umgerechnet, Pole ergänzt); Pluto – NASA/JHUAPL/SwRI, PIA11707 (unbeleuchteter Süden ergänzt). Titan wird im Browser berechnet (Dunsthülle).
