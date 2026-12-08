@@ -11,8 +11,8 @@
   /* Gemeinsame Verläufe */
   function defs(id) {
     return `
-    <linearGradient id="${id}mod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D1DC"/><stop offset=".18" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#E5E9EF"/><stop offset=".8" stop-color="#9AA5B4"/><stop offset="1" stop-color="#5E6878"/></linearGradient>
-    <linearGradient id="${id}modv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9D1DC"/><stop offset=".22" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#E5E9EF"/><stop offset=".82" stop-color="#9AA5B4"/><stop offset="1" stop-color="#5E6878"/></linearGradient>
+    <linearGradient id="${id}mod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4BCC8"/><stop offset=".18" stop-color="#E8ECF1"/><stop offset=".45" stop-color="#CBD2DB"/><stop offset=".8" stop-color="#848FA0"/><stop offset="1" stop-color="#4E5868"/></linearGradient>
+    <linearGradient id="${id}modv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B4BCC8"/><stop offset=".22" stop-color="#E8ECF1"/><stop offset=".5" stop-color="#CBD2DB"/><stop offset=".82" stop-color="#848FA0"/><stop offset="1" stop-color="#4E5868"/></linearGradient>
     <linearGradient id="${id}met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2E8F0"/><stop offset=".5" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient>
     <linearGradient id="${id}sol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B3F8F"/><stop offset=".45" stop-color="#3D5BC4"/><stop offset=".55" stop-color="#6F8BE8"/><stop offset=".62" stop-color="#3D5BC4"/><stop offset="1" stop-color="#1E2C6B"/></linearGradient>
     <pattern id="${id}cell" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="none" stroke="#9FB3E8" stroke-width=".45" opacity=".55"/></pattern>
@@ -52,6 +52,7 @@
       <rect x="${lx - 92}" y="${ly - 21}" width="184" height="42" rx="21" fill="rgba(10,16,52,.88)" stroke="#FFD54A" stroke-width="2"/><text x="${lx}" y="${ly + 6}" font-size="18" font-weight="800" text-anchor="middle" fill="#FFE58A">${icon} ${txt}</text></g>`;
     return `<svg viewBox="0 0 1200 680" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Bricolage Grotesque, Atkinson Hyperlegible, sans-serif" class="st-scene">
   <defs>${defs(id)}
+    ${window.AL_FX ? window.AL_FX.defs(id) : ""}
     <pattern id="${id}earth" patternUnits="userSpaceOnUse" width="2400" height="1200" x="0" y="560"><image href="tex/2k_earth_daymap.jpg" width="2400" height="1200" preserveAspectRatio="none"/><animateTransform attributeName="patternTransform" type="translate" from="0 0" to="-2400 0" dur="240s" repeatCount="indefinite"/></pattern>
     <radialGradient id="${id}atm" cx=".5" cy=".5" r=".5"><stop offset=".93" stop-color="#60A5FA" stop-opacity="0"/><stop offset=".965" stop-color="#7DD3FC" stop-opacity=".9"/><stop offset="1" stop-color="#1E3A8A" stop-opacity="0"/></radialGradient>
     <linearGradient id="${id}night" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#020617" stop-opacity=".85"/><stop offset=".45" stop-color="#020617" stop-opacity="0"/><stop offset="1" stop-color="#020617" stop-opacity=".35"/></linearGradient>
@@ -68,7 +69,7 @@
     ${wing(id, 120, 70, 120, 175, false)}${wing(id, 120, 300, 120, 175, true)}
     ${wing(id, 960, 70, 120, 175, false)}${wing(id, 960, 300, 120, 175, true)}
     <!-- Gitterträger -->
-    <rect x="110" y="262" width="980" height="26" fill="url(#${id}met)" stroke="#334155" stroke-width="1.2"/><rect x="110" y="262" width="980" height="26" fill="url(#${id}lat)" opacity=".7"/>
+    <rect x="110" y="262" width="980" height="26" fill="url(#${id}met)" stroke="#334155" stroke-width="1.2" filter="url(#${id}v3f)"/><rect x="110" y="262" width="980" height="26" fill="url(#${id}lat)" opacity=".7"/>
     <rect x="300" y="256" width="14" height="38" fill="#475569"/><rect x="886" y="256" width="14" height="38" fill="#475569"/>
     <!-- Kühlpaneele -->
     <path d="M360 288 L420 288 L440 420 L380 420Z" fill="url(#${id}rad)" stroke="#64748B"/><path d="M380 300 L428 300 M384 330 L432 330 M388 360 L436 360 M392 390 L438 390" stroke="#94A3B8"/>
@@ -76,15 +77,15 @@
     <!-- Verbindung Träger–Module -->
     <rect x="588" y="288" width="24" height="26" fill="url(#${id}met)" stroke="#334155"/>
     <!-- Logbuch: Labormodul rechts -->
-    <g class="mod" data-tab="log">${moduleH(id, 640, 316, 210, 62, 7)}<rect x="852" y="326" width="18" height="42" rx="5" fill="url(#${id}met)" stroke="#334155"/>
+    <g class="mod" data-tab="log"><g filter="url(#${id}v3s)">${moduleH(id, 640, 316, 210, 62, 7)}</g><rect x="852" y="326" width="18" height="42" rx="5" fill="url(#${id}met)" stroke="#334155"/>
       <rect x="700" y="372" width="40" height="18" rx="2" fill="#334155"/><rect x="706" y="376" width="28" height="10" fill="#1E293B"/></g>
     <!-- Quartier: Wohnmodul links -->
-    <g class="mod" data-tab="quarters">${moduleH(id, 350, 316, 210, 62, 7)}<rect x="330" y="326" width="22" height="42" rx="5" fill="url(#${id}met)" stroke="#334155"/>
+    <g class="mod" data-tab="quarters"><g filter="url(#${id}v3s)">${moduleH(id, 350, 316, 210, 62, 7)}</g><rect x="330" y="326" width="22" height="42" rx="5" fill="url(#${id}met)" stroke="#334155"/>
       <circle cx="420" cy="347" r="9" fill="url(#${id}win)" stroke="#334155" stroke-width="2"/><circle cx="470" cy="347" r="9" fill="url(#${id}win)" stroke="#334155" stroke-width="2"/></g>
     <!-- Missionskontrolle: Knoten mit Kuppel -->
     <g class="mod" data-tab="missions">
-      ${moduleV(id, 562, 306, 76, 150, 5)}
-      <rect x="556" y="306" width="88" height="80" rx="16" fill="url(#${id}mod)" stroke="#475569" stroke-width="1.2"/>
+      <g filter="url(#${id}v3s)">${moduleV(id, 562, 306, 76, 150, 5)}
+      <rect x="556" y="306" width="88" height="80" rx="16" fill="url(#${id}mod)" stroke="#475569" stroke-width="1.2"/></g>
       <circle cx="600" cy="346" r="14" fill="#334155" stroke="#1E293B" stroke-width="2"/><circle cx="600" cy="346" r="9" fill="url(#${id}win)"/>
       <path d="M572 456 L628 456 L640 476 L626 500 L574 500 L560 476Z" fill="url(#${id}met)" stroke="#334155" stroke-width="1.4"/>
       <path d="M580 462 L620 462 L630 477 L620 492 L580 492 L570 477Z" fill="url(#${id}win)" stroke="#1E293B" stroke-width="2"/>
@@ -98,7 +99,7 @@
     ${st >= 1 ? `<g class="cls-part"><rect x="640" y="232" width="190" height="28" rx="5" fill="#1E1B4B" stroke="#FFD54A" stroke-width="2"/><text x="735" y="251" font-size="15" font-weight="800" text-anchor="middle" fill="#FFE58A">🚩 ${nm}</text><line x1="680" y1="260" x2="680" y2="262" stroke="#94A3B8" stroke-width="3"/><line x1="790" y1="260" x2="790" y2="262" stroke="#94A3B8" stroke-width="3"/></g>` : ""}
     <!-- angedockte Kapsel oben -->
     <rect x="590" y="214" width="20" height="48" fill="url(#${id}met)" stroke="#334155"/>
-    <path d="M574 214 L626 214 L616 168 Q600 156 584 168Z" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/><rect x="574" y="208" width="52" height="8" fill="#1F2937"/>
+    <path d="M574 214 L626 214 L616 168 Q600 156 584 168Z" fill="#F8FAFC" stroke="#475569" stroke-width="1.2" filter="url(#${id}v3)"/><rect x="574" y="208" width="52" height="8" fill="#1F2937"/>
     <circle cx="600" cy="186" r="5" fill="#0F172A" stroke="#64748B"/>
     <!-- Lichter -->
     <circle cx="112" cy="275" r="3" fill="#EF4444"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>
@@ -299,15 +300,15 @@
     const lw = (u, v) => { const x = u * bw[0], t = u * bw[1], b = 900 - u * (900 - bw[3]); return [x, t + v * (b - t)]; };
     const rw = (u, v) => { const [x, y] = lw(u, v); return [1600 - x, y]; };
     const quad = (f, u0, u1, v0, v1) => { const a = f(u0, v0), b = f(u1, v0), c = f(u1, v1), d = f(u0, v1); return `M${a[0]} ${a[1]} L${b[0]} ${b[1]} L${c[0]} ${c[1]} L${d[0]} ${d[1]}Z`; };
-    const racks = f => [[.04, .34], [.38, .68], [.72, .96]].map(([u0, u1], i) => [[.07, .44], [.52, .9]].map(([v0, v1], j) => `<path d="${quad(f, u0, u1, v0, v1)}" fill="url(#${id}rack)" stroke="#8792A2" stroke-width="2"/>
+    const racks = f => [[.04, .34], [.38, .68], [.72, .96]].map(([u0, u1], i) => [[.07, .44], [.52, .9]].map(([v0, v1], j) => `<path d="${quad(f, u0, u1, v0, v1)}" fill="url(#${id}rack)" stroke="#8792A2" stroke-width="2" filter="url(#${id}v3s)"/>
         <path d="${quad(f, u0 + .03, u0 + .12, v0 + .05, v0 + .12)}" fill="${["#1F2937", "#334155", "#0F766E"][(i + j) % 3]}"/>
         <path d="${quad(f, u1 - .1, u1 - .03, v1 - .14, v1 - .06)}" fill="#F5F1E6" stroke="#B9B2A3"/>
         ${(i + j) % 2 ? `<path d="${quad(f, u0 + .15, u0 + .2, v0 + .06, v0 + .1)}" fill="#22C55E"><animate attributeName="opacity" values="1;.25;1" dur="${1.4 + i * .3}s" repeatCount="indefinite"/></path>` : ""}`).join("")).join("") +
-      `<path d="${quad(f, .02, .98, .47, .49)}" fill="#FACC15" stroke="#A16207"/>`;
-    const scr = S ? `<rect x="${S.x - 14}" y="${S.y - 14}" width="${S.w + 28}" height="${S.h + 28}" rx="10" fill="#4B5563" stroke="#1F2937" stroke-width="3"/><rect x="${S.x - 4}" y="${S.y - 4}" width="${S.w + 8}" height="${S.h + 8}" rx="4" fill="#020B14"/>` : "";
+      `<path d="${quad(f, .02, .98, .47, .49)}" fill="#FACC15" stroke="#A16207" filter="url(#${id}v3f)"/>`;
+    const scr = S ? `<rect x="${S.x - 6}" y="${S.y + 12}" width="${S.w + 28}" height="${S.h + 28}" rx="10" fill="#000" opacity=".35" filter="url(#${id}sh)"/><rect x="${S.x - 14}" y="${S.y - 14}" width="${S.w + 28}" height="${S.h + 28}" rx="10" fill="#4B5563" stroke="#1F2937" stroke-width="3" filter="url(#${id}v3s)"/><rect x="${S.x - 4}" y="${S.y - 4}" width="${S.w + 8}" height="${S.h + 8}" rx="4" fill="#020B14"/>` : "";
     let deco = "";
     if (kind === "missions") deco = `
-      <path d="M260 540 L1340 540 L1380 600 L220 600Z" fill="url(#${id}desk)" stroke="#475569" stroke-width="2"/><rect x="220" y="600" width="1160" height="22" fill="#374151"/>
+      <path d="M240 620 L1400 620 L1380 650 L220 650Z" fill="#000" opacity=".35" filter="url(#${id}sh)"/><g filter="url(#${id}v3s)"><path d="M260 540 L1340 540 L1380 600 L220 600Z" fill="url(#${id}desk)" stroke="#475569" stroke-width="2"/><rect x="220" y="600" width="1160" height="22" fill="#374151"/></g>
       ${[380, 600, 820, 1040, 1220].map((x, i) => `<path d="M${x - 70} ${556} L${x + 70} 556 L${x + 78} 584 L${x - 78} 584Z" fill="#1F2937"/>${Array.from({ length: 6 }, (_, k) => `<rect x="${x - 60 + k * 21}" y="562" width="14" height="7" rx="1.5" fill="${["#22C55E", "#38BDF8", "#F59E0B", "#E2E8F0", "#EF4444", "#A78BFA"][(k + i) % 6]}" opacity=".85">${k === i % 6 ? `<animate attributeName="opacity" values=".9;.2;.9" dur="1.${i + 2}s" repeatCount="indefinite"/>` : ""}</rect>`).join("")}`).join("")}
       <circle cx="160" cy="240" r="62" fill="url(#${id}met)" stroke="#475569" stroke-width="2" transform="matrix(.55 .12 0 1 30 -10)"/><circle cx="160" cy="240" r="50" fill="url(#${id}earth)" transform="matrix(.55 .12 0 1 30 -10)"/>
       <circle cx="1440" cy="240" r="62" fill="url(#${id}met)" stroke="#475569" stroke-width="2" transform="matrix(.55 -.12 0 1 618 182)"/><circle cx="1440" cy="240" r="50" fill="#02040E" transform="matrix(.55 -.12 0 1 618 182)"/>`;
@@ -315,14 +316,16 @@
       <g transform="translate(70 560)"><rect x="0" y="0" width="120" height="90" rx="6" fill="url(#${id}met)" stroke="#475569" transform="skewY(14)"/><rect x="12" y="14" width="96" height="56" rx="4" fill="rgba(180,230,255,.35)" stroke="#94A3B8" transform="skewY(14)"/>${[0, 1, 2].map(i => `<path d="M${30 + i * 28} ${88 + i * 7} q-6 -18 0 -30 q6 12 0 30" fill="#22C55E" transform="skewY(14)"/>`).join("")}</g>
       <g transform="translate(1410 520)"><rect x="0" y="0" width="120" height="130" rx="6" fill="url(#${id}met)" stroke="#475569" transform="skewY(-14)"/><circle cx="40" cy="${60 + 0}" r="16" fill="#1F2937" stroke="#64748B" stroke-width="3" transform="skewY(-14)"/><circle cx="82" cy="60" r="16" fill="#1F2937" stroke="#64748B" stroke-width="3" transform="skewY(-14)"/><text x="60" y="112" font-size="14" text-anchor="middle" fill="#334155" font-weight="700" transform="skewY(-14)">PROBEN</text></g>`;
     if (kind === "quarters") deco = `
-      <circle cx="500" cy="300" r="170" fill="url(#${id}met)" stroke="#475569" stroke-width="3"/><circle cx="500" cy="300" r="150" fill="#2D3440"/>
+      <circle cx="500" cy="300" r="170" fill="url(#${id}met)" stroke="#475569" stroke-width="3" filter="url(#${id}v3s)"/><circle cx="500" cy="300" r="150" fill="#2D3440"/>
       ${Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<circle cx="${(500 + Math.cos(a) * 160).toFixed(1)}" cy="${(300 + Math.sin(a) * 160).toFixed(1)}" r="5" fill="#CBD5E1" stroke="#475569"/>`; }).join("")}
       <clipPath id="${id}pc"><circle cx="500" cy="300" r="140"/></clipPath>
       <g clip-path="url(#${id}pc)"><rect x="360" y="160" width="280" height="280" fill="#02040E"/><circle cx="500" cy="700" r="380" fill="url(#${id}earth2)"/><circle cx="500" cy="700" r="380" fill="none" stroke="#7DD3FC" stroke-width="10" opacity=".5"/><path d="M400 210 Q440 190 480 194" stroke="#fff" stroke-width="7" fill="none" opacity=".2" stroke-linecap="round"/></g>
       <g transform="translate(36 300)"><path d="M0 0 L120 40 L120 330 L0 340Z" fill="#2563EB" stroke="#1E3A8A" stroke-width="3"/><path d="M10 14 L110 46 L110 110 L10 86Z" fill="#1D4ED8"/><path d="M0 160 L120 180 M0 250 L120 260" stroke="#1E3A8A" stroke-width="5"/></g>
       <g transform="translate(1460 330)"><path d="M0 40 L110 0 L110 70 L0 100Z" fill="#1F2937"/><path d="M8 46 L102 12 L102 62 L8 92Z" fill="#0B1B3A"/><path d="M20 80 l20 -18 14 8 22 -26 18 8" stroke="#4ADE80" stroke-width="3" fill="none"/></g>`;
     return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" class="int-bg">
-  <defs>${defs(id)}
+  <defs>${defs(id)}${window.AL_FX ? window.AL_FX.defs(id) : ""}
+    <linearGradient id="${id}ao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset=".12" stop-color="#000" stop-opacity="0"/><stop offset=".86" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+    <linearGradient id="${id}aoX" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".08" stop-color="#000" stop-opacity="0"/><stop offset=".92" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
     <linearGradient id="${id}wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C7CED8"/><stop offset=".45" stop-color="#E9EDF2"/><stop offset="1" stop-color="#B8C0CB"/></linearGradient>
     <linearGradient id="${id}sideL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6E7886"/><stop offset="1" stop-color="#BCC4CF"/></linearGradient>
     <linearGradient id="${id}sideR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#6E7886"/><stop offset="1" stop-color="#BCC4CF"/></linearGradient>
@@ -341,8 +344,10 @@
   <path d="M0 900 L1600 900 L1350 700 L250 700Z" fill="url(#${id}floor)"/>
   ${Array.from({ length: 9 }, (_, i) => `<line x1="${250 + i * 137.5}" y1="700" x2="${i * 200}" y2="900" stroke="#4B5563" stroke-width="2" opacity=".5"/>`).join("")}<path d="M120 800 L1480 800" stroke="#4B5563" stroke-width="2" opacity=".4"/>
   <path d="M0 0 L250 70 L250 700 L0 900Z" fill="url(#${id}sideL)"/><path d="M1600 0 L1350 70 L1350 700 L1600 900Z" fill="url(#${id}sideR)"/>
+  <rect x="${bw[0]}" y="${bw[1]}" width="${bw[2] - bw[0]}" height="${bw[3] - bw[1]}" fill="url(#${id}ao)"/><rect x="${bw[0]}" y="${bw[1]}" width="${bw[2] - bw[0]}" height="${bw[3] - bw[1]}" fill="url(#${id}aoX)"/>
   ${racks(lw)}${racks(rw)}
   ${scr}${deco}
+  <rect width="1600" height="900" fill="url(#${id}grain)" opacity=".5"/>
   <rect width="1600" height="900" fill="url(#${id}vig)"/>
 </svg>`;
   }

@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=24">
+<link rel="stylesheet" href="css/style.css?v=25">
 <script>
 /* Neue Version? Dann einmal frisch laden (GitHub Pages speichert die Startseite bis zu 10 Min. zwischen) */
-window.AL_V = "24";
+window.AL_V = "25";
 fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(v => {
   v = (v || "").trim();
   if (v && v !== window.AL_V && sessionStorage.getItem("al-reload") !== v) { sessionStorage.setItem("al-reload", v); location.reload(); }
@@ -26,19 +26,20 @@ fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.t
 <div id="app"><main class="screen"><p>Astrolab startet …</p></main></div>
 <noscript>Astrolab braucht JavaScript.</noscript>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.0/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=24"></script>
-<script src="js/logo.js?v=24"></script>
-<script src="js/sound.js?v=24"></script>
-<script src="js/data.js?v=24"></script>
-<script src="js/backend.js?v=24"></script>
-<script src="js/astronaut.js?v=24"></script>
-<script src="js/solar.js?v=24"></script>
-<script src="js/station-art.js?v=24"></script>
-<script src="js/moon.js?v=24"></script>
-<script src="js/launch.js?v=24"></script>
-<script src="js/holo-icons.js?v=24"></script>
-<script src="js/glossar.js?v=24"></script>
-<script src="js/kosmo-text.js?v=24"></script>
-<script src="js/app.js?v=24"></script>
+<script src="js/config.js?v=25"></script>
+<script src="js/logo.js?v=25"></script>
+<script src="js/sound.js?v=25"></script>
+<script src="js/data.js?v=25"></script>
+<script src="js/backend.js?v=25"></script>
+<script src="js/fx.js?v=25"></script>
+<script src="js/astronaut.js?v=25"></script>
+<script src="js/solar.js?v=25"></script>
+<script src="js/station-art.js?v=25"></script>
+<script src="js/moon.js?v=25"></script>
+<script src="js/launch.js?v=25"></script>
+<script src="js/holo-icons.js?v=25"></script>
+<script src="js/glossar.js?v=25"></script>
+<script src="js/kosmo-text.js?v=25"></script>
+<script src="js/app.js?v=25"></script>
 </body>
 </html>

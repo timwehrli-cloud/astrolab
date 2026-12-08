@@ -39,14 +39,14 @@
     const berm = (x, y, w, h, seed) => { const r = rnd(seed || 3), n = Math.max(5, Math.round(w / 26)); let d = `M${x - w / 2} ${y + 4}`;
       for (let i = 0; i <= n; i++) { const xx = x - w / 2 + w * i / n, hh = h * (.55 + r() * .45) * Math.sin(Math.PI * (i + .5) / (n + 1)) ** .4; d += ` Q${(xx - w / n / 2).toFixed(1)} ${(y - hh - 3).toFixed(1)} ${xx.toFixed(1)} ${(y - hh * .7).toFixed(1)}`; }
       d += ` L${x + w / 2} ${y + 4}Z`;
-      return `<path d="${d}" fill="${F("berm")}"/><path d="${d}" fill="${F("grain")}" opacity=".7"/><path d="M${x - w / 2} ${y + 4} L${x + w / 2} ${y + 4}" stroke="#2E2B28" stroke-width="3" opacity=".4"/>`; };
+      return `<path d="${d}" fill="${F("berm")}" filter="url(#${id}v3s)"/><path d="${d}" fill="${F("grain")}" opacity=".7"/><path d="M${x - w / 2} ${y + 4} L${x + w / 2} ${y + 4}" stroke="#2E2B28" stroke-width="3" opacity=".4"/>`; };
     const ghost = (k, w, h, label) => { const [x, y] = POS[k]; return `<g class="mod ghost" data-mod="${k}">
       <ellipse cx="${x}" cy="${y}" rx="${w / 2 + 10}" ry="14" fill="rgba(94,234,212,.08)" stroke="#5EEAD4" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/>
       <path d="M${x - w / 2} ${y} Q${x - w / 2} ${y - h * 1.05} ${x} ${y - h} Q${x + w / 2} ${y - h * 1.05} ${x + w / 2} ${y}" fill="rgba(94,234,212,.06)" stroke="#5EEAD4" stroke-width="2" stroke-dasharray="8 6" opacity=".75"><animate attributeName="stroke-dashoffset" values="0;28" dur="2s" repeatCount="indefinite"/></path>
       <path d="M${x - w / 4} ${y} Q${x - w / 4} ${y - h * .85} ${x} ${y - h} M${x + w / 4} ${y} Q${x + w / 4} ${y - h * .85} ${x} ${y - h} M${x - w / 2 + 6} ${y - h * .45} Q${x} ${y - h * .62} ${x + w / 2 - 6} ${y - h * .45}" fill="none" stroke="#5EEAD4" stroke-width="1" opacity=".4"/>
       ${label ? `<text x="${x}" y="${y - h * .4}" font-size="15" font-weight="700" text-anchor="middle" fill="#5EEAD4" opacity=".8" font-family="ui-monospace, Menlo, monospace" letter-spacing="2">${label}</text>` : ""}</g>`; };
     /* Druckgang zwischen Modulen */
-    const tube = (x1, x2, y) => { const a = Math.min(x1, x2), w = Math.abs(x2 - x1); return `${shadow(a + w / 2, y + 8, w, 30, .35)}<rect x="${a}" y="${y - 15}" width="${w}" height="22" rx="10" fill="${F("tube")}" stroke="#5B6470" stroke-width="1.2"/>
+    const tube = (x1, x2, y) => { const a = Math.min(x1, x2), w = Math.abs(x2 - x1); return `${shadow(a + w / 2, y + 8, w, 30, .35)}<rect x="${a}" y="${y - 15}" width="${w}" height="22" rx="10" fill="${F("tube")}" stroke="#5B6470" stroke-width="1.2" filter="url(#${id}v3f)"/>
       ${Array.from({ length: Math.max(1, Math.floor(w / 26)) }, (_, i) => `<rect x="${a + 10 + i * 26}" y="${y - 17}" width="5" height="26" rx="2" fill="${F("met")}"/>`).join("")}
       <rect x="${a}" y="${y - 12}" width="${w}" height="4" rx="2" fill="#fff" opacity=".55"/>`; };
     /* Solarturm (wie bei den Artemis-Plänen: hohe Masten, die der Sonne folgen) */
@@ -71,7 +71,7 @@
         ${shadow(x + 150, y, 120, 90, .5)}
         <g transform="translate(${x + 150} ${y})">
           <path d="M-56 0 L-40 -42 M56 0 L40 -42 M-20 0 L-14 -40 M20 0 L14 -40" stroke="#A1A1AA" stroke-width="4"/><ellipse cx="-56" cy="0" rx="10" ry="3" fill="#71717A"/><ellipse cx="56" cy="0" rx="10" ry="3" fill="#71717A"/>
-          <path d="M-46 -40 L46 -40 L40 -78 L-40 -78Z" fill="${F("gold")}" stroke="#78350F" stroke-width="1.5"/><path d="M-40 -78 L-10 -78 L-16 -40 L-46 -40Z" fill="#FFF7D6" opacity=".25"/>
+          <path d="M-46 -40 L46 -40 L40 -78 L-40 -78Z" fill="${F("gold")}" stroke="#78350F" stroke-width="1.5" filter="url(#${id}v3)"/><path d="M-40 -78 L-10 -78 L-16 -40 L-46 -40Z" fill="#FFF7D6" opacity=".25"/>
           <rect x="-30" y="-118" width="60" height="40" rx="6" fill="${F("hab")}" stroke="#64748B"/><rect x="-22" y="-110" width="16" height="12" rx="2" fill="${F("glass")}"/><path d="M0 -118 L0 -140" stroke="#94A3B8" stroke-width="2"/><ellipse cx="0" cy="-142" rx="12" ry="4" fill="#E2E8F0"/>
         </g>
         ${shadow(x - 150, y, 40, 140, .45)}
@@ -91,16 +91,16 @@
       /* ---------- Treffpunkt: grosses Wohnmodul mit Schutzschicht aus Mondstaub (3D-gedruckt) ---------- */
       const W = 270, H = 158;
       mods += `<g class="mod" data-mod="treff">${shadow(tx + 20, ty, W, 150, .55)}
-        <path d="M${tx - W / 2} ${ty} Q${tx - W / 2} ${ty - H * 1.06} ${tx} ${ty - H} Q${tx + W / 2} ${ty - H * 1.06} ${tx + W / 2} ${ty}Z" fill="${F("shell")}"/>
+        <path d="M${tx - W / 2} ${ty} Q${tx - W / 2} ${ty - H * 1.06} ${tx} ${ty - H} Q${tx + W / 2} ${ty - H * 1.06} ${tx + W / 2} ${ty}Z" fill="${F("shell")}" filter="url(#${id}v3s)"/>
         <clipPath id="${id}dc"><path d="M${tx - W / 2} ${ty} Q${tx - W / 2} ${ty - H * 1.06} ${tx} ${ty - H} Q${tx + W / 2} ${ty - H * 1.06} ${tx + W / 2} ${ty}Z"/></clipPath>
         <g clip-path="url(#${id}dc)">${Array.from({ length: 16 }, (_, i) => `<line x1="${tx - W / 2}" y1="${ty - 6 - i * 10}" x2="${tx + W / 2}" y2="${ty - 6 - i * 10}" stroke="#4A4540" stroke-width="1.2" opacity=".45"/><line x1="${tx - W / 2}" y1="${ty - 4.5 - i * 10}" x2="${tx + W / 2}" y2="${ty - 4.5 - i * 10}" stroke="#E7E1D6" stroke-width=".8" opacity=".3"/>`).join("")}
           <ellipse cx="${tx + W * .32}" cy="${ty - H * .35}" rx="${W * .4}" ry="${H * .9}" fill="#000" opacity=".28"/></g>
         <!-- Fensterband -->
-        <path d="M${tx - 104} ${ty - 92} Q${tx} ${ty - 126} ${tx + 104} ${ty - 92} L${tx + 108} ${ty - 76} Q${tx} ${ty - 108} ${tx - 108} ${ty - 76}Z" fill="${F("hab")}" stroke="#5B6470" stroke-width="1.2"/>
+        <path d="M${tx - 104} ${ty - 92} Q${tx} ${ty - 126} ${tx + 104} ${ty - 92} L${tx + 108} ${ty - 76} Q${tx} ${ty - 108} ${tx - 108} ${ty - 76}Z" fill="${F("hab")}" stroke="#5B6470" stroke-width="1.2" filter="url(#${id}v3f)"/>
         ${[-76, -38, 0, 38, 76].map(dx => { const yy = ty - 101 - (dx === 0 ? 11 : Math.abs(dx) === 38 ? 8 : 0); return `<rect x="${tx + dx - 11}" y="${yy - 7}" width="22" height="13" rx="5" fill="${F("win")}" stroke="#334155" stroke-width="1.5"/><rect x="${tx + dx - 8}" y="${yy - 5}" width="7" height="4" rx="2" fill="#fff" opacity=".6"/>`; }).join("")}
         <!-- Eingang (Luftschleuse) -->
         ${shadow(tx + 6, ty + 2, 80, 50, .45)}
-        <path d="M${tx - 40} ${ty} L${tx - 40} ${ty - 54} Q${tx - 40} ${ty - 66} ${tx - 28} ${ty - 66} L${tx + 28} ${ty - 66} Q${tx + 40} ${ty - 66} ${tx + 40} ${ty - 54} L${tx + 40} ${ty}Z" fill="${F("hab")}" stroke="#5B6470" stroke-width="1.5"/>
+        <path d="M${tx - 40} ${ty} L${tx - 40} ${ty - 54} Q${tx - 40} ${ty - 66} ${tx - 28} ${ty - 66} L${tx + 28} ${ty - 66} Q${tx + 40} ${ty - 66} ${tx + 40} ${ty - 54} L${tx + 40} ${ty}Z" fill="${F("hab")}" stroke="#5B6470" stroke-width="1.5" filter="url(#${id}v3)"/>
         <path d="M${tx - 40} ${ty} L${tx - 40} ${ty - 54} Q${tx - 40} ${ty - 66} ${tx - 28} ${ty - 66} L${tx - 18} ${ty - 66} L${tx - 18} ${ty}Z" fill="#fff" opacity=".5"/>
         <circle cx="${tx + 2}" cy="${ty - 32}" r="21" fill="${F("met")}" stroke="#475569" stroke-width="2"/><circle cx="${tx + 2}" cy="${ty - 32}" r="15" fill="#334155"/><circle cx="${tx + 2}" cy="${ty - 36}" r="7" fill="${F("win")}"/>
         <rect x="${tx + 26}" y="${ty - 44}" width="7" height="12" rx="2" fill="#0F172A"/><circle cx="${tx + 29.5}" cy="${ty - 40}" r="2" fill="#22C55E"><animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></circle>
@@ -130,9 +130,9 @@
 
       /* ---------- Observatorium: Kuppel mit Spalt und Teleskop ---------- */
       { const [x, y] = POS.obs; mods += on("obs") ? `<g class="mod" data-mod="obs">${shadow(x + 10, y, 120, 120, .5)}
-          <rect x="${x - 56}" y="${y - 50}" width="112" height="50" fill="${F("hab")}" stroke="#5B6470" stroke-width="1.5"/><rect x="${x - 56}" y="${y - 50}" width="34" height="50" fill="#fff" opacity=".45"/>
+          <rect x="${x - 56}" y="${y - 50}" width="112" height="50" fill="${F("hab")}" stroke="#5B6470" stroke-width="1.5" filter="url(#${id}v3)"/><rect x="${x - 56}" y="${y - 50}" width="34" height="50" fill="#fff" opacity=".45"/>
           ${[-36, 0, 36].map(dx => `<rect x="${x + dx - 6}" y="${y - 34}" width="12" height="9" rx="2" fill="${F("win")}"/>`).join("")}
-          <path d="M${x - 62} ${y - 50} Q${x - 62} ${y - 118} ${x} ${y - 116} Q${x + 62} ${y - 118} ${x + 62} ${y - 50}Z" fill="${F("met")}" stroke="#5B6470" stroke-width="1.5"/>
+          <path d="M${x - 62} ${y - 50} Q${x - 62} ${y - 118} ${x} ${y - 116} Q${x + 62} ${y - 118} ${x + 62} ${y - 50}Z" fill="${F("met")}" stroke="#5B6470" stroke-width="1.5" filter="url(#${id}v3s)"/>
           <path d="M${x - 62} ${y - 50} Q${x - 62} ${y - 118} ${x} ${y - 116} L${x - 8} ${y - 50}Z" fill="#fff" opacity=".35"/>
           <path d="M${x + 4} ${y - 116} L${x + 22} ${y - 114} L${x + 22} ${y - 56} L${x + 4} ${y - 56}Z" fill="#0B1020"/>
           <g transform="rotate(-38 ${x + 13} ${y - 74})"><rect x="${x + 4}" y="${y - 150}" width="18" height="80" rx="3" fill="#E5E7EB" stroke="#64748B"/><rect x="${x + 2}" y="${y - 152}" width="22" height="10" rx="2" fill="#1F2937"/><rect x="${x + 4}" y="${y - 130}" width="18" height="6" fill="#3B82F6"/></g>
@@ -141,7 +141,7 @@
 
       /* ---------- Werkstatt: Halle mit offenem Tor, Roboterarm, Kisten ---------- */
       { const [x, y] = POS.werk; mods += on("werk") ? `<g class="mod" data-mod="werk">${shadow(x + 14, y, 170, 120, .5)}
-          <path d="M${x - 82} ${y} L${x - 82} ${y - 50} Q${x - 82} ${y - 98} ${x} ${y - 100} Q${x + 82} ${y - 98} ${x + 82} ${y - 50} L${x + 82} ${y}Z" fill="${F("shell")}"/>
+          <path d="M${x - 82} ${y} L${x - 82} ${y - 50} Q${x - 82} ${y - 98} ${x} ${y - 100} Q${x + 82} ${y - 98} ${x + 82} ${y - 50} L${x + 82} ${y}Z" fill="${F("shell")}" filter="url(#${id}v3s)"/>
           ${Array.from({ length: 7 }, (_, i) => `<path d="M${x - 72 + i * 24} ${y} L${x - 72 + i * 24} ${y - 60 - Math.sin(Math.PI * (i + .5) / 7) * 34}" stroke="#94A3B8" stroke-width="1.4" opacity=".6"/>`).join("")}
           <path d="M${x - 82} ${y} L${x - 82} ${y - 50} Q${x - 82} ${y - 98} ${x - 30} ${y - 99} L${x - 30} ${y}Z" fill="#fff" opacity=".4"/>
           <path d="M${x - 44} ${y} L${x - 44} ${y - 56} Q${x} ${y - 72} ${x + 44} ${y - 56} L${x + 44} ${y}Z" fill="#1E1A14"/>
@@ -158,7 +158,7 @@
           <ellipse cx="${x}" cy="${y}" rx="96" ry="20" fill="${F("pad")}" stroke="#57534E"/><ellipse cx="${x}" cy="${y}" rx="64" ry="13" fill="none" stroke="#FACC15" stroke-width="3" stroke-dasharray="14 8" opacity=".85"/><ellipse cx="${x}" cy="${y}" rx="96" ry="20" fill="none" stroke="#000" stroke-width="5" opacity=".15"/>
           ${shadow(x - 56, y, 20, 150, .45)}<g>${Array.from({ length: 8 }, (_, i) => `<path d="M${x - 66} ${y - 4 - i * 22} L${x - 48} ${y - 26 - i * 22} M${x - 48} ${y - 4 - i * 22} L${x - 66} ${y - 26 - i * 22}" stroke="#71717A" stroke-width="1.5"/>`).join("")}<path d="M${x - 66} ${y} L${x - 66} ${y - 180} M${x - 48} ${y} L${x - 48} ${y - 180}" stroke="#A1A1AA" stroke-width="4"/><path d="M${x - 48} ${y - 130} L${x - 10} ${y - 130}" stroke="#A1A1AA" stroke-width="4"/><circle cx="${x - 57}" cy="${y - 184}" r="3" fill="#EF4444"><animate attributeName="opacity" values="1;.1;1" dur="1.5s" repeatCount="indefinite"/></circle></g>
           ${shadow(x + 6, y - 2, 40, 140, .55)}
-          <g class="mrocket"><path d="M${x - 16} ${y - 18} L${x - 16} ${y - 140} Q${x} ${y - 196} ${x + 16} ${y - 140} L${x + 16} ${y - 18}Z" fill="${F("hab")}" stroke="#475569" stroke-width="1.5"/>
+          <g class="mrocket"><path d="M${x - 16} ${y - 18} L${x - 16} ${y - 140} Q${x} ${y - 196} ${x + 16} ${y - 140} L${x + 16} ${y - 18}Z" fill="${F("hab")}" stroke="#475569" stroke-width="1.5" filter="url(#${id}v3)"/>
             <path d="M${x - 16} ${y - 18} L${x - 16} ${y - 140} Q${x - 10} ${y - 168} ${x} ${y - 178} L${x - 4} ${y - 18}Z" fill="#fff" opacity=".55"/>
             <path d="M${x - 16} ${y - 60} L${x + 16} ${y - 60} L${x + 16} ${y - 18} L${x - 16} ${y - 18}Z" fill="#1F2937" opacity=".85"/><rect x="${x - 16}" y="${y - 100}" width="32" height="5" fill="#E11D48"/>
             <circle cx="${x}" cy="${y - 124}" r="6" fill="${F("glass")}" stroke="#475569" stroke-width="1.5"/>
@@ -179,7 +179,7 @@
     const cr = [[90, 430, 46], [520, 612, 70], [770, 610, 104], [1150, 432, 40], [250, 612, 52], [985, 592, 62], [700, 392, 30], [420, 392, 22], [1010, 380, 26], [190, 372, 18]];
     const rk = [[200, 384, 7], [540, 402, 9], [940, 404, 8], [52, 540, 13], [1160, 575, 15], [360, 560, 10], [640, 600, 12], [1100, 410, 6], [30, 395, 6]];
     return `<svg viewBox="0 0 1200 640" xmlns="http://www.w3.org/2000/svg" font-family="Bricolage Grotesque, Atkinson Hyperlegible, sans-serif" class="moon-scene">
-  <defs>
+  <defs>${window.AL_FX ? window.AL_FX.defs(id).replace(/<pattern id="[^"]*grain"[\s\S]*?<\/pattern>/, "") : ""}
     <filter id="${id}blur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
     <linearGradient id="${id}ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9C978F"/><stop offset=".3" stop-color="#7D7870"/><stop offset="1" stop-color="#36332F"/></linearGradient>
     <linearGradient id="${id}far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E8980"/><stop offset="1" stop-color="#5A5650"/></linearGradient>
@@ -206,7 +206,7 @@
     <radialGradient id="${id}atm" cx=".5" cy=".5" r=".5"><stop offset=".78" stop-color="#60A5FA" stop-opacity="0"/><stop offset=".84" stop-color="#93C5FD" stop-opacity=".55"/><stop offset="1" stop-color="#60A5FA" stop-opacity="0"/></radialGradient>
     <linearGradient id="${id}berm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B6B0A6"/><stop offset=".55" stop-color="#857F76"/><stop offset="1" stop-color="#4E4A44"/></linearGradient>
     <filter id="${id}dust"><feColorMatrix type="saturate" values=".72"/></filter>
-    <mask id="${id}mm"><g>${mods}</g></mask>
+    <mask id="${id}mm"><g>${mods.replace(/ filter="[^"]*"/g, "")}</g></mask>
     <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2B28" stop-opacity="0"/><stop offset="1" stop-color="#2E2B28"/></linearGradient>
   </defs>
   <rect width="1200" height="640" fill="#010208"/>
