@@ -433,5 +433,10 @@
   "file": "s_uranus_3-d0fb47.mp3",
   "text": "Der Planet liegt auf der Seite und rollt so um die Sonne.",
   "v": 2
+ },
+ "r_flamme": {
+  "file": "r_flamme-74c253.mp3",
+  "text": "Wow, du hast die Sonne gescannt! Dafür bekommst du den Flammen-Anzug. Du findest ihn in deinem Quartier im Schrank.",
+  "v": 2
  }
 }
