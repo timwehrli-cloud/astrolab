@@ -1,66 +1,312 @@
 {
  "hallo": {
-  "file": "hallo-e5704f.mp3",
-  "text": "Hallo! Ich bin Kosmo, dein Bordcomputer. Ich zeige dir, wie Astrolab geht."
+  "file": "hallo-5986fb.mp3",
+  "text": "Hallo! Ich bin Kosmo, dein Bordcomputer. Ich zeige dir, wie Astrolab geht.",
+  "v": 2
  },
  "erde": {
-  "file": "erde-68713d.mp3",
-  "text": "Siehst du die blaue Kugel? Das ist die Erde. Tippe auf die Erde!"
+  "file": "erde-8231e3.mp3",
+  "text": "Siehst du die blaue Kugel? Das ist die Erde. Tippe auf die Erde!",
+  "v": 2
  },
  "scan_erde": {
-  "file": "scan_erde-b2a895.mp3",
-  "text": "Gefunden! Aber wir wissen noch nichts über sie. Starte den Scanner: Tippe auf «Scannen»."
+  "file": "scan_erde-9510cb.mp3",
+  "text": "Gefunden! Aber wir wissen noch nichts über sie. Starte den Scanner: Tippe auf «Scannen».",
+  "v": 2
  },
  "lesen": {
-  "file": "lesen-77e1ec.mp3",
-  "text": "Scan fertig! Jetzt siehst du alles über die Erde, und du hast Sterne bekommen. Lies die Infos und schliesse dann das Fenster mit dem Kreuz."
+  "file": "lesen-1faf8c.mp3",
+  "text": "Scan fertig! Jetzt siehst du alles über die Erde, und du hast Sterne bekommen. Lies die Infos und schliesse dann das Fenster mit dem Kreuz.",
+  "v": 2
  },
  "planeten": {
-  "file": "planeten-337a68.mp3",
-  "text": "Jetzt fliegen wir weiter weg. Tippe unten auf «Planeten»."
+  "file": "planeten-07b42c.mp3",
+  "text": "Jetzt fliegen wir weiter weg. Tippe unten auf «Planeten».",
+  "v": 2
  },
  "ziele": {
-  "file": "ziele-6e3635.mp3",
-  "text": "So gross ist unser Sonnensystem! Tippe jetzt auf «Reiseziele»."
+  "file": "ziele-f42a36.mp3",
+  "text": "So gross ist unser Sonnensystem! Tippe jetzt auf «Reiseziele».",
+  "v": 2
  },
  "mond": {
-  "file": "mond-b97ca2.mp3",
-  "text": "Tippe in der Liste auf «Mond»."
+  "file": "mond-279b37.mp3",
+  "text": "Tippe in der Liste auf «Mond».",
+  "v": 2
  },
  "scan_mond": {
-  "file": "scan_mond-f3891f.mp3",
-  "text": "Scanne jetzt den Mond!"
+  "file": "scan_mond-e3a3e7.mp3",
+  "text": "Scanne jetzt den Mond!",
+  "v": 2
  },
  "quiz1": {
-  "file": "quiz1-88f2e7.mp3",
-  "text": "Wie viele Monde hat die Erde? Einer, zwei, oder zehn?"
+  "file": "quiz1-f52a72.mp3",
+  "text": "Wie viele Monde hat die Erde? Einer, zwei, oder zehn?",
+  "v": 2
  },
  "quiz2": {
-  "file": "quiz2-54f789.mp3",
-  "text": "Was ist die Sonne? Ein Stern, ein Planet, oder ein Mond?"
+  "file": "quiz2-711530.mp3",
+  "text": "Was ist die Sonne? Ein Stern, ein Planet, oder ein Mond?",
+  "v": 2
  },
  "quiz3": {
-  "file": "quiz3-c8c04b.mp3",
-  "text": "Wie lange dauert ein Erdjahr in Astrolab? Eine Minute, eine Stunde, oder einen Tag?"
+  "file": "quiz3-6939f2.mp3",
+  "text": "Wie lange dauert ein Erdjahr in Astrolab? Eine Minute, eine Stunde, oder einen Tag?",
+  "v": 2
  },
  "richtig": {
-  "file": "richtig-2e914c.mp3",
-  "text": "Richtig!"
+  "file": "richtig-9d3b1e.mp3",
+  "text": "Richtig!",
+  "v": 2
  },
  "fast": {
-  "file": "fast-bec462.mp3",
-  "text": "Fast! Versuch es nochmal."
+  "file": "fast-8d8521.mp3",
+  "text": "Fast! Versuch es nochmal.",
+  "v": 2
  },
  "station": {
-  "file": "station-a53e50.mp3",
-  "text": "Zum Schluss: Tippe unten rechts auf die Raumstation."
+  "file": "station-c0a9c2.mp3",
+  "text": "Zum Schluss: Tippe unten rechts auf die Raumstation.",
+  "v": 2
  },
  "station2": {
-  "file": "station2-3cc47c.mp3",
-  "text": "Das ist deine Raumstation! Hier kannst du dich umziehen und die Station ausbauen. Tippe auf «Zurück ins All»."
+  "file": "station2-95dd6d.mp3",
+  "text": "Das ist deine Raumstation! Hier kannst du dich umziehen und die Station ausbauen. Tippe auf «Zurück ins All».",
+  "v": 2
  },
  "fertig": {
-  "file": "fertig-e2e9dc.mp3",
-  "text": "Mission eins geschafft! Du bekommst zehn Sterne. Wenn alle Kinder deiner Klasse es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!"
+  "file": "fertig-8b57ab.mp3",
+  "text": "Mission eins geschafft! Du bekommst zehn Sterne. Wenn alle Kinder deiner Klasse es geschafft haben, baut ihr zusammen eine Basis auf dem Mond!",
+  "v": 2
+ },
+ "g_bordcomputer": {
+  "file": "g_bordcomputer-fa2643.mp3",
+  "text": "Ein Bordcomputer ist der Computer in einem Raumschiff. Er rechnet, steuert und sagt Bescheid, wenn etwas wichtig ist. So einer bin ich!",
+  "v": 2
+ },
+ "g_planet": {
+  "file": "g_planet-f5c058.mp3",
+  "text": "Ein Planet ist eine grosse Kugel, die um einen Stern kreist. Er leuchtet nicht selbst, sondern wird von der Sonne angestrahlt. Auch die Erde ist ein Planet.",
+  "v": 2
+ },
+ "g_zwergplanet": {
+  "file": "g_zwergplanet-ebbaf7.mp3",
+  "text": "Ein Zwergplanet ist rund wie ein Planet, aber viel kleiner. Pluto und Ceres sind Zwergplaneten.",
+  "v": 2
+ },
+ "g_stern": {
+  "file": "g_stern-e8a259.mp3",
+  "text": "Ein Stern ist eine riesige, glühend heisse Kugel aus Gas. Er leuchtet selbst. Auch unsere Sonne ist ein Stern, sie ist nur viel näher als alle anderen.",
+  "v": 2
+ },
+ "g_mond": {
+  "file": "g_mond-0c0e12.mp3",
+  "text": "Ein Mond ist ein Himmelskörper, der um einen Planeten kreist. Die Erde hat einen Mond, Jupiter hat fast hundert!",
+  "v": 2
+ },
+ "g_komet": {
+  "file": "g_komet-2c170c.mp3",
+  "text": "Ein Komet ist wie ein schmutziger Schneeball aus Eis, Staub und Gestein. Kommt er nahe an die Sonne, bekommt er einen langen, leuchtenden Schweif.",
+  "v": 2
+ },
+ "g_asteroid": {
+  "file": "g_asteroid-f647da.mp3",
+  "text": "Ein Asteroid ist ein grosser Felsbrocken, der um die Sonne kreist. Manche sind so klein wie ein Haus, andere so gross wie ein ganzes Land.",
+  "v": 2
+ },
+ "g_asteroidenguertel": {
+  "file": "g_asteroidenguertel-f2106a.mp3",
+  "text": "Der Asteroidengürtel ist ein breiter Ring aus vielen Felsbrocken zwischen Mars und Jupiter. Die Brocken sind aber weit voneinander entfernt.",
+  "v": 2
+ },
+ "g_kuiperguertel": {
+  "file": "g_kuiperguertel-69d5c1.mp3",
+  "text": "Der Kuipergürtel ist ein Ring aus Eisbrocken weit draussen hinter dem Neptun. Dort kreist auch Pluto.",
+  "v": 2
+ },
+ "g_oort": {
+  "file": "g_oort-8c56c7.mp3",
+  "text": "Die Oortsche Wolke ist eine riesige Wolke aus Eisbrocken ganz am Rand unseres Sonnensystems. Von dort kommen manche Kometen.",
+  "v": 2
+ },
+ "g_galaxie": {
+  "file": "g_galaxie-838fb2.mp3",
+  "text": "Eine Galaxie ist eine riesige Sammlung aus Milliarden Sternen, Gas und Staub. Unsere Galaxie heisst Milchstrasse.",
+  "v": 2
+ },
+ "g_milchstrasse": {
+  "file": "g_milchstrasse-ee8860.mp3",
+  "text": "Die Milchstrasse ist unsere Galaxie. In einer dunklen Nacht sieht man sie als hellen, milchigen Streifen am Himmel.",
+  "v": 2
+ },
+ "g_lichtjahr": {
+  "file": "g_lichtjahr-6849ad.mp3",
+  "text": "Ein Lichtjahr ist keine Zeit, sondern eine Strecke: So weit fliegt das Licht in einem Jahr. Das sind fast zehn Billionen Kilometer!",
+  "v": 2
+ },
+ "g_sonnensystem": {
+  "file": "g_sonnensystem-55e008.mp3",
+  "text": "Das Sonnensystem ist unsere Sonne mit allem, was um sie kreist: acht Planeten, ihre Monde, Zwergplaneten, Asteroiden und Kometen.",
+  "v": 2
+ },
+ "g_universum": {
+  "file": "g_universum-7a74c1.mp3",
+  "text": "Das Universum ist alles, was es gibt: alle Sterne, Galaxien und Planeten und der riesige leere Raum dazwischen.",
+  "v": 2
+ },
+ "g_umlaufbahn": {
+  "file": "g_umlaufbahn-175b40.mp3",
+  "text": "Die Umlaufbahn ist der Weg, auf dem ein Planet oder ein Mond immer wieder um etwas herumfliegt.",
+  "v": 2
+ },
+ "g_umlaufzeit": {
+  "file": "g_umlaufzeit-74bbf1.mp3",
+  "text": "Die Umlaufzeit sagt, wie lange es dauert, bis ein Planet einmal ganz um die Sonne geflogen ist. Bei der Erde ist das ein Jahr.",
+  "v": 2
+ },
+ "g_atmosphaere": {
+  "file": "g_atmosphaere-6b45a1.mp3",
+  "text": "Die Atmosphäre ist die Lufthülle um einen Planeten. Sie schützt die Erde, und wir können darin atmen.",
+  "v": 2
+ },
+ "g_schwerkraft": {
+  "file": "g_schwerkraft-6c88e5.mp3",
+  "text": "Die Schwerkraft ist eine unsichtbare Kraft, die Dinge zueinander zieht. Darum fällt ein Ball auf den Boden, und der Mond bleibt bei der Erde.",
+  "v": 2
+ },
+ "g_schwerelos": {
+  "file": "g_schwerelos-5d7f2a.mp3",
+  "text": "In der Schwerelosigkeit schwebt alles. In der Raumstation fallen alle zusammen mit der Station um die Erde herum, darum fühlt sich alles ganz leicht an.",
+  "v": 2
+ },
+ "g_krater": {
+  "file": "g_krater-0ac9e7.mp3",
+  "text": "Ein Krater ist ein grosses, rundes Loch. Es entsteht, wenn ein Felsbrocken aus dem All mit voller Wucht einschlägt.",
+  "v": 2
+ },
+ "g_gasriese": {
+  "file": "g_gasriese-266a9b.mp3",
+  "text": "Ein Gasriese ist ein riesiger Planet, der vor allem aus Gas besteht. Er hat keinen festen Boden. Jupiter und Saturn sind Gasriesen.",
+  "v": 2
+ },
+ "g_eisriese": {
+  "file": "g_eisriese-89f16e.mp3",
+  "text": "Ein Eisriese ist ein grosser, kalter Planet aus Gas und viel gefrorenem Wasser. Uranus und Neptun sind Eisriesen.",
+  "v": 2
+ },
+ "g_vulkan": {
+  "file": "g_vulkan-1d2a4a.mp3",
+  "text": "Ein Vulkan ist ein Berg, aus dem heisses, flüssiges Gestein aus dem Inneren eines Planeten herauskommen kann.",
+  "v": 2
+ },
+ "g_raumsonde": {
+  "file": "g_raumsonde-1e4fca.mp3",
+  "text": "Eine Raumsonde ist ein Raumschiff ohne Menschen, wie ein fliegender Roboter. Sie fliegt zu fernen Planeten, macht Fotos und funkt sie zur Erde.",
+  "v": 2
+ },
+ "g_raumstation": {
+  "file": "g_raumstation-9e6e9b.mp3",
+  "text": "Eine Raumstation ist wie ein grosses Haus im Weltall, das um die Erde kreist. Dort wohnen und forschen Astronautinnen und Astronauten.",
+  "v": 2
+ },
+ "g_astronaut": {
+  "file": "g_astronaut-e9087e.mp3",
+  "text": "Astronautinnen und Astronauten sind Menschen, die ins Weltall fliegen. Sie trainieren dafür viele Jahre lang.",
+  "v": 2
+ },
+ "g_teleskop": {
+  "file": "g_teleskop-e283e2.mp3",
+  "text": "Ein Teleskop ist ein starkes Fernrohr. Damit sieht man weit entfernte Planeten und Sterne viel grösser und heller.",
+  "v": 2
+ },
+ "g_observatorium": {
+  "file": "g_observatorium-22f459.mp3",
+  "text": "Ein Observatorium ist ein Gebäude mit einem grossen Teleskop. Das Dach lässt sich öffnen, damit man in den Himmel schauen kann.",
+  "v": 2
+ },
+ "g_rakete": {
+  "file": "g_rakete-b20f2b.mp3",
+  "text": "Eine Rakete stösst heisses Gas mit riesiger Kraft nach unten aus. Dadurch fliegt sie nach oben, und zwar schnell genug, um ins All zu kommen.",
+  "v": 2
+ },
+ "g_satellit": {
+  "file": "g_satellit-30776c.mp3",
+  "text": "Ein Satellit kreist um einen Planeten. Der Mond ist ein natürlicher Satellit. Menschen haben auch Satelliten gebaut, zum Beispiel für Wetterbilder.",
+  "v": 2
+ },
+ "g_durchmesser": {
+  "file": "g_durchmesser-2daf20.mp3",
+  "text": "Der Durchmesser ist die Strecke quer durch eine Kugel, genau durch die Mitte. So misst man, wie gross ein Planet ist.",
+  "v": 2
+ },
+ "g_temperatur": {
+  "file": "g_temperatur-09f117.mp3",
+  "text": "Die Temperatur sagt, wie warm oder kalt etwas ist. Man misst sie in Grad.",
+  "v": 2
+ },
+ "g_modul": {
+  "file": "g_modul-b5ee61.mp3",
+  "text": "Ein Modul ist ein Bauteil, das man an eine Station anbauen kann, ein bisschen wie ein Legostein.",
+  "v": 2
+ },
+ "g_solar": {
+  "file": "g_solar-db9ac9.mp3",
+  "text": "Solarzellen machen aus Sonnenlicht Strom. Die grossen blauen Flügel an der Raumstation sind voll davon.",
+  "v": 2
+ },
+ "g_scanner": {
+  "file": "g_scanner-924760.mp3",
+  "text": "Ein Scanner tastet etwas mit unsichtbaren Strahlen ab und sammelt so Daten darüber. Ich benutze ihn, um Planeten zu untersuchen.",
+  "v": 2
+ },
+ "g_logbuch": {
+  "file": "g_logbuch-e1872b.mp3",
+  "text": "Im Logbuch schreibt man auf, was auf einer Reise passiert. In deinem Logbuch stehen alle Himmelskörper, die du schon entdeckt hast.",
+  "v": 2
+ },
+ "g_mission": {
+  "file": "g_mission-3d9c6f.mp3",
+  "text": "Eine Mission ist ein wichtiger Auftrag mit einem Ziel. Man arbeitet daran, bis man das Ziel erreicht hat.",
+  "v": 2
+ },
+ "g_mondstein": {
+  "file": "g_mondstein-f3c9ea.mp3",
+  "text": "Mondsteine sammelt eure ganze Klasse gemeinsam. Für jede Entdeckung, jede Mission und jeden Posten gibt es einen. Damit wird eure Mondbasis ausgebaut.",
+  "v": 2
+ },
+ "g_superhaufen": {
+  "file": "g_superhaufen-a54840.mp3",
+  "text": "Ein Superhaufen ist eine riesige Gruppe aus tausenden Galaxien. Unsere Milchstrasse gehört zum Superhaufen Laniakea.",
+  "v": 2
+ },
+ "g_supernova": {
+  "file": "g_supernova-b9bf11.mp3",
+  "text": "Eine Supernova ist die gewaltige Explosion eines riesigen Sterns am Ende seines Lebens. Sie leuchtet kurz heller als eine ganze Galaxie.",
+  "v": 2
+ },
+ "g_schwarzesloch": {
+  "file": "g_schwarzesloch-f2a006.mp3",
+  "text": "Ein Schwarzes Loch zieht alles so stark an, dass nicht einmal Licht entkommen kann. Darum ist es schwarz.",
+  "v": 2
+ },
+ "g_sternbild": {
+  "file": "g_sternbild-7e60c7.mp3",
+  "text": "Ein Sternbild ist eine Gruppe von Sternen, die man in Gedanken zu einem Bild verbindet, zum Beispiel zu einem Jäger oder einem Bären.",
+  "v": 2
+ },
+ "g_hologramm": {
+  "file": "g_hologramm-4258c1.mp3",
+  "text": "Ein Hologramm ist ein Bild aus Licht, das in der Luft zu schweben scheint.",
+  "v": 2
+ },
+ "g_milliarde": {
+  "file": "g_milliarde-301df9.mp3",
+  "text": "Eine Milliarde ist tausend Millionen. Das ist eine Eins mit neun Nullen!",
+  "v": 2
+ },
+ "g_gewaechshaus": {
+  "file": "g_gewaechshaus-3e8c65.mp3",
+  "text": "Ein Gewächshaus ist ein Haus aus Glas für Pflanzen. Drinnen ist es warm und hell, darum wachsen sie gut.",
+  "v": 2
  }
 }
