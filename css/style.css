@@ -208,7 +208,7 @@ label.f .input { margin-top: 6px; font-weight: 400; }
 .st-map .mod { cursor: pointer; transition: filter .2s; }
 .st-map .mod:hover { filter: brightness(1.25) drop-shadow(0 0 10px rgba(255,213,74,.6)); }
 .quarters { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 18px; max-width: 1100px; margin: 0 auto; }
-.room { position: sticky; top: 0; align-self: start; height: min(540px, 72vh); border-radius: 24px; overflow: hidden; border: 2px solid var(--line); background: linear-gradient(180deg, #2A3170, #1A2052); min-height: 380px; display: flex; align-items: flex-end; justify-content: center; }
+.room { position: sticky; top: 0; align-self: start; aspect-ratio: 400 / 520; height: auto; max-height: 78vh; border-radius: 24px; overflow: hidden; border: 2px solid var(--line); background: linear-gradient(180deg, #2A3170, #1A2052); min-height: 380px; display: flex; align-items: flex-end; justify-content: center; }
 .room .window { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 62%; aspect-ratio: 1.6; border-radius: 40px; border: 8px solid #48518F; background: radial-gradient(circle at 70% 40%, #3B82F6 0 9%, transparent 10%), radial-gradient(circle at 70% 40%, #93C5FD 0 12%, transparent 13%), #050816; box-shadow: inset 0 0 30px rgba(0,0,0,.6); overflow: hidden; }
 .room .window::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(1px 1px at 20px 20px, #fff 50%, transparent 51%), radial-gradient(1.4px 1.4px at 70px 50px, #fff 50%, transparent 51%); background-size: 90px 70px; opacity: .8; }
 .room .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: repeating-linear-gradient(90deg, #39407A 0 60px, #333A70 60px 120px); border-top: 4px solid #4A5296; }
@@ -294,3 +294,20 @@ table.kids .kn .face svg { width: 100%; height: 100%; }
 .hair[aria-pressed="true"] small { color: var(--gold); }
 .skin.hcol { width: 38px; height: 38px; }
 .model svg { width: 62px; height: 62px; }
+
+/* Raumstation (realistisch) */
+.st-map { display: block; margin: -16px -18px -24px; }
+.st-map svg { width: 100%; height: calc(100vh - 130px); display: block; }
+.st-scene .mod, .st-scene .tag { cursor: pointer; }
+.st-scene .mod { transition: filter .2s; }
+.st-scene .mod:hover { filter: brightness(1.12) drop-shadow(0 0 12px rgba(255,213,74,.8)); }
+.st-scene .tag:hover rect { fill: #FFD54A; } .st-scene .tag:hover text { fill: #2A1A00; }
+.st-float { animation: stfloat 9s ease-in-out infinite; transform-box: view-box; transform-origin: 50% 40%; }
+@keyframes stfloat { 50% { transform: translateY(-6px) rotate(-.6deg); } }
+.room { background: #0B0F24; }
+.room .room-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.room .who { position: absolute; left: 50%; bottom: 7%; width: 44%; margin: 0; transform: translateX(-50%); animation: zerog 6s ease-in-out infinite; }
+@keyframes zerog { 0%, 100% { transform: translateX(-50%) translateY(0) rotate(-3deg); } 50% { transform: translateX(-50%) translateY(-14px) rotate(3deg); } }
+.room .bal { z-index: 2; }
+.station-btn svg { width: 104px; height: 70px; }
+.station.dark { background: #02040E; }

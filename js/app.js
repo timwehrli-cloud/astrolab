@@ -17,7 +17,6 @@
 
   /* ---------- Grafiken ---------- */
   const logoSvg = () => `<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="17" fill="#8B5CF6"/><path d="M19 28 Q32 22 45 30" stroke="#C4B5FD" stroke-width="3" fill="none" opacity=".7"/><circle cx="26" cy="38" r="3" fill="#6D28D9"/><ellipse cx="32" cy="34" rx="29" ry="8" fill="none" stroke="#FFD54A" stroke-width="3.5" transform="rotate(-18 32 34)"/><path d="M15 34 a17 17 0 0 0 34 0" fill="#8B5CF6"/><path d="M52 6 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#FFD54A"/></svg>`;
-  const stationIcon = () => `<svg viewBox="0 0 120 80"><rect x="4" y="30" width="30" height="20" rx="2" fill="#3B5BDB" stroke="#A5B4FC" stroke-width="2"/><path d="M14 30v20M24 30v20" stroke="#A5B4FC" stroke-width="1.5"/><rect x="86" y="30" width="30" height="20" rx="2" fill="#3B5BDB" stroke="#A5B4FC" stroke-width="2"/><path d="M96 30v20M106 30v20" stroke="#A5B4FC" stroke-width="1.5"/><rect x="34" y="37" width="52" height="6" fill="#94A3B8"/><ellipse cx="60" cy="40" rx="22" ry="17" fill="#E2E8F0" stroke="#64748B" stroke-width="2.5"/><circle cx="52" cy="38" r="4" fill="#38BDF8"/><circle cx="64" cy="38" r="4" fill="#38BDF8"/><rect x="55" y="10" width="10" height="14" rx="3" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/><circle cx="60" cy="8" r="3" fill="#F43F5E"/><rect x="52" y="55" width="16" height="10" rx="3" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/></svg>`;
   function rocketSvg(withKid) {
     const head = withKid && S.me ? A.head(ex().avatar, ex().outfit).replace("<svg ", '<svg x="36" y="88" width="48" height="48" ') : "";
     return `<svg viewBox="0 0 120 320" xmlns="http://www.w3.org/2000/svg">
@@ -217,7 +216,7 @@
         <div class="chips">${D.LEVELS.map((L, i) => `<button type="button" class="chip" data-l="${i}" title="${esc(L.name)}">${esc(L.short)}</button>`).join("")}</div>
       </div></div>
       <button class="btn goto-btn" type="button" id="goto">🔭 Ziele</button>
-      <div class="hud hud-br"><button class="station-btn" type="button" id="st">${stationIcon()}Raumstation</button></div>
+      <div class="hud hud-br"><button class="station-btn" type="button" id="st">${window.AL_STATION.icon()}Raumstation</button></div>
       <div id="panelHost"></div>`;
     const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: id => openPanel(id), onView: updHud });
     const sl = $("#zr");
@@ -319,14 +318,6 @@
   /* =================================================================
      6) Raumstation
      ================================================================= */
-  const stationMap = () => `<svg viewBox="0 0 900 460" xmlns="http://www.w3.org/2000/svg" font-family="Bricolage Grotesque, sans-serif">
-    <g opacity=".9"><rect x="20" y="190" width="150" height="80" rx="6" fill="#2643A8" stroke="#A5B4FC" stroke-width="3"/>${[50, 80, 110, 140].map(x => `<path d="M${x} 190v80" stroke="#A5B4FC" stroke-width="2"/>`).join("")}<path d="M20 230h150" stroke="#A5B4FC" stroke-width="2"/>
-    <rect x="730" y="190" width="150" height="80" rx="6" fill="#2643A8" stroke="#A5B4FC" stroke-width="3"/>${[760, 790, 820, 850].map(x => `<path d="M${x} 190v80" stroke="#A5B4FC" stroke-width="2"/>`).join("")}<path d="M730 230h150" stroke="#A5B4FC" stroke-width="2"/></g>
-    <rect x="170" y="222" width="560" height="16" fill="#94A3B8" stroke="#475569" stroke-width="3"/>
-    <g class="mod" data-tab="quarters"><rect x="190" y="150" width="170" height="160" rx="40" fill="#E2E8F0" stroke="#475569" stroke-width="4"/><circle cx="245" cy="215" r="18" fill="#38BDF8" stroke="#475569" stroke-width="3"/><circle cx="305" cy="215" r="18" fill="#38BDF8" stroke="#475569" stroke-width="3"/><rect x="215" y="250" width="120" height="34" rx="10" fill="#FFD54A"/><text x="275" y="273" font-size="20" font-weight="800" text-anchor="middle" fill="#2A1A00">Quartier</text></g>
-    <g class="mod" data-tab="missions"><circle cx="450" cy="230" r="105" fill="#F1F5F9" stroke="#475569" stroke-width="4"/><circle cx="450" cy="200" r="40" fill="#1E293B" stroke="#475569" stroke-width="4"/><path d="M425 200 q25 -30 50 0" stroke="#3DDC97" stroke-width="4" fill="none"/><circle cx="450" cy="200" r="6" fill="#3DDC97"/><rect x="345" y="262" width="210" height="34" rx="10" fill="#FFD54A"/><text x="450" y="285" font-size="20" font-weight="800" text-anchor="middle" fill="#2A1A00">Missionskontrolle</text><rect x="440" y="95" width="20" height="30" fill="#CBD5E1" stroke="#475569" stroke-width="3"/><circle cx="450" cy="88" r="9" fill="#F43F5E"/></g>
-    <g class="mod" data-tab="log"><rect x="540" y="150" width="170" height="160" rx="40" fill="#E2E8F0" stroke="#475569" stroke-width="4"/><rect x="575" y="180" width="100" height="62" rx="8" fill="#8B5CF6" stroke="#475569" stroke-width="3"/><path d="M625 186v50" stroke="#C4B5FD" stroke-width="3"/><rect x="565" y="250" width="120" height="34" rx="10" fill="#FFD54A"/><text x="625" y="273" font-size="20" font-weight="800" text-anchor="middle" fill="#2A1A00">Logbuch</text></g>
-    <text x="450" y="380" font-size="18" text-anchor="middle" fill="#A5B0E0">Tipp auf ein Modul</text></svg>`;
   function openStation(tab) {
     closePanel(); closeGoto();
     const el = document.createElement("div"); el.className = "station"; el.id = "station";
@@ -337,8 +328,9 @@
     $(".x", el).onclick = () => { el.remove(); refreshMe(); };
     const show = t => {
       $$(".tab", el).forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+      el.classList.toggle("dark", t === "map");
       const B = $("#stb", el);
-      if (t === "map") { B.innerHTML = `<div class="st-map">${stationMap()}</div>`; $$(".mod", B).forEach(m => m.onclick = () => show(m.dataset.tab)); }
+      if (t === "map") { B.innerHTML = `<div class="st-map">${window.AL_STATION.scene()}</div>`; $$(".mod, .tag", B).forEach(m => m.onclick = () => show(m.dataset.tab)); }
       if (t === "quarters") quarters(B);
       if (t === "missions") B.innerHTML = `<div class="missions"><h2>Missionskontrolle</h2><p class="mute">Hier startest du bald Missionen auf Planeten, Monden und Kometen. ${esc(LP_NAME)} schaltet sie nach und nach frei.</p>
         ${D.all().filter(o => o.mission).map(o => `<div class="mission"><span class="ic" style="width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span><div><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span style="margin-left:auto">🔒</span></div>`).join("")}</div>`;
@@ -357,7 +349,7 @@
   function quarters(B) {
     const e = ex();
     const paint = () => {
-      B.innerHTML = `<div class="quarters"><div class="room"><div class="window"></div><div class="floor"></div><span class="pill bal">⭐ ${balance()}</span><div class="who">${A.svg(e.avatar, e.outfit)}</div></div>
+      B.innerHTML = `<div class="quarters"><div class="room">${window.AL_STATION.room()}<span class="pill bal">⭐ ${balance()}</span><div class="who">${A.svg(e.avatar, e.outfit)}</div></div>
         <div class="shop">${Object.entries(D.SHOP).map(([cat, c]) => `<h3>${esc(c.name)}</h3><div class="items">${c.items.map(([id, n, p, v]) => {
           const on = (e.outfit[cat] || c.items[0][0]) === id, own = owns(cat, id);
           const sw = cat === "suit" ? `<span class="sw" style="background:${v === "galaxy" ? "linear-gradient(135deg,#2B1B6B,#6D3FD6,#1E3A8A)" : v}"></span>` : cat === "visor" ? `<span class="sw" style="background:${v === "mirror" ? "linear-gradient(135deg,#F8FAFC,#64748B)" : v}"></span>` : `<span class="sw" style="background:#1C2560">${v === "ch" ? "🇨🇭" : cat === "hat" ? ({ antenne: "📡", lampe: "🔦", ohren: "🐱", propeller: "🌀", krone: "👑" }[v] || "–") : cat === "pet" ? ({ robo: "🤖", alien: "👽", katze: "🐈", ufo: "🛸" }[v] || "–") : (v || "–")}</span>`;

@@ -1,0 +1,172 @@
+/* =====================================================================
+   Astrolab · Raumstation (realistische SVG-Grafiken)
+   AL_STATION.scene()  – Übersicht mit klickbaren Modulen (data-tab)
+   AL_STATION.icon()   – kleines Symbol für den Knopf unten rechts
+   AL_STATION.room()   – Innenraum des Quartiers
+   ===================================================================== */
+(function () {
+  let uid = 0;
+  const R = (a, b, s) => { let x = s; return () => (x = (x * 9301 + 49297) % 233280) / 233280 * (b - a) + a; };
+
+  /* Gemeinsame Verläufe */
+  function defs(id) {
+    return `
+    <linearGradient id="${id}mod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D1DC"/><stop offset=".18" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#E5E9EF"/><stop offset=".8" stop-color="#9AA5B4"/><stop offset="1" stop-color="#5E6878"/></linearGradient>
+    <linearGradient id="${id}modv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9D1DC"/><stop offset=".22" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#E5E9EF"/><stop offset=".82" stop-color="#9AA5B4"/><stop offset="1" stop-color="#5E6878"/></linearGradient>
+    <linearGradient id="${id}met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2E8F0"/><stop offset=".5" stop-color="#94A3B8"/><stop offset="1" stop-color="#475569"/></linearGradient>
+    <linearGradient id="${id}sol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B3F8F"/><stop offset=".45" stop-color="#3D5BC4"/><stop offset=".55" stop-color="#6F8BE8"/><stop offset=".62" stop-color="#3D5BC4"/><stop offset="1" stop-color="#1E2C6B"/></linearGradient>
+    <pattern id="${id}cell" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="none" stroke="#9FB3E8" stroke-width=".45" opacity=".55"/></pattern>
+    <pattern id="${id}lat" width="16" height="22" patternUnits="userSpaceOnUse"><path d="M0 0 L16 22 M16 0 L0 22" stroke="#64748B" stroke-width="1.4"/></pattern>
+    <linearGradient id="${id}gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#92400E"/><stop offset=".4" stop-color="#F59E0B"/><stop offset=".6" stop-color="#FDE68A"/><stop offset="1" stop-color="#B45309"/></linearGradient>
+    <linearGradient id="${id}rad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F1F5F9"/><stop offset="1" stop-color="#94A3B8"/></linearGradient>
+    <radialGradient id="${id}win" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#9BD3FF"/><stop offset=".6" stop-color="#2563EB"/><stop offset="1" stop-color="#0B1E4D"/></radialGradient>
+    <filter id="${id}glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  }
+
+  /* Zylinder-Modul (waagrecht) mit Rippen und Isolationsmatten */
+  function moduleH(id, x, y, w, h, ribs) {
+    let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h * .18}" fill="url(#${id}mod)" stroke="#475569" stroke-width="1.2"/>`;
+    for (let i = 1; i < ribs; i++) { const xx = x + w * i / ribs; s += `<line x1="${xx}" y1="${y + 2}" x2="${xx}" y2="${y + h - 2}" stroke="#7C8796" stroke-width="1" opacity=".55"/>`; }
+    s += `<rect x="${x + w * .12}" y="${y + h * .58}" width="${w * .22}" height="${h * .26}" rx="2" fill="#E8E2D0" opacity=".75"/><rect x="${x + w * .58}" y="${y + h * .1}" width="${w * .18}" height="${h * .22}" rx="2" fill="#E8E2D0" opacity=".6"/>`;
+    s += `<ellipse cx="${x + 3}" cy="${y + h / 2}" rx="5" ry="${h / 2 - 1}" fill="#8A95A5" stroke="#475569"/>`;
+    return s;
+  }
+  function moduleV(id, x, y, w, h, ribs) {
+    let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * .18}" fill="url(#${id}modv)" stroke="#475569" stroke-width="1.2"/>`;
+    for (let i = 1; i < ribs; i++) { const yy = y + h * i / ribs; s += `<line x1="${x + 2}" y1="${yy}" x2="${x + w - 2}" y2="${yy}" stroke="#7C8796" stroke-width="1" opacity=".55"/>`; }
+    return s;
+  }
+  /* Solarflügel mit Zellen, Mast und Goldfolie */
+  function wing(id, x, y, w, h, flip) {
+    const half = (xx) => `<rect x="${xx}" y="${y}" width="${w / 2 - 4}" height="${h}" fill="url(#${id}sol)" stroke="#0F1A44" stroke-width="1"/><rect x="${xx}" y="${y}" width="${w / 2 - 4}" height="${h}" fill="url(#${id}cell)"/>`;
+    const by = flip ? y - 10 : y + h;
+    return `${half(x)}${half(x + w / 2 + 4)}<rect x="${x + w / 2 - 4}" y="${y - 4}" width="8" height="${h + 8}" fill="url(#${id}met)"/>
+      <rect x="${x - 2}" y="${by}" width="${w + 4}" height="10" rx="2" fill="url(#${id}gold)" stroke="#78350F" stroke-width=".8"/>`;
+  }
+  function stars(n, w, h, seed) { const r = R(0, 1, seed); let s = ""; for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, z = r(); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(z * 1.2 + .25).toFixed(2)}" fill="#fff" opacity="${(.3 + z * .6).toFixed(2)}"/>`; } return s; }
+
+  /* ---------- Übersicht ---------- */
+  function scene() {
+    const id = "st" + (++uid);
+    const tag = (x, y, lx, ly, txt, icon, tab) => `<g class="tag" data-tab="${tab}"><line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#FFD54A" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4" fill="#FFD54A"/>
+      <rect x="${lx - 92}" y="${ly - 21}" width="184" height="42" rx="21" fill="rgba(10,16,52,.88)" stroke="#FFD54A" stroke-width="2"/><text x="${lx}" y="${ly + 6}" font-size="18" font-weight="800" text-anchor="middle" fill="#FFE58A">${icon} ${txt}</text></g>`;
+    return `<svg viewBox="0 0 1200 680" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Bricolage Grotesque, Atkinson Hyperlegible, sans-serif" class="st-scene">
+  <defs>${defs(id)}
+    <pattern id="${id}earth" patternUnits="userSpaceOnUse" width="2400" height="1200" x="0" y="560"><image href="tex/2k_earth_daymap.jpg" width="2400" height="1200" preserveAspectRatio="none"/><animateTransform attributeName="patternTransform" type="translate" from="0 0" to="-2400 0" dur="240s" repeatCount="indefinite"/></pattern>
+    <radialGradient id="${id}atm" cx=".5" cy=".5" r=".5"><stop offset=".93" stop-color="#60A5FA" stop-opacity="0"/><stop offset=".965" stop-color="#7DD3FC" stop-opacity=".9"/><stop offset="1" stop-color="#1E3A8A" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}night" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#020617" stop-opacity=".85"/><stop offset=".45" stop-color="#020617" stop-opacity="0"/><stop offset="1" stop-color="#020617" stop-opacity=".35"/></linearGradient>
+    <clipPath id="${id}ec"><circle cx="600" cy="1660" r="1100"/></clipPath>
+  </defs>
+  <rect width="1200" height="680" fill="#02040E"/>${stars(160, 1200, 560, 7)}
+  <g clip-path="url(#${id}ec)"><rect x="-500" y="540" width="2200" height="1200" fill="url(#${id}earth)"/><rect x="-500" y="540" width="2200" height="1200" fill="url(#${id}night)"/></g>
+  <circle cx="600" cy="1660" r="1135" fill="url(#${id}atm)"/>
+  <g class="st-float">
+    <!-- hintere Solarflügel -->
+    ${wing(id, 120, 70, 120, 175, false)}${wing(id, 120, 300, 120, 175, true)}
+    ${wing(id, 960, 70, 120, 175, false)}${wing(id, 960, 300, 120, 175, true)}
+    <!-- Gitterträger -->
+    <rect x="110" y="262" width="980" height="26" fill="url(#${id}met)" stroke="#334155" stroke-width="1.2"/><rect x="110" y="262" width="980" height="26" fill="url(#${id}lat)" opacity=".7"/>
+    <rect x="300" y="256" width="14" height="38" fill="#475569"/><rect x="886" y="256" width="14" height="38" fill="#475569"/>
+    <!-- Kühlpaneele -->
+    <path d="M360 288 L420 288 L440 420 L380 420Z" fill="url(#${id}rad)" stroke="#64748B"/><path d="M380 300 L428 300 M384 330 L432 330 M388 360 L436 360 M392 390 L438 390" stroke="#94A3B8"/>
+    <path d="M840 288 L780 288 L760 420 L820 420Z" fill="url(#${id}rad)" stroke="#64748B"/><path d="M820 300 L772 300 M816 330 L768 330 M812 360 L764 360 M808 390 L762 390" stroke="#94A3B8"/>
+    <!-- Verbindung Träger–Module -->
+    <rect x="588" y="288" width="24" height="26" fill="url(#${id}met)" stroke="#334155"/>
+    <!-- Logbuch: Labormodul rechts -->
+    <g class="mod" data-tab="log">${moduleH(id, 640, 316, 210, 62, 7)}<rect x="852" y="326" width="18" height="42" rx="5" fill="url(#${id}met)" stroke="#334155"/>
+      <rect x="700" y="372" width="40" height="18" rx="2" fill="#334155"/><rect x="706" y="376" width="28" height="10" fill="#1E293B"/></g>
+    <!-- Quartier: Wohnmodul links -->
+    <g class="mod" data-tab="quarters">${moduleH(id, 350, 316, 210, 62, 7)}<rect x="330" y="326" width="22" height="42" rx="5" fill="url(#${id}met)" stroke="#334155"/>
+      <circle cx="420" cy="347" r="9" fill="url(#${id}win)" stroke="#334155" stroke-width="2"/><circle cx="470" cy="347" r="9" fill="url(#${id}win)" stroke="#334155" stroke-width="2"/></g>
+    <!-- Missionskontrolle: Knoten mit Kuppel -->
+    <g class="mod" data-tab="missions">
+      ${moduleV(id, 562, 306, 76, 150, 5)}
+      <rect x="556" y="306" width="88" height="80" rx="16" fill="url(#${id}mod)" stroke="#475569" stroke-width="1.2"/>
+      <circle cx="600" cy="346" r="14" fill="#334155" stroke="#1E293B" stroke-width="2"/><circle cx="600" cy="346" r="9" fill="url(#${id}win)"/>
+      <path d="M572 456 L628 456 L640 476 L626 500 L574 500 L560 476Z" fill="url(#${id}met)" stroke="#334155" stroke-width="1.4"/>
+      <path d="M580 462 L620 462 L630 477 L620 492 L580 492 L570 477Z" fill="url(#${id}win)" stroke="#1E293B" stroke-width="2"/>
+      <path d="M600 462 V492 M580 462 L600 477 L620 462 M580 492 L600 477 L620 492" stroke="#1E293B" stroke-width="1.6"/>
+      <circle cx="590" cy="470" r="3" fill="#fff" opacity=".6"/>
+    </g>
+    <!-- angedockte Kapsel oben -->
+    <rect x="590" y="214" width="20" height="48" fill="url(#${id}met)" stroke="#334155"/>
+    <path d="M574 214 L626 214 L616 168 Q600 156 584 168Z" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/><rect x="574" y="208" width="52" height="8" fill="#1F2937"/>
+    <circle cx="600" cy="186" r="5" fill="#0F172A" stroke="#64748B"/>
+    <!-- Lichter -->
+    <circle cx="112" cy="275" r="3" fill="#EF4444"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>
+    <circle cx="1088" cy="275" r="3" fill="#22C55E"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" begin=".8s" repeatCount="indefinite"/></circle>
+  </g>
+  ${tag(450, 316, 300, 200, "Quartier", "🛏️", "quarters")}
+  ${tag(612, 470, 430, 560, "Missionskontrolle", "🎯", "missions")}
+  ${tag(745, 316, 900, 200, "Logbuch", "📖", "log")}
+  <text x="600" y="660" font-size="15" text-anchor="middle" fill="#A5B0E0">Tipp auf ein Modul</text>
+</svg>`;
+  }
+
+  /* ---------- Symbol für den Knopf ---------- */
+  function icon() {
+    const id = "si" + (++uid);
+    return `<svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg"><defs>${defs(id)}</defs>
+      ${wing(id, 4, 6, 26, 28, false).replace(/height="10"/g, 'height="3"')}${wing(id, 4, 46, 26, 28, true).replace(/height="10"/g, 'height="3"')}
+      ${wing(id, 90, 6, 26, 28, false).replace(/height="10"/g, 'height="3"')}${wing(id, 90, 46, 26, 28, true).replace(/height="10"/g, 'height="3"')}
+      <rect x="4" y="37" width="112" height="6" fill="url(#${id}met)" stroke="#334155" stroke-width=".6"/>
+      <rect x="38" y="44" width="44" height="13" rx="3" fill="url(#${id}mod)" stroke="#475569" stroke-width=".7"/>
+      <rect x="54" y="42" width="12" height="26" rx="3" fill="url(#${id}modv)" stroke="#475569" stroke-width=".7"/>
+      <path d="M55 68 L65 68 L67 72 L53 72Z" fill="url(#${id}win)" stroke="#334155" stroke-width=".6"/>
+      <path d="M56 30 L64 30 L62 22 Q60 20 58 22Z" fill="#F8FAFC" stroke="#475569" stroke-width=".6"/><rect x="58" y="30" width="4" height="7" fill="#94A3B8"/>
+    </svg>`;
+  }
+
+  /* ---------- Quartier: Innenraum eines Moduls ---------- */
+  function room() {
+    const id = "rm" + (++uid);
+    return `<svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" class="room-bg">
+  <defs>${defs(id)}
+    <linearGradient id="${id}wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D5DAE2"/><stop offset=".5" stop-color="#EEF1F5"/><stop offset="1" stop-color="#C4CAD3"/></linearGradient>
+    <linearGradient id="${id}side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E97A5"/><stop offset="1" stop-color="#C9CFD8"/></linearGradient>
+    <linearGradient id="${id}side2" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#8E97A5"/><stop offset="1" stop-color="#C9CFD8"/></linearGradient>
+    <linearGradient id="${id}ceil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9AA3B0"/><stop offset="1" stop-color="#D3D8DF"/></linearGradient>
+    <linearGradient id="${id}floor" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7B8492"/><stop offset="1" stop-color="#B9C0CA"/></linearGradient>
+    <pattern id="${id}earth" patternUnits="userSpaceOnUse" width="560" height="280" x="90" y="70"><image href="tex/2k_earth_daymap.jpg" width="560" height="280" preserveAspectRatio="none"/><animateTransform attributeName="patternTransform" type="translate" from="0 0" to="-560 0" dur="90s" repeatCount="indefinite"/></pattern>
+    <clipPath id="${id}port"><circle cx="200" cy="130" r="72"/></clipPath>
+    <radialGradient id="${id}lamp" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#FFFBEB" stop-opacity=".9"/><stop offset="1" stop-color="#FFFBEB" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- Rückwand -->
+  <rect x="70" y="40" width="260" height="400" fill="url(#${id}wall)"/>
+  ${[0, 1, 2, 3].map(i => `<line x1="70" y1="${40 + i * 100}" x2="330" y2="${40 + i * 100}" stroke="#AEB5C0" stroke-width="1.2"/>`).join("")}<line x1="200" y1="230" x2="200" y2="440" stroke="#AEB5C0" stroke-width="1.2"/>
+  <!-- Decke, Boden, Seitenwände in Perspektive -->
+  <path d="M0 0 L400 0 L330 40 L70 40Z" fill="url(#${id}ceil)"/>
+  <path d="M0 520 L400 520 L330 440 L70 440Z" fill="url(#${id}floor)"/>
+  ${[0, 1, 2, 3, 4, 5, 6].map(i => `<line x1="${70 + i * 43.3}" y1="440" x2="${i * 66.7}" y2="520" stroke="#6B7280" stroke-width="1" opacity=".6"/>`).join("")}
+  <path d="M0 0 L70 40 L70 440 L0 520Z" fill="url(#${id}side)"/>
+  <path d="M400 0 L330 40 L330 440 L400 520Z" fill="url(#${id}side2)"/>
+  <!-- Lichtleiste -->
+  <path d="M120 22 L280 22 L272 30 L128 30Z" fill="#FFFFFF"/><path d="M80 30 L320 30 L330 160 L70 160Z" fill="url(#${id}lamp)" opacity=".35"/>
+  <!-- Bullauge mit Blick auf die Erde -->
+  <circle cx="200" cy="130" r="88" fill="url(#${id}met)" stroke="#475569" stroke-width="2"/>
+  <circle cx="200" cy="130" r="78" fill="#3F4856"/>
+  ${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${(200 + Math.cos(a) * 83).toFixed(1)}" cy="${(130 + Math.sin(a) * 83).toFixed(1)}" r="2.6" fill="#CBD5E1" stroke="#475569" stroke-width=".8"/>`; }).join("")}
+  <g clip-path="url(#${id}port)">
+    <rect x="128" y="58" width="144" height="144" fill="#02040E"/>${stars(30, 144, 70, 3).replace(/cx="/g, 'transform="translate(128 58)" cx="')}
+    <circle cx="200" cy="330" r="190" fill="url(#${id}earth)"/>
+    <circle cx="200" cy="330" r="190" fill="none" stroke="#7DD3FC" stroke-width="6" opacity=".55"/>
+    <circle cx="200" cy="330" r="196" fill="none" stroke="#38BDF8" stroke-width="5" opacity=".2"/>
+    <path d="M150 70 Q170 62 190 64" stroke="#fff" stroke-width="4" fill="none" opacity=".25" stroke-linecap="round"/>
+  </g>
+  <!-- Haltegriffe -->
+  <rect x="22" y="150" width="9" height="120" rx="4.5" fill="#FACC15" stroke="#A16207" transform="skewY(18)"/>
+  <rect x="369" y="150" width="9" height="120" rx="4.5" fill="#FACC15" stroke="#A16207" transform="translate(0 -125) skewY(-18) translate(0 125)"/>
+  <rect x="120" y="236" width="160" height="8" rx="4" fill="#FACC15" stroke="#A16207"/>
+  <!-- Schlafsack links -->
+  <g transform="translate(14 230) skewY(16)"><rect x="0" y="0" width="44" height="150" rx="12" fill="#2563EB" stroke="#1E3A8A" stroke-width="1.5"/><rect x="4" y="8" width="36" height="28" rx="9" fill="#1D4ED8"/><path d="M0 60 H44 M0 100 H44" stroke="#1E3A8A" stroke-width="3"/></g>
+  <!-- Laptop rechts -->
+  <g transform="translate(344 250) skewY(-16)"><rect x="0" y="0" width="44" height="34" rx="3" fill="#1F2937" stroke="#111827" stroke-width="1.5"/><rect x="3" y="3" width="38" height="26" fill="#0B1B3A"/><path d="M6 22 l7 -8 6 5 8 -10 9 6" stroke="#4ADE80" stroke-width="1.4" fill="none"/><path d="M14 34 L8 64" stroke="#111827" stroke-width="2.5"/></g>
+  <!-- Stofftaschen -->
+  <rect x="90" y="380" width="70" height="44" rx="8" fill="#F5F1E6" stroke="#A8A29E"/><rect x="100" y="390" width="34" height="10" rx="2" fill="#93C5FD"/>
+  <rect x="244" y="372" width="76" height="52" rx="8" fill="#EDE7D8" stroke="#A8A29E"/><rect x="254" y="382" width="30" height="10" rx="2" fill="#FCA5A5"/>
+  <path d="M70 300 Q110 312 92 360" stroke="#334155" stroke-width="3" fill="none"/><path d="M330 300 Q300 320 318 360" stroke="#334155" stroke-width="3" fill="none"/>
+</svg>`;
+  }
+
+  window.AL_STATION = { scene, icon, room };
+})();
