@@ -438,5 +438,50 @@
   "file": "r_flamme-74c253.mp3",
   "text": "Wow, du hast die Sonne gescannt! Dafür bekommst du den Flammen-Anzug. Du findest ihn in deinem Quartier im Schrank.",
   "v": 2
+ },
+ "j_intro": {
+  "file": "j_intro-effdd5.mp3",
+  "text": "Willkommen im Sprung-Labor! Auf der Erde springst du etwa 40 Zentimeter hoch. Was glaubst du: Wo kannst du am höchsten springen?",
+  "v": 2
+ },
+ "j_guess": {
+  "file": "j_guess-936ef1.mp3",
+  "text": "Gute Vermutung! Jetzt testen wir es. Tippe auf einen Ort und dann auf «Springen».",
+  "v": 2
+ },
+ "j_erde": {
+  "file": "j_erde-8d0936.mp3",
+  "text": "Auf der Erde: etwa 40 Zentimeter. So hoch wie ein Stuhl.",
+  "v": 2
+ },
+ "j_mond": {
+  "file": "j_mond-31f643.mp3",
+  "text": "Auf dem Mond: fast zweieinhalb Meter! Höher als eine Zimmertür. Und du schwebst ganz langsam wieder herunter.",
+  "v": 2
+ },
+ "j_mars": {
+  "file": "j_mars-c6d769.mp3",
+  "text": "Auf dem Mars: etwa einen Meter. Fast so hoch, wie du gross bist.",
+  "v": 2
+ },
+ "j_jupiter": {
+  "file": "j_jupiter-5a8c9b.mp3",
+  "text": "Auf dem Jupiter: nur etwa 16 Zentimeter. Kaum höher als eine Treppenstufe! Stehen könntest du dort übrigens gar nicht, denn Jupiter hat keinen festen Boden.",
+  "v": 2
+ },
+ "j_end": {
+  "file": "j_end-7a65d6.mp3",
+  "text": "Je stärker die Schwerkraft ist, desto weniger hoch kannst du springen. Der kleine Mond zieht nur schwach. Der riesige Jupiter zieht ganz stark.",
+  "v": 2
+ },
+ "j_quiz": {
+  "file": "j_quiz-751f18.mp3",
+  "text": "Letzte Frage: Wo zieht die Schwerkraft am stärksten?",
+  "v": 2
+ },
+ "j_done": {
+  "file": "j_done-ba22e0.mp3",
+  "text": "Richtig! Sprung-Test bestanden. Super gemacht!",
+  "v": 2
  }
 }
