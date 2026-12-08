@@ -91,7 +91,8 @@
   const TFILE = { sonne: "2k_sun.jpg", merkur: "2k_mercury.jpg", venus: "2k_venus_atmosphere.jpg", erde: "2k_earth_daymap.jpg", mond: "2k_moon.jpg", mars: "2k_mars.jpg", jupiter: "2k_jupiter.jpg", saturn: "2k_saturn.jpg", uranus: "2k_uranus.jpg", neptun: "2k_neptune.jpg" };
   /* Drehung um die eigene Achse (Tage, minus = rückwärts) und Achsneigung (Grad) */
   const SPIN = { sonne: [25.4, 7.25], merkur: [58.65, .03], venus: [-243.0, 2.6], erde: [.9973, 23.44], mond: [27.32, 6.7], mars: [1.026, 25.2], jupiter: [.4135, 3.1], saturn: [.444, 26.7], uranus: [-.718, 97.8], neptun: [.671, 28.3] };
-  const TEXD = {}, TW = 1024, TH = 512;
+  const TEXD = {}, TEXC = {}, TW = 1024, TH = 512;
+  const SPIN_SLOW = .1;   // Eigendrehung 10× verlangsamt, sonst wird es in der Nahansicht hektisch
   function loadTex(id) {
     if (TEXD[id] !== undefined || !TFILE[id]) return TEXD[id] || null;
     TEXD[id] = null;
@@ -99,9 +100,11 @@
     im.onload = () => {
       const c = document.createElement("canvas"); c.width = TW; c.height = TH; const g = c.getContext("2d");
       g.drawImage(im, 0, 0, TW, TH);
+      const big = document.createElement("canvas"); big.width = 2048; big.height = 1024; const bg = big.getContext("2d"); bg.drawImage(im, 0, 0, 2048, 1024);
+      const done = () => { g.drawImage(big, 0, 0, TW, TH); TEXC[id] = big; TEXD[id] = g.getImageData(0, 0, TW, TH).data; };
       if (id === "erde") {   // Wolken darüberlegen
-        const cl = new Image(); cl.onload = () => { g.globalCompositeOperation = "screen"; g.globalAlpha = .85; g.drawImage(cl, 0, 0, TW, TH); TEXD[id] = g.getImageData(0, 0, TW, TH).data; }; cl.onerror = () => { TEXD[id] = g.getImageData(0, 0, TW, TH).data; }; cl.src = "tex/2k_earth_clouds.jpg";
-      } else TEXD[id] = g.getImageData(0, 0, TW, TH).data;
+        const cl = new Image(); cl.onload = () => { bg.globalCompositeOperation = "screen"; bg.globalAlpha = .85; bg.drawImage(cl, 0, 0, 2048, 1024); done(); }; cl.onerror = done; cl.src = "tex/2k_earth_clouds.jpg";
+      } else done();
     };
     im.onerror = () => { TEXD[id] = false; };
     im.src = "tex/" + TFILE[id];
@@ -138,7 +141,7 @@
   function sphere(id, R, T) {
     const t = loadTex(id); if (!t) return null;
     const n = Math.max(8, Math.min(560, Math.ceil(R * 2 * Math.min(2, window.devicePixelRatio || 1))));
-    const sp = SPIN[id] || [1, 0], rot = (T * 365.25 / sp[0]) % 1;
+    const sp = SPIN[id] || [1, 0], rot = (T * 365.25 / sp[0] * SPIN_SLOW) % 1;
     const key = id, cache = SPH[key];
     if (cache && cache.n === n && Math.abs(cache.rot - rot) < 0.25 / n) return cache.c;
     const L = lut(n), c = cache && cache.n === n ? cache.c : document.createElement("canvas"); c.width = n; c.height = n;
@@ -152,10 +155,90 @@
     return c;
   }
 
+  /* ---------- Grafikkarte (WebGL) für grosse Planeten: scharf und flüssig ---------- */
+  const GL = (() => {
+    let cv, gl, prog, loc = {}, texs = {}, ok = null;
+    const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+    const FS = `precision highp float;
+      uniform sampler2D t; uniform vec2 c; uniform float r, rot, tilt, sun, atm; uniform vec2 L; uniform vec3 ac;
+      void main(){
+        vec2 p=(gl_FragCoord.xy-c)/r; float d=dot(p,p);
+        if(d>1.0){ if(atm>0.0 && d<1.06){ float k=(1.06-d)/0.06; float lit=clamp(dot(normalize(p),L)*0.8+0.4,0.0,1.0); gl_FragColor=vec4(ac*k*k*lit*atm, k*k*lit*atm); return;} discard; }
+        float z=sqrt(1.0-d); float cs=cos(tilt), sn=sin(tilt); vec2 q=vec2(cs*p.x+sn*p.y, -sn*p.x+cs*p.y);
+        float lat=asin(clamp(q.y,-1.0,1.0)); float lon=atan(q.x, z);
+        vec2 uv=vec2(fract(lon/6.2831853+0.5-rot), 0.5-lat/3.1415927);
+        vec3 col=texture2D(t, uv).rgb;
+        if(sun>0.5){ col*=0.55+0.45*z; gl_FragColor=vec4(col,1.0); return; }
+        vec3 n=vec3(p,z); vec3 l=normalize(vec3(L,0.32));
+        float dif=smoothstep(-0.08,0.25,dot(n,l));
+        col*=0.14+0.86*dif; col*=0.88+0.12*z;
+        if(atm>0.0){ col+=ac*pow(1.0-z,3.0)*0.9*dif*atm; }
+        gl_FragColor=vec4(col,1.0);
+      }`;
+    function init() {
+      if (ok !== null) return ok;
+      try {
+        cv = document.createElement("canvas"); gl = cv.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+        if (!gl) return (ok = false);
+        const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+        prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+        const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+        ["t", "c", "r", "rot", "tilt", "sun", "atm", "L", "ac"].forEach(k => loc[k] = gl.getUniformLocation(prog, k));
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        return (ok = true);
+      } catch (e) { return (ok = false); }
+    }
+    function tex(id) {
+      if (texs[id]) return texs[id]; const src = TEXC[id]; if (!src) return null;
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return (texs[id] = t);
+    }
+    /* Zeichnet den sichtbaren Teil des Planeten direkt auf die 2D-Fläche x (Bildschirm-Koordinaten px,py,R) */
+    function draw(x, id, px, py, R, T, sunAng, W, H, dpr) {
+      if (!init()) return false; loadTex(id); const t = tex(id); if (!t) return false;
+      const pad = R * .07, x0 = Math.max(0, Math.floor(px - R - pad)), y0 = Math.max(0, Math.floor(py - R - pad)), x1 = Math.min(W, Math.ceil(px + R + pad)), y1 = Math.min(H, Math.ceil(py + R + pad));
+      if (x1 <= x0 || y1 <= y0) return true;
+      let k = Math.min(dpr, 2); const maxPx = 1600; if ((x1 - x0) * k > maxPx) k = maxPx / (x1 - x0); if ((y1 - y0) * k > maxPx) k = Math.min(k, maxPx / (y1 - y0));
+      const w = Math.max(1, Math.round((x1 - x0) * k)), h = Math.max(1, Math.round((y1 - y0) * k));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      const sp = SPIN[id] || [1, 0], rot = ((T * 365.25 / sp[0]) * SPIN_SLOW) % 1;
+      gl.uniform1i(loc.t, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.uniform2f(loc.c, (px - x0) * k, (y1 - py) * k); gl.uniform1f(loc.r, R * k); gl.uniform1f(loc.rot, rot);
+      gl.uniform1f(loc.tilt, sp[1] * Math.PI / 180); gl.uniform1f(loc.sun, id === "sonne" ? 1 : 0);
+      gl.uniform2f(loc.L, Math.cos(sunAng), Math.sin(sunAng));
+      const atm = id === "erde" ? 1 : id === "venus" ? .7 : id === "mars" ? .35 : id === "neptun" || id === "uranus" ? .4 : 0;
+      gl.uniform1f(loc.atm, atm); const ac = id === "erde" ? [.45, .7, 1] : id === "venus" ? [1, .9, .65] : id === "mars" ? [1, .6, .45] : [.55, .8, 1]; gl.uniform3f(loc.ac, ac[0], ac[1], ac[2]);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(cv, x0, y0, x1 - x0, y1 - y0); x.restore();
+      return true;
+    }
+    return { draw };
+  })();
+
   /* ---------- Planeten zeichnen (Bild oder Ersatz-Zeichnung) ---------- */
+  const VIEW = { W: 0, H: 0, dpr: 1 };
   function drawBody(x, id, px, py, R, sunAng, col, T) {
+    if (R >= 44 && TFILE[id]) {
+      loadTex(id);
+      const tilt = -((SPIN[id] || [1, 0])[1]) * Math.PI / 180, rc = id === "saturn" ? ringCanvas() : null;
+      if (TEXC[id]) {
+        x.save(); x.translate(px, py);
+        if (id === "sonne") { const g = x.createRadialGradient(0, 0, R * .9, 0, 0, R * 2.6); g.addColorStop(0, "rgba(255,200,90,.75)"); g.addColorStop(.3, "rgba(255,150,40,.25)"); g.addColorStop(1, "rgba(255,120,30,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 2.6, 0, TAU); x.fill(); }
+        if (rc) ringImg(x, rc, R, tilt, true);
+        x.restore();
+        if (GL.draw(x, id, px, py, R, T, sunAng, VIEW.W, VIEW.H, VIEW.dpr)) {
+          if (rc) { x.save(); x.translate(px, py); ringImg(x, rc, R, tilt, false); x.restore(); }
+          return;
+        }
+      }
+    }
     x.save(); x.translate(px, py);
-    const sp = R >= 4 ? sphere(id, R, T) : null;
+    const sp = R >= 4 ? sphere(id, Math.min(R, 120), T) : null;
     if (sp) {
       const tilt = -((SPIN[id] || [1, 0])[1]) * Math.PI / 180;
       if (id === "sonne") {
@@ -361,13 +444,14 @@
       if (speed !== 1) simT = (simT == null ? realT() : simT) + dt * (speed - 1) / 3600 + dt / 3600;
       stepAnim(now); ox += (oxT - ox) * Math.min(1, dt * 8);
       if (follow && !anim) { const p = where(follow); cam.cx = p[0]; cam.cy = p[1]; }
+      { const fo = follow && (BMAP[follow] || D.MOONS.find(m => m.id === follow)); if (fo && fo.r && !anim) { const maxS = minDim() * 1.15 / fo.r; if (cam.s > maxS) cam.s = maxS; } }
       draw(now);
       opts.onView && opts.onView(info());
       requestAnimationFrame(frame);
     }
     function draw(now) {
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const t = T(), s = cam.s, M = minDim();
+      const t = T(), s = cam.s, M = minDim(); VIEW.W = W; VIEW.H = H; VIEW.dpr = dpr;
       picks = []; labels.length = 0;
       const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#060A1F"); g.addColorStop(1, "#0B0F2E"); x.fillStyle = g; x.fillRect(0, 0, W, H);
       // Hintergrundsterne (Bildschirm)
