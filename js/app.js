@@ -214,7 +214,7 @@
       <div class="hud hud-br"><button class="station-btn holo" type="button" id="moonb">${window.AL_STATION.holoMoon()}Mondbasis</button><button class="station-btn holo" type="button" id="st">${window.AL_STATION.holoStation()}Raumstation</button></div>
       <div id="panelHost"></div>`;
     loadMission(); S.be.base(S.token).then(b => { S.base = b; }).catch(() => { });
-    const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: (id, tr) => tr ? (S.pending = id, closePanel()) : openPanel(id), onView: updHud, onTrip: tripHud });
+    const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: (id, tr) => tr ? (S.pending = id, closePanel()) : openPanel(id), onBase: () => { window.AL_SOUND.play("blip"); closePanel(); openMoon(); }, onView: updHud, onTrip: tripHud });
     $("#zin").onclick = () => solar.zoomBy(2.2); $("#zout").onclick = () => solar.zoomBy(1 / 2.2);
     $$("[data-l]").forEach(b => b.onclick = () => { closePanel(); solar.goLevel(+b.dataset.l); emit("level", +b.dataset.l); });
     const speeds = [1, 60, 600]; let si = 0;
@@ -266,10 +266,10 @@
           <div class="nodata"><b>📡 KEINE DATEN</b><p>Über dieses Objekt weisst du noch nichts. Starte den Scanner, dann erfährst du alles darüber!</p></div>
           <div class="facts locked">${(o.facts || []).map(([k]) => `<div class="fact"><small>${esc(k)}</small><b>▒▒▒▒▒▒</b></div>`).join("")}</div>
           <div id="disc"><button class="btn primary block big" type="button" id="discBtn">📡 Scannen (+${o.stars} ⭐)</button></div>
-          <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>
+          <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>${id === "mond" ? `<button class="btn block primary" type="button" id="baseBtn" style="margin-top:10px">🏠 Zur Mondbasis der Klasse</button>` : ""}
         </div></aside>`;
       $("#panelHost .x").onclick = closePanel;
-      $("#flyBtn").onclick = () => S.solar && S.solar.focus(id);
+      $("#flyBtn").onclick = () => S.solar && S.solar.focus(id); if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); }; if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); };
       const db = $("#discBtn");
       db.onclick = async () => {
         db.disabled = true; db.textContent = "📡 Scanne …";
@@ -288,13 +288,13 @@
         ${o.wow ? `<div class="wow"><b>Wusstest du?</b> ${esc(o.wow)}</div>` : ""}
         <div id="disc">${f ? `<div class="found"><span class="stamp">✓</span>Gescannt · im Logbuch</div>` : `<button class="btn primary block" type="button" id="discBtn">🔭 Entdeckt! Ins Logbuch eintragen (+${o.stars} ⭐)</button><p class="mute" style="font-size:13px;text-align:center;margin:6px 0 0">Lies zuerst die Infos oben.</p>`}</div>
         ${o.mission ? `<h3 style="margin-top:18px">Missionen</h3><div class="mission"><span class="ic">🛰️</span><div><b>${esc(o.mission)}</b><small>Kommt bald – ${esc(LP_NAME)} schaltet sie frei.</small></div></div>` : ""}
-        <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>
+        <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>${id === "mond" ? `<button class="btn block primary" type="button" id="baseBtn" style="margin-top:10px">🏠 Zur Mondbasis der Klasse</button>` : ""}
         ${(() => { const q = { sonne: 1, merkur: 1, venus: 1, erde: 1, mond: 1, mars: 1, jupiter: 1, saturn: 1, uranus: 1, neptun: 1 }[id] ? "Solar System Scope (CC BY 4.0), nach NASA-Daten"
           : { io: "NASA/JPL (Voyager & Galileo)", europa: "NASA/JPL (Voyager & Galileo), eingefärbt", ganymed: "NASA/JPL (Voyager & Galileo), eingefärbt", kallisto: "NASA/JPL (Voyager & Galileo), eingefärbt", ceres: "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Raumsonde Dawn)", pluto: "NASA/JHUAPL/SwRI (Raumsonde New Horizons), der dunkle Süden ist ergänzt", titan: "berechnet – Titan ist von einer dichten orangen Dunsthülle umgeben" }[id];
           return q ? `<p class="mute" style="font-size:11.5px;margin-top:14px">Oberflächenbild: ${q}. Lichtseite und Schatten zeigen, wo die Sonne gerade steht.</p>` : ""; })()}
       </div></aside>`;
     $("#panelHost .x").onclick = closePanel;
-    $("#flyBtn").onclick = () => S.solar && S.solar.focus(id);
+    $("#flyBtn").onclick = () => S.solar && S.solar.focus(id); if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); }; if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); };
     const db = $("#discBtn");
     if (db) db.onclick = async () => {
       db.disabled = true; db.textContent = "📡 Scanne …";

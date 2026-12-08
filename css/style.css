@@ -689,3 +689,6 @@ body.ingame .st-overlay .btn { background: rgba(6,28,44,.9); }
   .station-btn.holo svg.holo-ic { width: 72px; height: 48px; }
   .station-btn.holo svg.holo-ic[viewBox="0 0 80 80"] { width: 48px; height: 48px; }
 }
+/* Mondbasis: Fläche über/unter dem Bild geht in Himmel und Boden über */
+.moon-map { background: linear-gradient(180deg, #010208 0 50%, #2E2B28 50% 100%); }
+@media (max-width: 1100px) and (min-width: 901px) { .moon-wrap { grid-template-columns: 1fr 340px; } }

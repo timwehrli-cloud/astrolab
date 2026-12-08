@@ -93,7 +93,7 @@
     io: "io.jpg", europa: "europa.jpg", ganymed: "ganymed.jpg", kallisto: "kallisto.jpg", ceres: "ceres.jpg", pluto: "pluto.jpg",
     titan: "@titan" /* Titan zeigt im sichtbaren Licht nur seine orange Dunsthülle – wird hier berechnet */ };
   /* Drehung um die eigene Achse (Tage, minus = rückwärts) und Achsneigung (Grad) */
-  const SPIN = { sonne: [25.4, 7.25], merkur: [58.65, .03], venus: [-243.0, 2.6], erde: [.9973, 23.44], mond: [27.32, 6.7], mars: [1.026, 25.2], jupiter: [.4135, 3.1], saturn: [.444, 26.7], uranus: [-.718, 97.8], neptun: [.671, 28.3],
+  const SPIN = { sonne: [25.4, 7.25], merkur: [58.65, .03], venus: [-243.0, 2.6], erde: [.9973, 23.44], mond: [1e12, 6.7] /* gebundene Rotation: zeigt immer dieselbe Seite */, mars: [1.026, 25.2], jupiter: [.4135, 3.1], saturn: [.444, 26.7], uranus: [-.718, 97.8], neptun: [.671, 28.3],
     io: [1.769, 0], europa: [3.551, .1], ganymed: [7.155, .2], kallisto: [16.69, .3], titan: [15.95, 26.7], ceres: [.378, 4], pluto: [-6.387, 122.5] };
   const TEXD = {}, TEXC = {}, TW = 1024, TH = 512;
   const SPIN_SLOW = .1;   // Eigendrehung 10× verlangsamt, sonst wird es in der Nahansicht hektisch
@@ -449,12 +449,37 @@
     });
     const up = e => {
       const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
-      if (was && ptrs.size === 0 && moved <= 6 && e.type === "pointerup") { const p = pick(e.offsetX, e.offsetY); if (p) { const tr = focus(p); opts.onPick && opts.onPick(p, tr); } }
+      if (was && ptrs.size === 0 && moved <= 6 && e.type === "pointerup") { const p = pick(e.offsetX, e.offsetY); if (p === "__base") { opts.onBase && opts.onBase(); } else if (p) { const tr = focus(p); opts.onPick && opts.onPick(p, tr); } }
       canvas.style.cursor = "grab";
     };
     canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
     canvas.addEventListener("dblclick", e => zoomAt(e.offsetX, e.offsetY, 2.5));
-    function pick(sx, sy) { let best = null, bd = 1e9; for (const p of picks) { const d = Math.hypot(p.x - sx, p.y - sy) - p.r; if (d < 24 && d < bd) { bd = d; best = p.id; } if (p.box && sx >= p.box[0] && sx <= p.box[2] && sy >= p.box[1] && sy <= p.box[3] && bd > 0) { bd = 0; best = p.id; } } return best; }
+    function pick(sx, sy) { for (const p of picks) if (p.prio && sx >= p.box[0] && sx <= p.box[2] && sy >= p.box[1] && sy <= p.box[3]) return p.id; let best = null, bd = 1e9; for (const p of picks) { const d = Math.hypot(p.x - sx, p.y - sy) - p.r; if (d < 24 && d < bd) { bd = d; best = p.id; } if (p.box && sx >= p.box[0] && sx <= p.box[2] && sy >= p.box[1] && sy <= p.box[3] && bd > 0) { bd = 0; best = p.id; } } return best; }
+
+    /* ---------- Markierung «Mondbasis der Klasse» auf dem Mond ---------- */
+    const BASE_LAT = -20 * Math.PI / 180, BASE_LON = -14 * Math.PI / 180;
+    function baseMark(px, py, R, now) {
+      const tl = (SPIN.mond[1]) * Math.PI / 180, cs = Math.cos(tl), sn = Math.sin(tl);
+      const qx = Math.cos(BASE_LAT) * Math.sin(BASE_LON), qy = Math.sin(BASE_LAT);
+      const bx = px + R * (cs * qx - sn * qy), by = py - R * (sn * qx + cs * qy);
+      const pul = (now / 1100) % 1, big = R > 120;
+      x.save();
+      x.strokeStyle = "#5EEAD4"; x.shadowColor = "#5EEAD4"; x.shadowBlur = 12;
+      x.globalAlpha = 1 - pul; x.lineWidth = 2; x.beginPath(); x.arc(bx, by, 6 + pul * (big ? 30 : 18), 0, TAU); x.stroke();
+      x.globalAlpha = 1; x.lineWidth = 2.5; x.beginPath(); x.arc(bx, by, big ? 9 : 6, 0, TAU); x.stroke();
+      x.fillStyle = "#5EEAD4"; x.beginPath(); x.arc(bx, by, 3, 0, TAU); x.fill();
+      /* Schild mit Linie, links unterhalb vom Punkt */
+      const txt = "🏠 Mondbasis der Klasse", sub = "Hier tippen!";
+      x.font = '800 17px "Atkinson Hyperlegible", system-ui, sans-serif'; const w = Math.max(x.measureText(txt).width, 120) + 28, h = 50;
+      let lx = bx - w - (big ? 60 : 34), ly = by + (big ? 50 : 30); if (lx < 10) lx = bx + (big ? 60 : 34); ly = Math.min(ly, VIEW.H - 190 - h);
+      x.shadowBlur = 0; x.lineWidth = 1.5; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(bx, by); x.lineTo(lx + (lx < bx ? w : 0), ly + h / 2); x.stroke(); x.setLineDash([]);
+      x.fillStyle = "rgba(6,28,44,.9)"; x.fillRect(lx, ly, w, h); x.lineWidth = 2; x.strokeRect(lx, ly, w, h);
+      x.lineWidth = 4; x.beginPath(); x.moveTo(lx, ly + 12); x.lineTo(lx, ly); x.lineTo(lx + 12, ly); x.moveTo(lx + w, ly + h - 12); x.lineTo(lx + w, ly + h); x.lineTo(lx + w - 12, ly + h); x.stroke();
+      x.fillStyle = "#CFFAF4"; x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillText(txt, lx + 14, ly + 23);
+      x.font = '700 13px "Atkinson Hyperlegible", system-ui, sans-serif'; x.fillStyle = "#5EEAD4"; x.globalAlpha = .65 + .35 * Math.sin(now / 300); x.fillText(sub, lx + 14, ly + 41);
+      x.restore();
+      picks.push({ id: "__base", prio: true, x: bx, y: by, r: 0, box: [Math.min(lx, bx - 16), Math.min(ly, by - 16), Math.max(lx + w, bx + 16), Math.max(ly + h, by + 16)] });
+    }
 
     /* ---------- Zeichnen ---------- */
     const labels = [];
@@ -622,6 +647,7 @@
         x.globalAlpha = a; drawBody(x, m.id, sx, sy, R, Math.atan2(-p[1], -p[0]), m.color, t); x.globalAlpha = 1;
         picks.push({ id: m.id, x: sx, y: sy, r: R + 4 });
         if (m.id === sel && R < 60) { x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, R + 5, 0, TAU); x.stroke(); }
+        if (m.id === "mond" && (sel === "mond" || follow === "mond") && R >= 22 && !(trip && trip.stage < 2)) baseMark(sx, sy, R, now);
         if (R < M * .3) label(m.name, sx, sy + R + 13, a * smooth(m.a * s, 25, 50), m.id);
       });
       /* Reise-Markierungen START / ZIEL */
