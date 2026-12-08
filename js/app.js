@@ -214,7 +214,7 @@
       <div class="hud hud-br"><button class="station-btn holo" type="button" id="moonb">${window.AL_STATION.holoMoon()}Mondbasis</button><button class="station-btn holo" type="button" id="st">${window.AL_STATION.holoStation()}Raumstation</button></div>
       <div id="panelHost"></div>`;
     loadMission(); S.be.base(S.token).then(b => { S.base = b; }).catch(() => { });
-    const solar = S.solar = window.AL_SOLAR.create($("#sky"), { onPick: (id, tr) => tr ? (S.pending = id, closePanel()) : openPanel(id), onBase: () => { window.AL_SOUND.play("blip"); closePanel(); openMoon(); }, onView: updHud, onTrip: tripHud });
+    const solar = S.solar = window.AL_SOLAR_LAST = window.AL_SOLAR.create($("#sky"), { onPick: (id, tr) => tr ? (S.pending = id, closePanel()) : openPanel(id), onBase: () => { window.AL_SOUND.play("blip"); closePanel(); openMoon(); }, onView: updHud, onTrip: tripHud });
     $("#zin").onclick = () => solar.zoomBy(2.2); $("#zout").onclick = () => solar.zoomBy(1 / 2.2);
     $$("[data-l]").forEach(b => b.onclick = () => { closePanel(); solar.goLevel(+b.dataset.l); emit("level", +b.dataset.l); });
     const speeds = [1, 60, 600]; let si = 0;
@@ -230,6 +230,7 @@
         const fo = i.sel && i.selNear ? D.byId(i.sel) : i.follow && i.level <= 1 && i.follow !== "erde" ? D.byId(i.follow) : null;
         const lt = fo ? fo.name + " – Nahansicht" : D.LEVELS[i.level].name;
         if ($("#lvl").textContent !== lt) $("#lvl").textContent = lt;
+        if (i.selNear && i.sel !== lastInfo.sel) { let n = 0; try { n = +localStorage.getItem("astrolab.spinhint") || 0; } catch (e) { } if (n < 3) { try { localStorage.setItem("astrolab.spinhint", n + 1); } catch (e) { } setTimeout(() => toast("👆 Tipp: Wische über den Planeten – dann dreht er sich!"), 2500); } }
         if (lastInfo.level !== i.level) { const kl = KIDMAP[i.level] ?? i.level; $$("[data-l]").forEach(b => b.classList.toggle("on", +b.dataset.l === kl)); if (lastInfo.level != null) emit("level", i.level); }
       }
       i.left = Math.ceil((1 - i.frac) * 60);

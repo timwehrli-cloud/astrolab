@@ -96,7 +96,9 @@
   const SPIN = { sonne: [25.4, 7.25], merkur: [58.65, .03], venus: [-243.0, 2.6], erde: [.9973, 23.44], mond: [1e12, 6.7] /* gebundene Rotation: zeigt immer dieselbe Seite */, mars: [1.026, 25.2], jupiter: [.4135, 3.1], saturn: [.444, 26.7], uranus: [-.718, 97.8], neptun: [.671, 28.3],
     io: [1.769, 0], europa: [3.551, .1], ganymed: [7.155, .2], kallisto: [16.69, .3], titan: [15.95, 26.7], ceres: [.378, 4], pluto: [-6.387, 122.5] };
   const TEXD = {}, TEXC = {}, TW = 1024, TH = 512;
-  const SPIN_SLOW = .1;   // Eigendrehung 10× verlangsamt, sonst wird es in der Nahansicht hektisch
+  const SPIN_SLOW = .1;
+  /* Von Hand gedreht (wischen/ziehen): Drehung um die Achse (rot, in Umdrehungen) und Kippen (pitch, Bogenmass) */
+  const UR = {}; const urot = id => (UR[id] ? UR[id].rot : 0), upitch = id => (UR[id] ? UR[id].pitch : 0);   // Eigendrehung 10× verlangsamt, sonst wird es in der Nahansicht hektisch
   function loadTex(id) {
     if (TEXD[id] !== undefined || !TFILE[id]) return TEXD[id] || null;
     TEXD[id] = null;
@@ -164,7 +166,7 @@
   function sphere(id, R, T) {
     const t = loadTex(id); if (!t) return null;
     const n = Math.max(8, Math.min(560, Math.ceil(R * 2 * Math.min(2, window.devicePixelRatio || 1))));
-    const sp = SPIN[id] || [1, 0], rot = (T * 365.25 / sp[0] * SPIN_SLOW) % 1;
+    const sp = SPIN[id] || [1, 0], rot = ((T * 365.25 / sp[0] * SPIN_SLOW + urot(id)) % 1 + 1) % 1;
     const key = id, cache = SPH[key];
     if (cache && cache.n === n && Math.abs(cache.rot - rot) < 0.25 / n) return cache.c;
     const L = lut(n), c = cache && cache.n === n ? cache.c : document.createElement("canvas"); c.width = n; c.height = n;
@@ -183,12 +185,13 @@
     let cv, gl, prog, loc = {}, texs = {}, ok = null;
     const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
     const FS = `precision highp float;
-      uniform sampler2D t; uniform vec2 c; uniform float r, rot, tilt, sun, atm; uniform vec2 L; uniform vec3 ac;
+      uniform sampler2D t; uniform vec2 c; uniform float r, rot, tilt, pitch, sun, atm; uniform vec2 L; uniform vec3 ac;
       void main(){
         vec2 p=(gl_FragCoord.xy-c)/r; float d=dot(p,p);
         if(d>1.0){ if(atm>0.0 && d<1.06){ float k=(1.06-d)/0.06; float lit=clamp(dot(normalize(p),L)*0.8+0.4,0.0,1.0); gl_FragColor=vec4(ac*k*k*lit*atm, k*k*lit*atm); return;} discard; }
-        float z=sqrt(1.0-d); float cs=cos(tilt), sn=sin(tilt); vec2 q=vec2(cs*p.x+sn*p.y, -sn*p.x+cs*p.y);
-        float lat=asin(clamp(q.y,-1.0,1.0)); float lon=atan(q.x, z);
+        float z=sqrt(1.0-d); float cp=cos(pitch), spp=sin(pitch); vec3 v=vec3(p.x, cp*p.y-spp*z, spp*p.y+cp*z);
+        float cs=cos(tilt), sn=sin(tilt); vec2 q=vec2(cs*v.x+sn*v.y, -sn*v.x+cs*v.y);
+        float lat=asin(clamp(q.y,-1.0,1.0)); float lon=atan(q.x, v.z);
         vec2 uv=vec2(fract(lon/6.2831853+0.5-rot), 0.5-lat/3.1415927);
         vec3 col=texture2D(t, uv).rgb;
         if(sun>0.5){ col*=0.55+0.45*z; gl_FragColor=vec4(col,1.0); return; }
@@ -207,7 +210,7 @@
         prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
         const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
         const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-        ["t", "c", "r", "rot", "tilt", "sun", "atm", "L", "ac"].forEach(k => loc[k] = gl.getUniformLocation(prog, k));
+        ["t", "c", "r", "rot", "tilt", "pitch", "sun", "atm", "L", "ac"].forEach(k => loc[k] = gl.getUniformLocation(prog, k));
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         return (ok = true);
       } catch (e) { return (ok = false); }
@@ -229,10 +232,10 @@
       const w = Math.max(1, Math.round((x1 - x0) * k)), h = Math.max(1, Math.round((y1 - y0) * k));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      const sp = SPIN[id] || [1, 0], rot = ((T * 365.25 / sp[0]) * SPIN_SLOW) % 1;
+      const sp = SPIN[id] || [1, 0], rot = (((T * 365.25 / sp[0]) * SPIN_SLOW + urot(id)) % 1 + 1) % 1;
       gl.uniform1i(loc.t, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.uniform2f(loc.c, (px - x0) * k, (y1 - py) * k); gl.uniform1f(loc.r, R * k); gl.uniform1f(loc.rot, rot);
-      gl.uniform1f(loc.tilt, sp[1] * Math.PI / 180); gl.uniform1f(loc.sun, id === "sonne" ? 1 : 0);
+      gl.uniform1f(loc.tilt, sp[1] * Math.PI / 180); gl.uniform1f(loc.pitch, id === "saturn" ? 0 : upitch(id)); gl.uniform1f(loc.sun, id === "sonne" ? 1 : 0);
       gl.uniform2f(loc.L, Math.cos(sunAng), Math.sin(sunAng));
       const atm = id === "erde" ? 1 : id === "titan" ? .8 : id === "venus" ? .7 : id === "mars" ? .35 : id === "neptun" || id === "uranus" ? .4 : 0;
       gl.uniform1f(loc.atm, atm); const ac = id === "erde" ? [.45, .7, 1] : id === "titan" ? [1, .68, .3] : id === "venus" ? [1, .9, .65] : id === "mars" ? [1, .6, .45] : [.55, .8, 1]; gl.uniform3f(loc.ac, ac[0], ac[1], ac[2]);
@@ -439,16 +442,28 @@
       const after = toW(sx, sy); cam.cx += before[0] - after[0]; cam.cy += before[1] - after[1];
     }
     canvas.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .0022))); }, { passive: false });
-    canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); moved = 0; if (ptrs.size === 1) drag = [e.offsetX, e.offsetY]; if (ptrs.size === 2) { const p = [...ptrs.values()]; pinch = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); } });
+    let spinId = null, spinT = 0;
+    const spinTarget = (x0, y0) => {           // nur in der Nahansicht: Finger/Maus liegt auf dem grossen Planeten?
+      const id = sel || follow; if (!id || trip) return null; const sc = screenOf(id); if (!sc || sc.r < 60) return null;
+      return Math.hypot(x0 - sc.x, y0 - sc.y) < sc.r * .98 ? id : null;
+    };
+    canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); moved = 0; if (ptrs.size === 1) { drag = [e.offsetX, e.offsetY]; spinId = spinTarget(e.offsetX, e.offsetY); spinT = performance.now(); if (spinId) { UR[spinId] = UR[spinId] || { rot: 0, pitch: 0, v: 0, vp: 0 }; UR[spinId].v = UR[spinId].vp = 0; } } else spinId = null; if (ptrs.size === 2) { const p = [...ptrs.values()]; pinch = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); } });
     canvas.addEventListener("pointermove", e => {
       if (!ptrs.has(e.pointerId)) { hover = pick(e.offsetX, e.offsetY); canvas.style.cursor = hover ? "pointer" : "grab"; return; }
       const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
       if (ptrs.size === 2 && pinch) { const p = [...ptrs.values()], d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); zoomAt((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, d / pinch); pinch = d; moved += 10; return; }
       const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+      if (spinId) {                              // Planet drehen statt Ansicht verschieben
+        const u = UR[spinId], sc = screenOf(spinId), Rp = Math.max(60, sc ? sc.r : 100), now = performance.now(), dt = Math.max(8, now - spinT); spinT = now;
+        const dr = dx / (2 * Math.PI * Rp), dp = dy / Rp;
+        u.rot += dr; u.pitch = Math.max(-1.25, Math.min(1.25, u.pitch + dp)); u.v = dr / dt; u.vp = dp / dt;
+        if (moved > 6) canvas.style.cursor = "grabbing"; return;
+      }
       if (moved > 6) { anim = null; follow = null; if (trip) { trip = null; opts.onTrip && opts.onTrip({ phase: "cancel" }); } cam.cx -= dx / cam.s; cam.cy += dy / cam.s; canvas.style.cursor = "grabbing"; }
     });
     const up = e => {
       const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+      if (spinId && performance.now() - spinT > 80) { UR[spinId].v = UR[spinId].vp = 0; } spinId = null;
       if (was && ptrs.size === 0 && moved <= 6 && e.type === "pointerup") { const p = pick(e.offsetX, e.offsetY); if (p === "__base") { opts.onBase && opts.onBase(); } else if (p) { const tr = focus(p); opts.onPick && opts.onPick(p, tr); } }
       canvas.style.cursor = "grab";
     };
@@ -511,6 +526,10 @@
       const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
       if (speed !== 1) simT = (simT == null ? realT() : simT) + dt * (speed - 1) / 3600 + dt / 3600;
       stepAnim(now); stepTrip(now); ox += (oxT - ox) * Math.min(1, dt * 8);
+      for (const k in UR) { if (k === spinId) continue; const u = UR[k];      // Schwung nach dem Loslassen, Kippen geht langsam zurück
+        if (Math.abs(u.v) > 1e-7) { u.rot += u.v * dt * 1000; u.v *= Math.pow(.08, dt); } else u.v = 0;
+        if (Math.abs(u.vp) > 1e-6) { u.pitch = Math.max(-1.25, Math.min(1.25, u.pitch + u.vp * dt * 1000)); u.vp *= Math.pow(.02, dt); } else u.vp = 0;
+        u.pitch *= 1 - Math.min(1, dt * .35); }
       if (follow && !anim) { const p = where(follow); cam.cx = p[0]; cam.cy = p[1]; }
       { const fo = follow && (BMAP[follow] || D.MOONS.find(m => m.id === follow)); if (fo && fo.r && !anim) { const maxS = minDim() * 1.15 / fo.r; if (cam.s > maxS) cam.s = maxS; } }
       draw(now);
@@ -520,7 +539,7 @@
     function draw(now) {
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (shake > .05) x.translate((Math.random() - .5) * shake * 2, (Math.random() - .5) * shake * 2);
-      const t = T(), s = cam.s, M = minDim(); VIEW.W = W; VIEW.H = H; VIEW.dpr = dpr;
+      const t = T(), s = cam.s, M = minDim(); VIEW.W = W; VIEW.H = H; VIEW.dpr = dpr; drawT = t;
       picks = []; labels.length = 0;
       const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#060A1F"); g.addColorStop(1, "#0B0F2E"); x.fillStyle = g; x.fillRect(0, 0, W, H);
       // Hintergrundsterne (Bildschirm)
@@ -678,11 +697,13 @@
       return { z, zMin: Z_MIN, zMax: Z_MAX, level: li, selNear: sel ? Math.abs(L10(fitWidth(sel)) - z) < .9 : false, year: Math.floor(t) + 1, frac: t - Math.floor(t), speed, follow, sel, viewW: viewW() };
     }
 
+    let drawT = null;   // Zeitpunkt des zuletzt gezeichneten Bildes: schnelle Planeten stehen sonst woanders
+    function screenOf(id) { const o = D.byId(id); if (!o) return null; const p = where(id, drawT), q = toS(p[0], p[1]); const R = Math.max((o.r || 0) * cam.s, (o.minPx || 3) * sizeBoost() * (o.host ? .7 : 1)); return { x: q[0], y: q[1], r: R }; }
     requestAnimationFrame(frame);
     return {
       goLevel, focus,
       select(id) { sel = id; },
-      screen(id) { const o = D.byId(id); if (!o) return null; const p = where(id), q = toS(p[0], p[1]); const R = Math.max((o.r || 0) * cam.s, (o.minPx || 3) * sizeBoost() * (o.host ? .7 : 1)); return { x: q[0], y: q[1], r: R }; },
+      screen: screenOf,
       setShift(px) { oxT = px; },
       unselect() { sel = null; },
       setZ(z) { anim = null; setViewW(Math.pow(10, clamp(z, Z_MIN, Z_MAX))); },
