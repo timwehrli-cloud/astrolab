@@ -35,6 +35,11 @@
       <path d="M${x + rx * .15} ${y - ry * .96} A${rx} ${ry} 0 0 1 ${x + rx} ${y} A${rx * .82} ${ry * .7} 0 0 0 ${x + rx * .15} ${y - ry * .96}Z" fill="#C9C5BE" opacity=".55"/>
       <path d="M${x - rx * 1.06} ${y} A${rx * 1.06} ${ry * 1.18} 0 0 1 ${x} ${y - ry * 1.18}" stroke="#E4E0D8" stroke-width="1.6" fill="none" opacity=".55"/></g>`; };
     const rock = (x, y, s) => `${shadow(x + s * .3, y, s * 1.2, s * 2.2, .45)}<path d="M${x - s} ${y} L${x - s * .7} ${y - s * .8} L${x - s * .1} ${y - s * 1.1} L${x + s * .6} ${y - s * .7} L${x + s} ${y}Z" fill="#6E6A64"/><path d="M${x - s} ${y} L${x - s * .7} ${y - s * .8} L${x - s * .1} ${y - s * 1.1} L${x - s * .05} ${y}Z" fill="#A9A49C"/>`;
+    /* Wall aus aufgeschüttetem Mondstaub (Schutz gegen Strahlung und Mikrometeoriten) */
+    const berm = (x, y, w, h, seed) => { const r = rnd(seed || 3), n = Math.max(5, Math.round(w / 26)); let d = `M${x - w / 2} ${y + 4}`;
+      for (let i = 0; i <= n; i++) { const xx = x - w / 2 + w * i / n, hh = h * (.55 + r() * .45) * Math.sin(Math.PI * (i + .5) / (n + 1)) ** .4; d += ` Q${(xx - w / n / 2).toFixed(1)} ${(y - hh - 3).toFixed(1)} ${xx.toFixed(1)} ${(y - hh * .7).toFixed(1)}`; }
+      d += ` L${x + w / 2} ${y + 4}Z`;
+      return `<path d="${d}" fill="${F("berm")}"/><path d="${d}" fill="${F("grain")}" opacity=".7"/><path d="M${x - w / 2} ${y + 4} L${x + w / 2} ${y + 4}" stroke="#2E2B28" stroke-width="3" opacity=".4"/>`; };
     const ghost = (k, w, h, label) => { const [x, y] = POS[k]; return `<g class="mod ghost" data-mod="${k}">
       <ellipse cx="${x}" cy="${y}" rx="${w / 2 + 10}" ry="14" fill="rgba(94,234,212,.08)" stroke="#5EEAD4" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/>
       <path d="M${x - w / 2} ${y} Q${x - w / 2} ${y - h * 1.05} ${x} ${y - h} Q${x + w / 2} ${y - h * 1.05} ${x + w / 2} ${y}" fill="rgba(94,234,212,.06)" stroke="#5EEAD4" stroke-width="2" stroke-dasharray="8 6" opacity=".75"><animate attributeName="stroke-dashoffset" values="0;28" dur="2s" repeatCount="indefinite"/></path>
@@ -99,7 +104,7 @@
         <path d="M${tx - 40} ${ty} L${tx - 40} ${ty - 54} Q${tx - 40} ${ty - 66} ${tx - 28} ${ty - 66} L${tx - 18} ${ty - 66} L${tx - 18} ${ty}Z" fill="#fff" opacity=".5"/>
         <circle cx="${tx + 2}" cy="${ty - 32}" r="21" fill="${F("met")}" stroke="#475569" stroke-width="2"/><circle cx="${tx + 2}" cy="${ty - 32}" r="15" fill="#334155"/><circle cx="${tx + 2}" cy="${ty - 36}" r="7" fill="${F("win")}"/>
         <rect x="${tx + 26}" y="${ty - 44}" width="7" height="12" rx="2" fill="#0F172A"/><circle cx="${tx + 29.5}" cy="${ty - 40}" r="2" fill="#22C55E"><animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></circle>
-        <rect x="${tx - 48}" y="${ty - 4}" width="96" height="8" rx="3" fill="${F("met")}"/>
+        <rect x="${tx - 48}" y="${ty - 4}" width="96" height="8" rx="3" fill="${F("met")}"/>${berm(tx - 92, ty + 6, 90, 22, 5)}${berm(tx + 94, ty + 6, 86, 20, 9)}
         <!-- Antenne und Fahne -->
         <line x1="${tx - 30}" y1="${ty - 150}" x2="${tx - 30}" y2="${ty - 196}" stroke="#94A3B8" stroke-width="3"/><path d="M${tx - 52} ${ty - 200} Q${tx - 30} ${ty - 184} ${tx - 8} ${ty - 200}Z" fill="#F1F5F9" stroke="#64748B"/><line x1="${tx - 30}" y1="${ty - 196}" x2="${tx - 30}" y2="${ty - 212}" stroke="#94A3B8" stroke-width="2"/>
         <circle cx="${tx - 30}" cy="${ty - 214}" r="3" fill="#EF4444"><animate attributeName="opacity" values="1;.1;1" dur="1.3s" repeatCount="indefinite"/></circle>
@@ -121,7 +126,7 @@
           ${[-52, -26, 0, 26, 52].map(dx => `<path d="M${x + dx} ${y} Q${x + dx * 1.08} ${y - 100 + Math.abs(dx) * .55} ${x} ${y - 106}" stroke="#CBD5E1" stroke-width="1.3" fill="none" opacity=".75"/>`).join("")}
           ${[.3, .58, .82].map(f => `<path d="M${x - 78 * Math.sqrt(1 - f * f) - 2} ${y - 106 * f} Q${x} ${y - 106 * f - 14} ${x + 78 * Math.sqrt(1 - f * f) + 2} ${y - 106 * f}" stroke="#CBD5E1" stroke-width="1.2" fill="none" opacity=".6"/>`).join("")}
           <path d="M${x - 66} ${y - 30} Q${x - 70} ${y - 92} ${x - 20} ${y - 100}" stroke="#fff" stroke-width="5" fill="none" opacity=".35" stroke-linecap="round"/>
-          <rect x="${x - 84}" y="${y - 7}" width="168" height="12" rx="4" fill="${F("met")}" stroke="#475569"/></g>` : ghost("garten", 156, 106); }
+          <rect x="${x - 84}" y="${y - 7}" width="168" height="12" rx="4" fill="${F("met")}" stroke="#475569"/>${berm(x, y + 8, 178, 18, 11)}</g>` : ghost("garten", 156, 106); }
 
       /* ---------- Observatorium: Kuppel mit Spalt und Teleskop ---------- */
       { const [x, y] = POS.obs; mods += on("obs") ? `<g class="mod" data-mod="obs">${shadow(x + 10, y, 120, 120, .5)}
@@ -132,11 +137,11 @@
           <path d="M${x + 4} ${y - 116} L${x + 22} ${y - 114} L${x + 22} ${y - 56} L${x + 4} ${y - 56}Z" fill="#0B1020"/>
           <g transform="rotate(-38 ${x + 13} ${y - 74})"><rect x="${x + 4}" y="${y - 150}" width="18" height="80" rx="3" fill="#E5E7EB" stroke="#64748B"/><rect x="${x + 2}" y="${y - 152}" width="22" height="10" rx="2" fill="#1F2937"/><rect x="${x + 4}" y="${y - 130}" width="18" height="6" fill="#3B82F6"/></g>
           <circle cx="${x - 46}" cy="${y - 56}" r="3" fill="#5EEAD4"><animate attributeName="opacity" values="1;.2;1" dur="2.4s" repeatCount="indefinite"/></circle>
-          <rect x="${x - 62}" y="${y - 6}" width="124" height="10" rx="3" fill="${F("met")}" stroke="#475569"/></g>` : ghost("obs", 124, 116); }
+          <rect x="${x - 62}" y="${y - 6}" width="124" height="10" rx="3" fill="${F("met")}" stroke="#475569"/>${berm(x, y + 6, 136, 30, 13)}</g>` : ghost("obs", 124, 116); }
 
       /* ---------- Werkstatt: Halle mit offenem Tor, Roboterarm, Kisten ---------- */
       { const [x, y] = POS.werk; mods += on("werk") ? `<g class="mod" data-mod="werk">${shadow(x + 14, y, 170, 120, .5)}
-          <path d="M${x - 82} ${y} L${x - 82} ${y - 50} Q${x - 82} ${y - 98} ${x} ${y - 100} Q${x + 82} ${y - 98} ${x + 82} ${y - 50} L${x + 82} ${y}Z" fill="${F("hab")}" stroke="#5B6470" stroke-width="1.5"/>
+          <path d="M${x - 82} ${y} L${x - 82} ${y - 50} Q${x - 82} ${y - 98} ${x} ${y - 100} Q${x + 82} ${y - 98} ${x + 82} ${y - 50} L${x + 82} ${y}Z" fill="${F("shell")}"/>
           ${Array.from({ length: 7 }, (_, i) => `<path d="M${x - 72 + i * 24} ${y} L${x - 72 + i * 24} ${y - 60 - Math.sin(Math.PI * (i + .5) / 7) * 34}" stroke="#94A3B8" stroke-width="1.4" opacity=".6"/>`).join("")}
           <path d="M${x - 82} ${y} L${x - 82} ${y - 50} Q${x - 82} ${y - 98} ${x - 30} ${y - 99} L${x - 30} ${y}Z" fill="#fff" opacity=".4"/>
           <path d="M${x - 44} ${y} L${x - 44} ${y - 56} Q${x} ${y - 72} ${x + 44} ${y - 56} L${x + 44} ${y}Z" fill="#1E1A14"/>
@@ -146,7 +151,7 @@
           <g><rect x="${x + 84}" y="${y - 12}" width="18" height="12" fill="#475569"/><path d="M${x + 93} ${y - 12} L${x + 96} ${y - 58} L${x + 116} ${y - 76} L${x + 112} ${y - 52}" stroke="#F59E0B" stroke-width="8" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M${x + 93} ${y - 12} L${x + 96} ${y - 58} L${x + 116} ${y - 76}" stroke="#FDE68A" stroke-width="2.5" fill="none" opacity=".6" stroke-linejoin="round"/>
             <circle cx="${x + 96}" cy="${y - 58}" r="5" fill="#334155"/><circle cx="${x + 116}" cy="${y - 76}" r="5" fill="#334155"/><path d="M${x + 108} ${y - 50} l-4 7 M${x + 115} ${y - 50} l4 7" stroke="#334155" stroke-width="3"/></g>
           ${[[-112, 20], [-96, 14]].map(([dx, s]) => `<rect x="${x + dx}" y="${y - s}" width="${s}" height="${s}" fill="#D6D3D1" stroke="#57534E"/><rect x="${x + dx}" y="${y - s}" width="${s * .4}" height="${s}" fill="#fff" opacity=".35"/>`).join("")}
-          <circle cx="${x - 62}" cy="${y - 62}" r="4" fill="#F59E0B"><animate attributeName="opacity" values="1;.2;1" dur="1s" repeatCount="indefinite"/></circle></g>` : ghost("werk", 164, 100); }
+          ${berm(x - 64, y + 6, 50, 24, 17)}<circle cx="${x - 62}" cy="${y - 62}" r="4" fill="#F59E0B"><animate attributeName="opacity" values="1;.2;1" dur="1s" repeatCount="indefinite"/></circle></g>` : ghost("werk", 164, 100); }
 
       /* ---------- Startrampe: Landeplatz mit Rakete und Turm ---------- */
       { const [x, y] = POS.rampe; mods += on("rampe") ? `<g class="mod" data-mod="rampe">
@@ -181,9 +186,9 @@
     <linearGradient id="${id}far2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B6760"/><stop offset="1" stop-color="#47443F"/></linearGradient>
     <radialGradient id="${id}sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".08" stop-color="#FFFBEB"/><stop offset=".25" stop-color="#FDE68A" stop-opacity=".35"/><stop offset="1" stop-color="#FDE68A" stop-opacity="0"/></radialGradient>
     <linearGradient id="${id}shell" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#D6D0C5"/><stop offset=".45" stop-color="#A39C91"/><stop offset="1" stop-color="#5C5650"/></linearGradient>
-    <linearGradient id="${id}hab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#E2E6EB"/><stop offset="1" stop-color="#8A929C"/></linearGradient>
-    <linearGradient id="${id}met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F6"/><stop offset=".5" stop-color="#9AA4B0"/><stop offset="1" stop-color="#4B5563"/></linearGradient>
-    <linearGradient id="${id}tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8FAFC"/><stop offset=".55" stop-color="#C8CED6"/><stop offset="1" stop-color="#6B7380"/></linearGradient>
+    <linearGradient id="${id}hab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9E4DA"/><stop offset=".5" stop-color="#C2BBAF"/><stop offset="1" stop-color="#6E6860"/></linearGradient>
+    <linearGradient id="${id}met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9D4CB"/><stop offset=".5" stop-color="#8F897F"/><stop offset="1" stop-color="#4A463F"/></linearGradient>
+    <linearGradient id="${id}tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4DED3"/><stop offset=".55" stop-color="#ABA498"/><stop offset="1" stop-color="#5E5951"/></linearGradient>
     <linearGradient id="${id}gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C2D12"/><stop offset=".35" stop-color="#F59E0B"/><stop offset=".55" stop-color="#FEF3C7"/><stop offset=".75" stop-color="#D97706"/><stop offset="1" stop-color="#78350F"/></linearGradient>
     <linearGradient id="${id}glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0F7FF" stop-opacity=".55"/><stop offset=".5" stop-color="#7DD3FC" stop-opacity=".12"/><stop offset="1" stop-color="#0EA5E9" stop-opacity=".25"/></linearGradient>
     <radialGradient id="${id}ledin" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#F0ABFC" stop-opacity=".9"/><stop offset=".6" stop-color="#C026D3" stop-opacity=".45"/><stop offset="1" stop-color="#4A044E" stop-opacity=".2"/></radialGradient>
@@ -199,6 +204,9 @@
     <pattern id="${id}earth" patternUnits="userSpaceOnUse" width="300" height="150" x="905" y="35"><image href="tex/2k_earth_daymap.jpg" width="300" height="150" preserveAspectRatio="none"/><animateTransform attributeName="patternTransform" type="translate" from="0 0" to="-300 0" dur="150s" repeatCount="indefinite"/></pattern>
     <linearGradient id="${id}night" x1="0" y1="0" x2="1" y2="0"><stop offset=".38" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity=".88"/></linearGradient>
     <radialGradient id="${id}atm" cx=".5" cy=".5" r=".5"><stop offset=".78" stop-color="#60A5FA" stop-opacity="0"/><stop offset=".84" stop-color="#93C5FD" stop-opacity=".55"/><stop offset="1" stop-color="#60A5FA" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}berm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B6B0A6"/><stop offset=".55" stop-color="#857F76"/><stop offset="1" stop-color="#4E4A44"/></linearGradient>
+    <filter id="${id}dust"><feColorMatrix type="saturate" values=".72"/></filter>
+    <mask id="${id}mm"><g>${mods}</g></mask>
     <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2B28" stop-opacity="0"/><stop offset="1" stop-color="#2E2B28"/></linearGradient>
   </defs>
   <rect width="1200" height="640" fill="#010208"/>
@@ -218,7 +226,8 @@
   ${rk.map(([x, y, s]) => rock(x, y, s)).join("")}
   ${built ? `<path d="M${tx + 150} ${ty + 70} Q${tx + 40} ${ty + 120} ${tx - 120} ${ty + 160} T${tx - 520} ${ty + 200}" stroke="#3A3631" stroke-width="3" fill="none" stroke-dasharray="3 4" opacity=".55"/><path d="M${tx + 164} ${ty + 78} Q${tx + 52} ${ty + 130} ${tx - 110} ${ty + 172} T${tx - 510} ${ty + 214}" stroke="#3A3631" stroke-width="3" fill="none" stroke-dasharray="3 4" opacity=".55"/>` : ""}
   <rect x="0" y="560" width="1200" height="81" fill="${F("fade")}"/>
-  ${mods}
+  <g filter="${F("dust")}">${mods}</g>
+  <rect width="1200" height="640" fill="${F("grain")}" mask="url(#${id}mm)" opacity=".35"/>
   ${tag("treff", "Treffpunkt", "🏠", 58)}${tag("garten", "Gewächshaus", "🌱", 34)}${tag("obs", "Observatorium", "🔭", 34)}${tag("werk", "Werkstatt", "🛠️", 34)}${tag("rampe", "Startrampe", "🚀", 36)}
 </svg>`;
   }

@@ -692,3 +692,79 @@ body.ingame .st-overlay .btn { background: rgba(6,28,44,.9); }
 /* Mondbasis: Fläche über/unter dem Bild geht in Himmel und Boden über */
 .moon-map { background: linear-gradient(180deg, #010208 0 50%, #2E2B28 50% 100%); }
 @media (max-width: 1100px) and (min-width: 901px) { .moon-wrap { grid-template-columns: 1fr 340px; } }
+
+/* =========================================================
+   Raumstation: Innenansichten (Quartier, Missionen, Logbuch) und Bauplan
+   ========================================================= */
+.st-body:has(.int), .st-body:has(.bp) { padding: 8px 12px 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.int, .bp { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.int-box { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc((100vh - 150px) * 16 / 9)); }
+.int-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border: 2px solid rgba(94,234,212,.35); }
+.int-scr { position: absolute; overflow: auto; background: radial-gradient(120% 120% at 50% 0%, rgba(14,60,80,.96), rgba(3,14,24,.98)); color: #E6FFFB; box-shadow: inset 0 0 30px rgba(94,234,212,.15), 0 0 24px rgba(94,234,212,.25); scrollbar-width: thin; }
+.int-scr::before { content: ""; position: sticky; top: 0; display: block; height: 0; }
+.scr-in { padding: 12px 16px 16px; font-size: 16px; }
+.scr-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.scr-h > b { font-size: 21px; color: #CFFAF4; text-shadow: 0 0 10px rgba(94,234,212,.5); }
+.grp-pill { margin-left: auto; border: 2px solid #5EEAD4; color: #CFFAF4; padding: 4px 12px; font-weight: 800; font-size: 15px; background: rgba(94,234,212,.12); }
+.grp-pill.off { border-color: #64748B; color: #CBD5E1; background: none; font-weight: 700; font-size: 14px; }
+.int-scr .mission, .int-scr .pmis { background: rgba(94,234,212,.06); border-color: rgba(94,234,212,.35); border-radius: 0; }
+.int-scr .logbook { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.int-scr .lb { border-radius: 0; background: rgba(94,234,212,.06); border-color: rgba(94,234,212,.35); padding: 8px; }
+.int-scr .lb .ball { width: 46px; height: 46px; }
+.int-scr .rankbar { margin-bottom: 10px; }
+.int-scr .items { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.int-scr .item { border-radius: 0; background: rgba(94,234,212,.06); border-color: rgba(94,234,212,.35); min-height: 96px; }
+.int-scr .item.on { background: rgba(94,234,212,.25); border-color: #5EEAD4; }
+.int-scr .shop h3 { margin: 12px 0 6px; color: #CFFAF4; font-size: 17px; }
+/* Personen im Raum */
+.int-ppl { position: absolute; left: 3%; right: 3%; bottom: 1%; height: 41%; display: flex; align-items: flex-end; justify-content: center; gap: 1.5%; pointer-events: none; }
+.int-p { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.int-p .fig { height: calc(100% - 26px); aspect-ratio: 200 / 320; filter: drop-shadow(0 10px 8px rgba(0,0,0,.45)); animation: zfloat 6s ease-in-out infinite; }
+.int-p:nth-child(2n) .fig { animation-delay: -2s; } .int-p:nth-child(3n) .fig { animation-delay: -4s; }
+.int-p .fig svg { width: 100%; height: 100%; display: block; }
+.int-p b { font-size: 14px; background: rgba(6,28,44,.9); border: 1.5px solid #5EEAD4; color: #CFFAF4; padding: 2px 10px; white-space: nowrap; }
+.int-p.self b { background: #5EEAD4; color: #04131C; }
+.int-p.holo .fig { opacity: .55; filter: sepia(1) hue-rotate(130deg) saturate(3) brightness(1.15) drop-shadow(0 0 8px #5EEAD4); }
+.int-p.holo b { opacity: .7; border-style: dashed; }
+.int-me { position: absolute; left: 6%; bottom: 2%; height: 70%; aspect-ratio: 200 / 320; pointer-events: none; }
+.int-me .fig { width: 100%; height: 100%; animation: zfloat 6s ease-in-out infinite; filter: drop-shadow(0 14px 10px rgba(0,0,0,.45)); }
+.int-me .fig svg { width: 100%; height: 100%; display: block; }
+/* Bauplan */
+.bp-box { position: relative; aspect-ratio: 1200 / 680; width: min(100%, calc((100vh - 150px) * 1200 / 680)); }
+.bp-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border: 2px solid #9CC8F7; }
+.bp-slot { cursor: pointer; }
+.bp-slot:hover path, .bp-slot.sel path { stroke-width: 3.5; filter: drop-shadow(0 0 6px #FDE047); }
+.bp-slot.own:hover path { filter: drop-shadow(0 0 6px #E0F2FE); }
+.bp-slot.just path { animation: bpflash 1.2s ease-out 2; }
+@keyframes bpflash { 0% { fill: rgba(253,224,71,.7); } 100% { fill: rgba(224,242,254,.12); } }
+.bp-card { position: absolute; left: 1.6%; top: 2.5%; width: min(32%, 330px); background: rgba(8,36,82,.95); border: 2px solid #E0F2FE; color: #E0F2FE; padding: 14px 16px; font-size: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.bp-card p { margin: 6px 0 10px; }
+.bp-card .bp-t { font-size: 21px; display: block; }
+.bp-card .bp-ic { font-size: 40px; line-height: 1; margin-bottom: 4px; }
+.bp-card .btn { min-height: 50px; }
+body.ingame .bp-card .btn { border-color: #E0F2FE; background: rgba(224,242,254,.08); }
+body.ingame .bp-card .btn.primary { border-color: #FDE047; background: rgba(253,224,71,.22); color: #FEF9C3; text-shadow: none; }
+.sheet.ask .btn { min-width: 140px; }
+@media (max-width: 760px) {
+  .st-body:has(.int), .st-body:has(.bp) { overflow: auto; display: block; }
+  .int-box, .bp-box { width: 100%; }
+  .bp-card { position: static; width: auto; margin-top: 10px; }
+  .int-box { aspect-ratio: auto; }
+  .int-bg { position: relative; height: 220px; }
+  .int-scr { position: static !important; width: auto !important; height: auto !important; }
+  .int-ppl { height: 200px; top: 10px; bottom: auto; }
+  .int-me { height: 200px; top: 10px; }
+}
+@keyframes zfloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
+/* Hologramm-Symbole statt Emojis */
+.hico { display: block; filter: drop-shadow(0 0 3px rgba(94,234,212,.8)); overflow: visible; }
+.kchip .ki { display: block; width: 30px; height: 30px; }
+.kchip .ki .hico { width: 100%; height: 100%; }
+body.ingame .chip.kchip.on .hico { filter: drop-shadow(0 0 2px rgba(4,19,28,.6)) brightness(.35) saturate(2); }
+.goto-btn { display: flex; align-items: center; gap: 8px; }
+.goto-btn .hico { width: 34px; height: 34px; margin: -6px 0; }
+.goto-list .gic { width: 32px; height: 32px; flex: none; }
+.goto-list .gic .hico { width: 100%; height: 100%; }
+@media (max-width: 1100px) and (min-width: 761px) { .kchip .ki { width: 26px; height: 26px; } }
+.erun { display: inline-flex; align-items: center; gap: 6px; } .erun .hico { width: 22px; height: 22px; }
+.kchip .ki { width: 32px !important; height: 32px !important; }

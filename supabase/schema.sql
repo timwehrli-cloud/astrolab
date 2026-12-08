@@ -287,7 +287,8 @@ begin
                 from public.presence pr join public.students st on st.id = pr.student_id
                where st.class_id = c.id and pr.at > now() - interval '45 seconds'), '[]'::json),
     'groups', coalesce((select json_agg(json_build_object('id', g.id, 'name', g.name, 'emoji', g.emoji,
-                  'members', coalesce((select json_agg(json_build_object('id', st.id, 'first_name', st.first_name) order by st.first_name)
+                  'members', coalesce((select json_agg(json_build_object('id', st.id, 'first_name', st.first_name,
+                     'avatar', (select e.data->'avatar' from public.extras e where e.student_id = st.id)) order by st.first_name)
                      from public.group_members gm join public.students st on st.id = gm.student_id where gm.group_id = g.id), '[]'::json)) order by g.created_at)
                 from public.groups g where g.class_id = c.id), '[]'::json),
     'mygroup', (select group_id from public.group_members where student_id = s.id),

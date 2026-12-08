@@ -159,7 +159,7 @@
       const now = Date.now();
       return this.wait(JSON.parse(JSON.stringify({ kids: kids.length, m1: m1.length, m1_missing: kids.filter(k => !m1.includes(k)).map(k => k.first_name), force: !!set.baseForce, gmax: +set.groupMax || 4, posten: set.posten || [],
         present: kids.filter(k => d.pres[k.id] && now - d.pres[k.id] < 45000).map(k => ({ id: k.id, first_name: k.first_name, avatar: (d.extras[k.id] || {}).avatar || null })),
-        groups: d.groups.filter(g => g.class_id === c.id).map(g => ({ id: g.id, name: g.name, emoji: g.emoji, members: kids.filter(k => d.gm[k.id] === g.id).map(k => ({ id: k.id, first_name: k.first_name })) })),
+        groups: d.groups.filter(g => g.class_id === c.id).map(g => ({ id: g.id, name: g.name, emoji: g.emoji, members: kids.filter(k => d.gm[k.id] === g.id).map(k => ({ id: k.id, first_name: k.first_name, avatar: (d.extras[k.id] || {}).avatar || null })) })),
         mygroup: d.gm[s.id] || null,
         res: d.res.filter(r => r.class_id === c.id).map(r => ({ id: r.id, posten: r.posten, status: r.status, group_id: r.group_id, mine: r.members.includes(s.id), names: kids.filter(k => r.members.includes(k.id)).map(k => k.first_name) })) })));
     }
