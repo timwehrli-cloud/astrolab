@@ -1,0 +1,1 @@
+{ "name": "Astrolab – Planeten & Weltraum", "short_name": "Astrolab", "start_url": "./", "display": "standalone", "background_color": "#060A1F", "theme_color": "#060A1F", "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }

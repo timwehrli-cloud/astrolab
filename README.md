@@ -1,0 +1,19 @@
+# Astrolab · Planeten & Weltraum
+
+Lernplattform für NMG «Planeten & Weltraum» (Primarstufe), im Stil von Glitchlab.
+
+## Für Kinder
+- Anmelden mit **Klassencode** und **Emoji-Passwort** (3 Emojis) von der Login-Karte – oder QR-Code scannen.
+- Beim ersten Mal: Figur im **Weltraumhafen** erstellen (Astronautin/Astronaut, Hautfarbe), dann **Raketenstart** ins All.
+- **Sonnensystem-Ansicht**: Planeten kreisen mit echten Umlaufzeiten – **1 Erdjahr = 1 Stunde** (für alle gleich). Abstände sind massstabgetreu, Planeten vergrössert gezeichnet.
+- **Zoom** (Mausrad, Zwei-Finger-Geste oder Leiste unten): Erde & Mond → Inneres Sonnensystem → Planeten → Oortsche Wolke → Nachbarsterne → Milchstrasse → Lokale Gruppe → Laniakea → Beobachtbares Universum.
+- Objekte antippen → Infos, «Wusstest du?», ins **Logbuch** eintragen (⭐ Sterne).
+- **Raumstation**: Quartier (Ausrüstung mit Sternen kaufen), Missionskontrolle (Missionen folgen), Logbuch mit Rang.
+
+## Für Lehrpersonen
+Unten rechts «Für Lehrpersonen» (oder `?lp` an die Adresse anhängen): Konto, Klassen, Kinder eintragen, Login-Karten als PDF, Übersicht über alle Entdeckungen.
+
+## Technik
+- Statische Webseite (GitHub Pages), Daten in Supabase (Projekt `astrolab`, Region Zürich). Schema: `supabase/schema.sql`.
+- `?demo=1` → Demo-Modus, alles nur auf diesem Gerät.
+- `.github/workflows/wachhalten.yml` hält die Gratis-Datenbank wach.

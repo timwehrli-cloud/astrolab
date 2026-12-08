@@ -1,0 +1,430 @@
+/* =====================================================================
+   Astrolab · Sonnensystem-Ansicht (Canvas)
+   - Abstände massstabgetreu in AE, Planeten vergrössert gezeichnet
+   - Spielzeit: 1 Erdjahr = 1 Stunde, für alle gleich (ab Spielstart 1.1.2026)
+   - Zoom von Erde & Mond bis zum beobachtbaren Universum
+   ===================================================================== */
+(function () {
+  const D = window.AL_DATA, LY = D.LY;
+  const EPOCH = Date.UTC(2026, 0, 1);
+  const TAU = Math.PI * 2, L10 = Math.log10;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+
+  /* ---------- Bahnen (Kepler) ---------- */
+  function kepler(M, e) { let E = M; for (let i = 0; i < 8; i++) E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); return E; }
+  function bodyPos(b, T) {
+    if (!b.a) return [0, 0];
+    const w = (b.w || 0) * Math.PI / 180, e = b.e || 0;
+    const M0 = b.M0 != null ? b.M0 : (b.L0 - (b.w || 0));
+    const M = (M0 * Math.PI / 180 + TAU * T / b.P) % TAU;
+    const E = kepler(M, e);
+    const x = b.a * (Math.cos(E) - e), y = b.a * Math.sqrt(1 - e * e) * Math.sin(E);
+    return [x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w)];
+  }
+  function orbitPath(b, n) {
+    const pts = [], w = (b.w || 0) * Math.PI / 180, e = b.e || 0;
+    for (let i = 0; i <= n; i++) { const E = i / n * TAU, x = b.a * (Math.cos(E) - e), y = b.a * Math.sqrt(1 - e * e) * Math.sin(E); pts.push([x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w)]); }
+    return pts;
+  }
+  const BMAP = {}; D.BODIES.forEach(b => BMAP[b.id] = b);
+  const PATHS = {}; D.BODIES.forEach(b => { if (b.a) PATHS[b.id] = orbitPath(b, b.e > 0.5 ? 400 : 180); });
+
+  /* ---------- Feste Zufallsmengen ---------- */
+  function belt(n, a0, a1, seed, incl) { const R = rng(seed), out = []; for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * Math.pow(R(), .9); out.push({ a, ph: R() * TAU, P: Math.pow(a, 1.5), sz: R() < .08 ? 1.6 : 1, j: (R() - .5) * incl }); } return out; }
+  const ASTER = belt(1400, 2.1, 3.3, 11, .12), KUIPER = belt(1100, 30, 50, 22, 3);
+  const OORT = (() => { const R = rng(33), o = []; for (let i = 0; i < 2200; i++) { const r = Math.pow(10, L10(2000) + (L10(100000) - L10(2000)) * Math.pow(R(), .7)); const t = R() * TAU; o.push([r * Math.cos(t), r * Math.sin(t)]); } return o; })();
+  const LOCALSTARS = (() => { const R = rng(44), o = []; for (let i = 0; i < 2600; i++) { const r = Math.pow(R(), .5) * 4000 * LY, t = R() * TAU; const c = R(); o.push([r * Math.cos(t), r * Math.sin(t), c < .12 ? "#FFB27A" : c < .3 ? "#CFE2FF" : "#FFF6E0", .5 + R() * 1.2]); } return o; })();
+  const deep = id => D.DEEP.find(o => o.id === id);
+  const posOf = o => [o.d * Math.cos(o.ang), o.d * Math.sin(o.ang)];
+  const GC = posOf(deep("milchstrasse")), AND = posOf(deep("andromeda")), TRI = posOf(deep("triangulum")), LAN = posOf(deep("laniakea")), ATT = posOf(deep("attraktor"));
+  const DWARFS = (() => { const R = rng(55), o = [], c = [(GC[0] + AND[0]) / 2, (GC[1] + AND[1]) / 2]; for (let i = 0; i < 60; i++) { const near = R() < .5 ? GC : AND, r = (R() < .6 ? 0.6e6 : 2.5e6) * LY * Math.sqrt(R()), t = R() * TAU; const base = R() < .8 ? near : c; o.push([base[0] + r * Math.cos(t), base[1] + r * Math.sin(t), 1 + R() * 1.5]); } return o; })();
+  const LANI = (() => {   // Galaxiengruppen in Strömen Richtung Grosser Attraktor
+    const R = rng(66), o = [], rad = 260e6 * LY;
+    for (let s = 0; s < 26; s++) { // Ströme
+      const t0 = R() * TAU, r0 = rad * (.55 + R() * .45); let x = LAN[0] + r0 * Math.cos(t0), y = LAN[1] + r0 * Math.sin(t0);
+      for (let k = 0; k < 30; k++) { const dx = ATT[0] - x, dy = ATT[1] - y, l = Math.hypot(dx, dy) || 1; x += dx / l * rad * .035 + (R() - .5) * rad * .05; y += dy / l * rad * .035 + (R() - .5) * rad * .05; o.push([x, y, R() < .1 ? 2.2 : 1.2]); }
+    }
+    for (let i = 0; i < 500; i++) { const r = rad * Math.sqrt(R()), t = R() * TAU; o.push([LAN[0] + r * Math.cos(t), LAN[1] + r * Math.sin(t), .9]); }
+    return o;
+  })();
+  const WEB = (() => {   // kosmisches Netz
+    const R = rng(77), U = 46.5e9 * LY, nodes = [], pts = [];
+    while (nodes.length < 420) { const x = (R() * 2 - 1) * U, y = (R() * 2 - 1) * U; if (Math.hypot(x, y) < U * .97) nodes.push([x, y]); }
+    nodes.forEach((n, i) => {
+      const near = nodes.map((m, j) => [j, (m[0] - n[0]) ** 2 + (m[1] - n[1]) ** 2]).sort((a, b) => a[1] - b[1]).slice(1, 4);
+      near.forEach(([j]) => { if (j < i) return; const m = nodes[j]; const k = 18; for (let q = 0; q < k; q++) { const f = R(), jx = (R() - .5) * U * .025, jy = (R() - .5) * U * .025; pts.push([n[0] + (m[0] - n[0]) * f + jx, n[1] + (m[1] - n[1]) * f + jy, .8]); } });
+      for (let q = 0; q < 14; q++) { const r = U * .02 * Math.sqrt(R()), t = R() * TAU; pts.push([n[0] + r * Math.cos(t), n[1] + r * Math.sin(t), 1.3]); }
+    });
+    return pts;
+  })();
+
+  /* ---------- Galaxien-Bilder (einmal vorgezeichnet) ---------- */
+  function spiralTex(size, o) {
+    const cv = document.createElement("canvas"); cv.width = cv.height = size; const x = cv.getContext("2d"), c = size / 2, R = rng(o.seed);
+    const g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, o.core); g.addColorStop(.12, o.core2); g.addColorStop(.45, "rgba(80,90,160,.10)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g; x.fillRect(0, 0, size, size);
+    x.globalCompositeOperation = "lighter";
+    for (let i = 0; i < o.n; i++) {
+      const arm = Math.floor(R() * o.arms), t = Math.pow(R(), .8) * o.turns * TAU, r = (o.r0 + t / (o.turns * TAU) * (1 - o.r0)) * c * .95;
+      const spread = (R() - .5) * (.35 + t * .05) * o.spread, a = t + arm * TAU / o.arms + spread;
+      const px = c + r * Math.cos(a) + (R() - .5) * 6, py = c + r * Math.sin(a) + (R() - .5) * 6;
+      const pick = R(); x.fillStyle = pick < .06 ? "rgba(255,120,170,.55)" : pick < .5 ? "rgba(170,200,255,.35)" : "rgba(255,240,220,.28)";
+      const s = R() < .03 ? 2.4 : 1.2; x.fillRect(px, py, s, s);
+    }
+    for (let i = 0; i < o.n * .25; i++) { const r = Math.pow(R(), 2) * c * .35, a = R() * TAU; x.fillStyle = "rgba(255,225,170,.25)"; x.fillRect(c + r * Math.cos(a), c + r * Math.sin(a) * (o.bar ? .45 : 1), 1.4, 1.4); }
+    x.globalCompositeOperation = "source-over";
+    return cv;
+  }
+  let TEX = null;
+  const tex = () => TEX || (TEX = {
+    mw: spiralTex(1600, { seed: 5, n: 70000, arms: 4, turns: .9, r0: .12, spread: 1, core: "rgba(255,236,190,.95)", core2: "rgba(255,205,140,.45)", bar: true }),
+    and: spiralTex(1024, { seed: 6, n: 42000, arms: 2, turns: 1.3, r0: .1, spread: 1.3, core: "rgba(255,240,210,1)", core2: "rgba(255,215,160,.5)" }),
+    tri: spiralTex(512, { seed: 7, n: 9000, arms: 2, turns: 1.1, r0: .08, spread: 1.6, core: "rgba(220,230,255,.8)", core2: "rgba(160,190,255,.3)" }),
+    dw: spiralTex(256, { seed: 8, n: 2500, arms: 1, turns: .3, r0: 0, spread: 6, core: "rgba(220,230,255,.5)", core2: "rgba(170,190,255,.2)" })
+  });
+
+  /* ---------- Planeten zeichnen (Comic-Stil) ---------- */
+  function drawBody(x, id, px, py, R, sunAng, col, T) {
+    x.save(); x.translate(px, py);
+    if (id === "sonne") {
+      const g = x.createRadialGradient(0, 0, R * .2, 0, 0, R * 3.2); g.addColorStop(0, "rgba(255,220,120,.9)"); g.addColorStop(.35, "rgba(255,170,60,.35)"); g.addColorStop(1, "rgba(255,140,40,0)");
+      x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 3.2, 0, TAU); x.fill();
+      const g2 = x.createRadialGradient(-R * .3, -R * .3, R * .1, 0, 0, R); g2.addColorStop(0, "#FFF4B8"); g2.addColorStop(.6, "#FFC83D"); g2.addColorStop(1, "#FF9A1F");
+      x.fillStyle = g2; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fill(); x.restore(); return;
+    }
+    if (id === "saturn" && R > 3) ring(x, R, sunAng, true);
+    x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fillStyle = col; x.fill();
+    if (R > 5) {
+      x.save(); x.beginPath(); x.arc(0, 0, R, 0, TAU); x.clip();
+      const rot = T * 2;
+      if (id === "erde") { x.fillStyle = "#34C76F"; [[-.35, -.2, .38, .3], [.3, .25, .3, .42], [.15 - ((rot * .3) % 2), -.45, .25, .18], [-.1, .55, .3, .15]].forEach(([a, b, w, h]) => { x.beginPath(); x.ellipse(a * R, b * R, w * R, h * R, .5, 0, TAU); x.fill(); }); x.fillStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.ellipse(0, -R * .9, R * .6, R * .2, 0, 0, TAU); x.fill(); x.strokeStyle = "rgba(255,255,255,.6)"; x.lineWidth = R * .1; x.beginPath(); x.arc(R * .1, R * .1, R * .55, 3.6, 5); x.stroke(); }
+      else if (id === "mars") { x.fillStyle = "#B8432A"; [[-.3, .1, .3, .18], [.3, -.2, .25, .2], [.1, .45, .35, .12]].forEach(([a, b, w, h]) => { x.beginPath(); x.ellipse(a * R, b * R, w * R, h * R, .3, 0, TAU); x.fill(); }); x.fillStyle = "#fff"; x.beginPath(); x.ellipse(0, -R * .92, R * .45, R * .18, 0, 0, TAU); x.fill(); }
+      else if (id === "jupiter") { const B = ["#F1D2A6", "#C98A56", "#EDC9A0", "#B87444", "#F3D9B5", "#C98A56", "#E8C496"]; B.forEach((c, i) => { x.fillStyle = c; x.fillRect(-R, -R + i * 2 * R / B.length, 2 * R, 2 * R / B.length + 1); }); x.fillStyle = "#C8412E"; x.beginPath(); x.ellipse(R * .3, R * .3, R * .22, R * .13, 0, 0, TAU); x.fill(); }
+      else if (id === "saturn") { ["#F2DFA8", "#DFC27E", "#F2DFA8", "#D8B871", "#EED79A"].forEach((c, i) => { x.fillStyle = c; x.fillRect(-R, -R + i * 2 * R / 5, 2 * R, 2 * R / 5 + 1); }); }
+      else if (id === "venus") { x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = R * .14; [-.4, 0, .4].forEach(o => { x.beginPath(); x.ellipse(0, o * R, R * 1.1, R * .25, .15, 0, TAU); x.stroke(); }); }
+      else if (id === "neptun") { x.fillStyle = "#2F3FA8"; x.beginPath(); x.ellipse(-R * .25, R * .2, R * .25, R * .14, 0, 0, TAU); x.fill(); x.strokeStyle = "rgba(255,255,255,.25)"; x.lineWidth = R * .08; x.beginPath(); x.moveTo(-R, -R * .3); x.lineTo(R, -R * .4); x.stroke(); }
+      else if (id === "uranus") { x.strokeStyle = "rgba(255,255,255,.2)"; x.lineWidth = R * .1; x.beginPath(); x.moveTo(-R * .2, -R); x.lineTo(-R * .2, R); x.stroke(); }
+      else if (id === "pluto") { x.fillStyle = "#F4E7D7"; x.beginPath(); x.moveTo(R * .15, R * .55); x.bezierCurveTo(-R * .5, R * .1, -R * .1, -R * .45, R * .15, -R * .05); x.bezierCurveTo(R * .4, -R * .45, R * .8, R * .1, R * .15, R * .55); x.fill(); }
+      else if (["merkur", "mond", "kallisto", "ceres", "ganymed"].includes(id)) { x.fillStyle = "rgba(0,0,0,.18)"; [[-.3, -.3, .18], [.35, .1, .14], [-.1, .4, .2], [.2, -.45, .1]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a * R, b * R, r * R, 0, TAU); x.fill(); }); }
+      else if (id === "io") { x.fillStyle = "#E07B2E"; [[-.3, .2, .12], [.3, -.2, .1], [.1, .4, .08]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a * R, b * R, r * R, 0, TAU); x.fill(); }); }
+      // Schatten auf der Nachtseite
+      const g = x.createLinearGradient(Math.cos(sunAng) * R, -Math.sin(sunAng) * R, -Math.cos(sunAng) * R, Math.sin(sunAng) * R);
+      g.addColorStop(0, "rgba(0,0,20,0)"); g.addColorStop(.48, "rgba(0,0,20,0)"); g.addColorStop(.62, "rgba(4,6,30,.55)"); g.addColorStop(1, "rgba(4,6,30,.7)");
+      x.fillStyle = g; x.fillRect(-R, -R, 2 * R, 2 * R);
+      x.restore();
+      x.strokeStyle = "rgba(255,255,255,.25)"; x.lineWidth = 1; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.stroke();
+    }
+    if (id === "saturn" && R > 3) ring(x, R, sunAng, false);
+    x.restore();
+  }
+  function ring(x, R, sunAng, back) {
+    x.save(); x.rotate(-.35);
+    x.beginPath(); x.ellipse(0, 0, R * 2.2, R * .62, 0, back ? Math.PI : 0, back ? TAU : Math.PI);
+    x.strokeStyle = "rgba(233,207,139,.9)"; x.lineWidth = Math.max(1.5, R * .32); x.stroke();
+    x.beginPath(); x.ellipse(0, 0, R * 1.75, R * .48, 0, back ? Math.PI : 0, back ? TAU : Math.PI);
+    x.strokeStyle = "rgba(200,170,110,.8)"; x.lineWidth = Math.max(1, R * .14); x.stroke();
+    x.restore();
+  }
+
+  /* =================================================================
+     Steuerung
+     ================================================================= */
+  function create(canvas, opts) {
+    opts = opts || {};
+    const x = canvas.getContext("2d");
+    let W = 0, H = 0, dpr = 1;
+    const cam = { cx: 0, cy: 0, s: 100 };
+    let follow = null, anim = null, sel = null, speed = 1, simT = null, lastNow = performance.now(), running = true, hover = null;
+    let picks = [], ox = 0, oxT = 0;
+    const BG = (() => { const R = rng(99), o = []; for (let i = 0; i < 380; i++) o.push([R(), R(), R() * 1.3 + .3, R() * TAU, R()]); return o; })();
+
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = canvas.clientWidth; H = canvas.clientHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    }
+    resize(); window.addEventListener("resize", resize);
+
+    const realT = () => (Date.now() - EPOCH) / 3.6e6;   // Spieljahre
+    const T = () => simT == null ? realT() : simT;
+    const minDim = () => Math.min(W, H) || 800;
+    const viewW = () => minDim() / cam.s;        // sichtbare Breite (AE) entlang der kürzeren Seite
+    const setViewW = w => { cam.s = minDim() / w; };
+    const toS = (wx, wy) => [W / 2 + ox + (wx - cam.cx) * cam.s, H / 2 - (wy - cam.cy) * cam.s];
+    const toW = (sx, sy) => [cam.cx + (sx - W / 2 - ox) / cam.s, cam.cy - (sy - H / 2) / cam.s];
+    const Z_MIN = L10(0.006), Z_MAX = L10(1.15e11 * LY);
+
+    /* Position eines Objekts (Welt) */
+    function where(id, t) {
+      t = t == null ? T() : t;
+      if (BMAP[id]) return bodyPos(BMAP[id], t);
+      const m = D.MOONS.find(m => m.id === id);
+      if (m) { const h = bodyPos(BMAP[m.host], t), a = TAU * (t * 365.25 / m.P) + hash(m.id) % 7; return [h[0] + m.a * Math.cos(a), h[1] + m.a * Math.sin(a)]; }
+      const d = deep(id); if (d) return posOf(d);
+      return [0, 0];
+    }
+    function fitWidth(id) {
+      const o = D.byId(id); if (!o) return 50;
+      if (id === "sonne") return 0.06;
+      if (id === "erde") return 0.014; if (id === "jupiter") return 0.06; if (id === "saturn") return 0.04;
+      if (BMAP[id]) return o.small ? Math.max(o.r * 400, 0.002) : Math.max(o.r * 70, 0.004);
+      if (o.host) return o.a * 4;
+      if (o.ring) return o.ring[1] * 2.6;
+      if (o.probe) return 600;
+      if (o.galaxy || o.cluster || (o.region && o.rad)) return o.rad * 2.8;
+      if (o.d) return Math.max(3 * LY, o.d * .8);
+      return 50;
+    }
+
+    /* ---------- Animationen ---------- */
+    function flyTo(target, w, dur) {
+      const z0 = L10(viewW()), z1 = L10(w), c0 = [cam.cx, cam.cy];
+      anim = { t0: performance.now(), dur: dur || clamp(700 + Math.abs(z1 - z0) * 260, 700, 4200), z0, z1, c0, target };
+    }
+    function stepAnim(now) {
+      if (!anim) return;
+      const p = clamp((now - anim.t0) / anim.dur, 0, 1), e = ease(p);
+      const z = anim.z0 + (anim.z1 - anim.z0) * e; setViewW(Math.pow(10, z));
+      const tgt = typeof anim.target === "function" ? anim.target() : anim.target;
+      // Mittelpunkt: beim Hinauszoomen wandert er mit der Breite, beim Hineinzoomen umgekehrt
+      const w0 = Math.pow(10, anim.z0), w1 = Math.pow(10, anim.z1), wn = Math.pow(10, z);
+      let f = Math.abs(w1 - w0) > 1e-12 ? (Math.abs(anim.z1 - anim.z0) > 1 ? (anim.z1 > anim.z0 ? (wn - w0) / (w1 - w0) : (1 / wn - 1 / w0) / (1 / w1 - 1 / w0)) : e) : e;
+      f = clamp(f, 0, 1);
+      cam.cx = anim.c0[0] + (tgt[0] - anim.c0[0]) * f; cam.cy = anim.c0[1] + (tgt[1] - anim.c0[1]) * f;
+      if (p >= 1) anim = null;
+    }
+
+    function goLevel(i, dur) {
+      const L = D.LEVELS[clamp(i, 0, D.LEVELS.length - 1)];
+      follow = L.follow || null;
+      const target = L.follow ? () => where(L.follow) : L.center ? (() => { const o = deep(L.center); const p = posOf(o); return L.center === "milchstrasse" ? [p[0] * .5, p[1] * .5] : L.center === "lokalegruppe" ? [(GC[0] + AND[0]) / 2, (GC[1] + AND[1]) / 2] : p; })() : [0, 0];
+      flyTo(target, L.w, dur);
+    }
+    function focus(id, zoom) {
+      const o = D.byId(id); if (!o) return;
+      sel = id;
+      const moving = !!(BMAP[id] || o.host);
+      follow = moving ? id : null;
+      const w = zoom === false ? viewW() : fitWidth(id);
+      flyTo(moving ? () => where(id) : (o.galaxy === "mw" ? GC : o.region && id === "lokalegruppe" ? [(GC[0] + AND[0]) / 2, (GC[1] + AND[1]) / 2] : where(id)), w);
+    }
+
+    /* ---------- Eingabe ---------- */
+    const ptrs = new Map(); let drag = null, moved = 0, pinch = null;
+    function zoomAt(sx, sy, factor) {
+      anim = null;
+      const before = toW(sx, sy);
+      let z = clamp(L10(viewW() / factor), Z_MIN, Z_MAX); setViewW(Math.pow(10, z));
+      if (follow) return;   // beim Verfolgen bleibt das Objekt in der Mitte
+      const after = toW(sx, sy); cam.cx += before[0] - after[0]; cam.cy += before[1] - after[1];
+    }
+    canvas.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .0022))); }, { passive: false });
+    canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); moved = 0; if (ptrs.size === 1) drag = [e.offsetX, e.offsetY]; if (ptrs.size === 2) { const p = [...ptrs.values()]; pinch = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); } });
+    canvas.addEventListener("pointermove", e => {
+      if (!ptrs.has(e.pointerId)) { hover = pick(e.offsetX, e.offsetY); canvas.style.cursor = hover ? "pointer" : "grab"; return; }
+      const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+      if (ptrs.size === 2 && pinch) { const p = [...ptrs.values()], d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); zoomAt((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, d / pinch); pinch = d; moved += 10; return; }
+      const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) { anim = null; follow = null; cam.cx -= dx / cam.s; cam.cy += dy / cam.s; canvas.style.cursor = "grabbing"; }
+    });
+    const up = e => {
+      const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+      if (was && ptrs.size === 0 && moved <= 6 && e.type === "pointerup") { const p = pick(e.offsetX, e.offsetY); if (p) { focus(p); opts.onPick && opts.onPick(p); } }
+      canvas.style.cursor = "grab";
+    };
+    canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+    canvas.addEventListener("dblclick", e => zoomAt(e.offsetX, e.offsetY, 2.5));
+    function pick(sx, sy) { let best = null, bd = 1e9; for (const p of picks) { const d = Math.hypot(p.x - sx, p.y - sy) - p.r; if (d < 12 && d < bd) { bd = d; best = p.id; } if (p.box && sx >= p.box[0] && sx <= p.box[2] && sy >= p.box[1] && sy <= p.box[3] && bd > 0) { bd = 0; best = p.id; } } return best; }
+
+    /* ---------- Zeichnen ---------- */
+    const labels = [];
+    function label(txt, sx, sy, a, id, o) {
+      o = o || {}; if (a < .35) return;
+      x.font = `${o.big ? 700 : 600} ${o.big ? 15 : 12.5}px "Atkinson Hyperlegible", system-ui, sans-serif`;
+      const w = x.measureText(txt).width, bx = sx - w / 2 - 6, by = sy - 10;
+      for (const l of labels) if (Math.abs(l[0] - sx) < (w + l[2]) / 2 + 4 && Math.abs(l[1] - sy) < 18) return;
+      labels.push([sx, sy, w]);
+      x.globalAlpha = a; x.fillStyle = o.bg || "rgba(8,12,34,.62)"; rr(bx, by, w + 12, 20, 10); x.fill();
+      x.fillStyle = o.color || (id === sel ? "#FFE27A" : "#E9EEFF"); x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, sx, sy); x.globalAlpha = 1;
+      if (id) picks.push({ id, x: sx, y: sy, r: 0, box: [bx, by, bx + w + 12, by + 20] });
+    }
+    function rr(X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+    const onScreen = (sx, sy, m) => sx > -m && sx < W + m && sy > -m && sy < H + m;
+    function dots(list, a, color, scale) {
+      if (a <= .01) return; x.globalAlpha = a; x.fillStyle = color;
+      for (const p of list) { const sx = W / 2 + ox + (p[0] - cam.cx) * cam.s, sy = H / 2 - (p[1] - cam.cy) * cam.s; if (sx < -5 || sx > W + 5 || sy < -5 || sy > H + 5) continue; const z = (p[2] || 1) * (scale || 1); x.fillRect(sx - z / 2, sy - z / 2, z, z); }
+      x.globalAlpha = 1;
+    }
+    function texAt(img, wx, wy, rad, rot, squash, a) {
+      if (a <= .01) return; const [sx, sy] = toS(wx, wy), r = rad * cam.s; if (!onScreen(sx, sy, r)) return;
+      x.save(); x.globalAlpha = a; x.translate(sx, sy); x.rotate(rot || 0); x.scale(1, squash || 1); x.drawImage(img, -r, -r, 2 * r, 2 * r); x.restore();
+    }
+    const sizeBoost = () => 1 + 3 * clamp((L10(cam.s) - 1.6) / 3.4, 0, 1);
+
+    function frame(now) {
+      if (!running) return;
+      const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
+      if (speed !== 1) simT = (simT == null ? realT() : simT) + dt * (speed - 1) / 3600 + dt / 3600;
+      stepAnim(now); ox += (oxT - ox) * Math.min(1, dt * 8);
+      if (follow && !anim) { const p = where(follow); cam.cx = p[0]; cam.cy = p[1]; }
+      draw(now);
+      opts.onView && opts.onView(info());
+      requestAnimationFrame(frame);
+    }
+    function draw(now) {
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const t = T(), s = cam.s, M = minDim();
+      picks = []; labels.length = 0;
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#060A1F"); g.addColorStop(1, "#0B0F2E"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      // Hintergrundsterne (Bildschirm)
+      const par = L10(s) * 7;
+      for (const b of BG) { const sx = ((b[0] * W + par * b[2]) % W + W) % W, sy = b[1] * H; x.globalAlpha = .25 + .35 * (Math.sin(now / 900 + b[3]) * .5 + .5) * b[4]; x.fillStyle = "#fff"; x.fillRect(sx, sy, b[2], b[2]); }
+      x.globalAlpha = 1;
+
+      const U = 46.5e9 * LY;
+      /* Universum */
+      const aU = smooth(M * 3 / (U * s), .35, 1.2);
+      if (aU > 0.01) {
+        const [ux, uy] = toS(0, 0), ur = U * s;
+        const cg = x.createRadialGradient(ux, uy, ur * .92, ux, uy, ur * 1.08); cg.addColorStop(0, "rgba(255,140,60,0)"); cg.addColorStop(.5, `rgba(255,140,70,${.55 * aU})`); cg.addColorStop(1, "rgba(255,140,60,0)");
+        x.fillStyle = cg; x.beginPath(); x.arc(ux, uy, ur * 1.08, 0, TAU); x.fill();
+        dots(WEB, aU * .85, "#B9A4FF", clamp(M / 900, .8, 1.6));
+        label("Rand des beobachtbaren Universums", ux, uy - ur * 1.0 - 14, aU, "universum", { big: true, color: "#FFC59A" });
+      }
+      /* Laniakea */
+      const LR = 260e6 * LY, aL = smooth(LR * s, 30, 110) * (1 - smooth(LR * s, M * 2.5, M * 7));
+      if (aL > .01) {
+        dots(LANI, aL * .9, "#9FB8FF", 1.1);
+        const [lx, ly] = toS(LAN[0], LAN[1]);
+        x.globalAlpha = aL * .5; x.strokeStyle = "#7DD3FC"; x.setLineDash([6, 8]); x.lineWidth = 1.5; x.beginPath(); x.arc(lx, ly, LR * s, 0, TAU); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+        label("Laniakea-Superhaufen", lx, ly - LR * s - 14, aL, "laniakea", { big: true, color: "#9DE3FF" });
+        ["virgo", "attraktor"].forEach(id => { const o = deep(id), p = toS(...posOf(o)); x.globalAlpha = aL; x.fillStyle = "#FDE68A"; x.beginPath(); x.arc(p[0], p[1], 4, 0, TAU); x.fill(); x.globalAlpha = 1; picks.push({ id, x: p[0], y: p[1], r: 6 }); label(o.name, p[0], p[1] + 16, aL, id); });
+      }
+      /* Lokale Gruppe */
+      const TX = tex();
+      const aLG = smooth(5e6 * LY * s, 25, 90) * (1 - smooth(5e6 * LY * s, M * 3, M * 9));
+      if (aLG > .01) {
+        dots(DWARFS, aLG * .7, "#C7D2FE", 1.3);
+        const c = [(GC[0] + AND[0]) / 2, (GC[1] + AND[1]) / 2], [lx, ly] = toS(...c);
+        x.globalAlpha = aLG * .45; x.strokeStyle = "#A5B4FC"; x.setLineDash([5, 7]); x.beginPath(); x.arc(lx, ly, 5e6 * LY * s, 0, TAU); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+        label("Lokale Gruppe", lx, ly - 5e6 * LY * s - 14, aLG, "lokalegruppe", { big: true, color: "#C7D2FE" });
+      }
+      const glow = (sp, rpx, col) => { const a = smooth(rpx, .25, 1.2) * (1 - smooth(rpx, 12, 40)); if (a < .01 || !onScreen(sp[0], sp[1], 30)) return; const r = Math.max(7, rpx * 1.1); const gg = x.createRadialGradient(sp[0], sp[1], 0, sp[0], sp[1], r); gg.addColorStop(0, col); gg.addColorStop(.35, col + "66"); gg.addColorStop(1, col + "00"); x.globalAlpha = a; x.fillStyle = gg; x.beginPath(); x.arc(sp[0], sp[1], r, 0, TAU); x.fill(); x.globalAlpha = 1; };
+      const galA = rad => smooth(rad * s, 2.5, 10) * (1 - smooth(rad * s, M * 6, M * 14));
+      [["andromeda", TX.and, .65, .42], ["triangulum", TX.tri, 1.2, .7], ["lmc", TX.dw, 0, .7], ["smc", TX.dw, .8, .6]].forEach(([id, img, rot, sq]) => {
+        const o = deep(id), p = posOf(o), a = galA(o.rad); if (a < .01) return;
+        texAt(img, p[0], p[1], o.rad, rot, sq, a);
+        const sp = toS(...p); glow(sp, o.rad * s, id === "andromeda" ? "#FFE7C2" : "#CFE0FF");
+        picks.push({ id, x: sp[0], y: sp[1], r: Math.max(8, o.rad * s * .6) });
+        label(o.name, sp[0], sp[1] + Math.max(14, o.rad * s * sq + 12), smooth(o.rad * s, 1.6, 4) * (1 - smooth(o.rad * s, M * 6, M * 14)), id);
+      });
+      /* Milchstrasse */
+      const MWR = 50000 * LY, aMW = galA(MWR);
+      if (aMW > .01) {
+        texAt(TX.mw, GC[0], GC[1], MWR, .4, 1, aMW);
+      }
+      { const sp = toS(...GC); glow(sp, MWR * s, "#FFE9C7");
+        if (MWR * s > .6 && MWR * s < M * 14) { picks.push({ id: "milchstrasse", x: sp[0], y: sp[1], r: Math.max(8, MWR * s * .55) });
+          label("Milchstrasse", sp[0], sp[1] + Math.max(16, MWR * s * .55 + 14), smooth(MWR * s, 1.5, 4) * (1 - smooth(MWR * s, M * 6, M * 14)), "milchstrasse", { big: MWR * s > 30 }); } }
+      /* Sterne in der Umgebung */
+      const aLS = smooth(4000 * LY * s, M * .25, M * .9) * (1 - smooth(4000 * LY * s, M * 25, M * 80)) * (1 - aMW * .6);
+      if (aLS > .01) for (const p of LOCALSTARS) { const [sx, sy] = toS(p[0], p[1]); if (!onScreen(sx, sy, 3)) continue; x.globalAlpha = aLS * .8; x.fillStyle = p[2]; x.fillRect(sx, sy, p[3], p[3]); }
+      x.globalAlpha = 1;
+      D.DEEP.filter(o => o.size).forEach(o => {
+        const p = posOf(o), [sx, sy] = toS(...p), dpx = o.d * s, a = smooth(dpx, 10, 40) * (1 - smooth(dpx, M * 8, M * 30));
+        if (a < .01 || !onScreen(sx, sy, 30)) return;
+        const r = o.size * .9; const gg = x.createRadialGradient(sx, sy, 0, sx, sy, r * 4); gg.addColorStop(0, o.color); gg.addColorStop(.25, o.color + "88"); gg.addColorStop(1, o.color + "00");
+        x.globalAlpha = a; x.fillStyle = gg; x.beginPath(); x.arc(sx, sy, r * 4, 0, TAU); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(sx, sy, r * .6, 0, TAU); x.fill(); x.globalAlpha = 1;
+        picks.push({ id: o.id, x: sx, y: sy, r: r * 2 }); label(o.name, sx, sy + r * 2 + 12, a, o.id);
+      });
+      /* Oortsche Wolke */
+      const aO = smooth(100000 * s, 25, 90) * (1 - smooth(2000 * s, M * .4, M * 1.5));
+      if (aO > .01) { dots(OORT, aO * .55, "#BFE3FF", 1.2); const [ox, oy] = toS(0, 0); label("Oortsche Wolke", ox, oy - 60000 * s, aO, "oort", { color: "#BFE3FF" }); }
+      /* Gürtel */
+      const belt2 = (list, a, color) => { if (a <= .01) return; x.globalAlpha = a; x.fillStyle = color; for (const b of list) { const ang = b.ph + TAU * t / b.P, r = b.a + b.j * .2; const sx = W / 2 + ox + (r * Math.cos(ang) - cam.cx) * s, sy = H / 2 - (r * Math.sin(ang) - cam.cy) * s; if (sx < -3 || sx > W + 3 || sy < -3 || sy > H + 3) continue; x.fillRect(sx, sy, b.sz * 1.3, b.sz * 1.3); } x.globalAlpha = 1; };
+      const aA = smooth(2.7 * s, 14, 40) * (1 - smooth(2.1 * s, M * 2, M * 6)); belt2(ASTER, aA * .8, "#B8AE9E");
+      if (aA > .3) { const p = toS(0, 0); label("Asteroidengürtel", p[0] + 2.7 * s * .72, p[1] - 2.7 * s * .72, aA, "asteroiden", { color: "#D6CCBC" }); }
+      const aK = smooth(40 * s, 12, 40) * (1 - smooth(30 * s, M * 2, M * 6)); belt2(KUIPER, aK * .65, "#9CC9E8");
+      if (aK > .3) { const p = toS(0, 0); label("Kuipergürtel", p[0] - 44 * s * .7, p[1] + 44 * s * .72, aK, "kuiper", { color: "#B8DDF5" }); }
+      /* Bahnen */
+      const boost = sizeBoost();
+      D.BODIES.forEach(b => {
+        if (!b.a) return; const a = smooth(b.a * s, 3, 16) * (1 - smooth(b.a * s, M * 6, M * 30)); if (a < .01) return;
+        x.globalAlpha = a * (b.id === sel ? .85 : b.small ? .3 : .42); x.strokeStyle = b.id === sel ? "#FFE27A" : b.comet ? "#9ED9FF" : "#8EA2FF"; x.lineWidth = b.id === sel ? 1.6 : 1;
+        if (b.small || b.comet) x.setLineDash([3, 5]);
+        x.beginPath(); PATHS[b.id].forEach((p, i) => { const [sx, sy] = toS(p[0], p[1]); i ? x.lineTo(sx, sy) : x.moveTo(sx, sy); }); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+      });
+      /* Monde-Bahnen */
+      D.MOONS.forEach(m => { const a = smooth(m.a * s, 10, 30); if (a < .01) return; const h = where(m.host, t), [hx, hy] = toS(...h); x.globalAlpha = a * .35; x.strokeStyle = "#C7D2FE"; x.beginPath(); x.arc(hx, hy, m.a * s, 0, TAU); x.stroke(); x.globalAlpha = 1; });
+      /* Heliopause + Voyager */
+      const aH = smooth(120 * s, 30, 80) * (1 - smooth(120 * s, M * 3, M * 8));
+      if (aH > .01) { const [hx, hy] = toS(0, 0); x.globalAlpha = aH * .35; x.strokeStyle = "#FDBA74"; x.setLineDash([2, 6]); x.beginPath(); x.arc(hx, hy, 120 * s, 0, TAU); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; label("Grenze des Sonnenwinds", hx, hy + 120 * s + 14, aH * .9, null, { color: "#FDBA74" }); }
+      const vo = deep("voyager"), aV = smooth(vo.d * s, 25, 70) * (1 - smooth(vo.d * s, M * 4, M * 12));
+      if (aV > .01) { const [vx, vy] = toS(...posOf(vo)); x.globalAlpha = aV; x.fillStyle = "#E5E7EB"; x.fillRect(vx - 4, vy - 1.5, 8, 3); x.beginPath(); x.arc(vx, vy - 4, 4, Math.PI, 0); x.fill(); x.globalAlpha = 1; picks.push({ id: "voyager", x: vx, y: vy, r: 8 }); label("Voyager 1", vx, vy + 16, aV, "voyager"); }
+      /* Sonne, Planeten, Monde */
+      const sunA = 1 - smooth(30 * s, .05, .02); // bleibt sichtbar
+      const sysA = smooth(30 * s, 1.2, 4);
+      D.BODIES.forEach(b => {
+        const p = bodyPos(b, t), [sx, sy] = toS(p[0], p[1]);
+        let R = Math.max(b.r * s, b.minPx * (b.id === "sonne" ? 1 + 4 * clamp((L10(s) - 1) / 4, 0, 1) : boost));
+        let a = b.a ? smooth(b.a * s, 3, 16) : sysA; if (b.id === "sonne") a = Math.max(sysA, sunA * 0);
+        if (a < .02 || !onScreen(sx, sy, R * 4 + 40)) return;
+        x.globalAlpha = a;
+        if (b.comet) {
+          const r = Math.hypot(p[0], p[1]), len = clamp(9 / r, 0, 3) * Math.max(20, s * .6), ang = Math.atan2(p[1], p[0]);
+          if (len > 2) { const tx = sx + Math.cos(ang) * len, ty = sy - Math.sin(ang) * len, gg = x.createLinearGradient(sx, sy, tx, ty); gg.addColorStop(0, "rgba(190,231,255,.8)"); gg.addColorStop(1, "rgba(190,231,255,0)"); x.strokeStyle = gg; x.lineWidth = R * 1.6 + 2; x.lineCap = "round"; x.beginPath(); x.moveTo(sx, sy); x.lineTo(tx, ty); x.stroke(); }
+          x.fillStyle = "#E0F4FF"; x.beginPath(); x.arc(sx, sy, R, 0, TAU); x.fill();
+        } else drawBody(x, b.id, sx, sy, R, Math.atan2(-p[1], -p[0]), b.color, t);
+        x.globalAlpha = 1;
+        picks.push({ id: b.id, x: sx, y: sy, r: R + 4 });
+        if (b.id === sel) { x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, R + 6 + Math.sin(now / 250) * 1.5, 0, TAU); x.stroke(); }
+        label(b.name, sx, sy + R + (b.rings ? R * .5 : 0) + 15, a * (b.small ? smooth(b.a * s, 25, 60) : 1), b.id);
+      });
+      D.MOONS.forEach(m => {
+        const a = smooth(m.a * s, 10, 30); if (a < .02) return;
+        const p = where(m.id, t), [sx, sy] = toS(...p), R = Math.max(m.r * s, m.minPx * boost * .7);
+        if (!onScreen(sx, sy, R + 30)) return;
+        x.globalAlpha = a; drawBody(x, m.id, sx, sy, R, Math.atan2(-p[1], -p[0]), m.color, t); x.globalAlpha = 1;
+        picks.push({ id: m.id, x: sx, y: sy, r: R + 4 });
+        if (m.id === sel) { x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, R + 5, 0, TAU); x.stroke(); }
+        label(m.name, sx, sy + R + 13, a * smooth(m.a * s, 25, 50), m.id);
+      });
+      /* «Du bist hier» */
+      const here = smooth(30 * s, 3, .4);
+      if (here > .02) {
+        const [hx, hy] = toS(0, 0), pulse = (now / 1200) % 1;
+        x.globalAlpha = here * (1 - pulse); x.strokeStyle = "#FFE27A"; x.lineWidth = 2; x.beginPath(); x.arc(hx, hy, 6 + pulse * 18, 0, TAU); x.stroke();
+        x.globalAlpha = here; x.fillStyle = "#FFE27A"; x.beginPath(); x.arc(hx, hy, 3.5, 0, TAU); x.fill(); x.globalAlpha = 1;
+        label("Du bist hier", hx, hy - 24, here, null, { color: "#FFE27A" });
+      }
+    }
+
+    function info() {
+      const z = L10(viewW()); let li = 0, bd = 1e9;
+      D.LEVELS.forEach((L, i) => { const d = Math.abs(L10(L.w) - z); if (d < bd) { bd = d; li = i; } });
+      const t = T();
+      return { z, zMin: Z_MIN, zMax: Z_MAX, level: li, selNear: sel ? Math.abs(L10(fitWidth(sel)) - z) < .9 : false, year: Math.floor(t) + 1, frac: t - Math.floor(t), speed, follow, sel, viewW: viewW() };
+    }
+
+    requestAnimationFrame(frame);
+    return {
+      goLevel, focus,
+      select(id) { sel = id; },
+      setShift(px) { oxT = px; },
+      unselect() { sel = null; },
+      setZ(z) { anim = null; setViewW(Math.pow(10, clamp(z, Z_MIN, Z_MAX))); },
+      zoomBy(f) { zoomAt(W / 2 + ox, H / 2, f); },
+      setSpeed(k) { speed = k; if (k === 1) simT = null; },
+      intro() { follow = "erde"; const p = where("erde"); cam.cx = p[0]; cam.cy = p[1]; setViewW(0.01); setTimeout(() => goLevel(1, 3800), 900); },
+      levelZ: i => L10(D.LEVELS[i].w),
+      info, resize,
+      destroy() { running = false; window.removeEventListener("resize", resize); }
+    };
+  }
+
+  window.AL_SOLAR = { create };
+})();
