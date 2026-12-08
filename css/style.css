@@ -815,3 +815,16 @@ body.ingame .chip.kchip.on .hico { filter: drop-shadow(0 0 2px rgba(4,19,28,.6))
 .kterm .kmsg { margin: 0; }
 .kterm-w { font-size: 24px; font-weight: 800; color: #CFFAF4; margin: 6px 0 2px; text-shadow: 0 0 10px rgba(94,234,212,.5); }
 .kterm-t { font-size: 19px; }
+/* Nebenmission Raumsonde */
+.probe-clues { display: grid; gap: 6px; margin: 8px 0 4px; }
+.probe-clue { border: 1.5px solid rgba(94,234,212,.45); background: rgba(94,234,212,.07); padding: 6px 10px; font-size: 17px; line-height: 1.35; }
+.probe-clue span { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 1.5px; color: #5EEAD4; text-transform: uppercase; }
+.probe-clue.fresh { animation: clueIn 1.2s ease-out; border-color: #FDE68A; }
+@keyframes clueIn { 0% { opacity: 0; transform: translateX(-10px); background: rgba(253,230,138,.35); } 40% { opacity: 1; transform: none; } 100% { background: rgba(94,234,212,.07); } }
+.probe-found { display: flex; gap: 12px; align-items: center; }
+.probe-found .hico { width: 74px; height: 74px; flex: none; animation: zfloat 3s ease-in-out infinite; }
+.probe-btn { border-color: #FDE68A !important; background: rgba(253,230,138,.15) !important; color: #FEF9C3 !important; }
+.scr-sub { margin: 16px 2px 6px; color: #CFFAF4; font-size: 18px; } .scr-sub small { color: #9FD9D0; font-weight: 600; font-size: 13px; margin-left: 6px; }
+.pmis.side .p-ic { width: 46px; height: 46px; display: grid; place-items: center; } .pmis.side .p-ic .hico { width: 46px; height: 46px; }
+.ok-pill.off { opacity: .7; border-color: #64748B; color: #CBD5E1; }
+.kside.min { z-index: 40; }

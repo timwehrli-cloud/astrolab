@@ -239,6 +239,7 @@
     }
     solar.goLevel(1, 10);
     if (!m1Done()) setTimeout(() => { if (S.solar === solar && !TUT.active) tutStart(false); }, launchedNow ? 4800 : 1200);
+    else if (probeState().active) setTimeout(() => { if (S.solar === solar && !$("#kside")) probePill(); }, 1500);
     launchedNow = false;
   }
   let launchedNow = false;
@@ -266,10 +267,10 @@
           <div class="nodata"><b>📡 KEINE DATEN</b><p>Über dieses Objekt weisst du noch nichts. Starte den Scanner, dann erfährst du alles darüber!</p></div>
           <div class="facts locked">${(o.facts || []).map(([k]) => `<div class="fact"><small>${esc(k)}</small><b>▒▒▒▒▒▒</b></div>`).join("")}</div>
           <div id="disc"><button class="btn primary block big" type="button" id="discBtn">📡 Scannen (+${o.stars} ⭐)</button></div>
-          <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>${id === "mond" ? `<button class="btn block primary" type="button" id="baseBtn" style="margin-top:10px">🏠 Zur Mondbasis der Klasse</button>` : ""}
+          <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>${id === "mond" ? `<button class="btn block primary" type="button" id="baseBtn" style="margin-top:10px">🏠 Zur Mondbasis der Klasse</button>` : ""}${probeBtn(o)}
         </div></aside>`;
       $("#panelHost .x").onclick = closePanel;
-      $("#flyBtn").onclick = () => S.solar && S.solar.focus(id); if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); }; if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); };
+      $("#flyBtn").onclick = () => S.solar && S.solar.focus(id); if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); }; if ($("#probeBtn")) $("#probeBtn").onclick = () => probeSearch(id);
       const db = $("#discBtn");
       db.onclick = async () => {
         db.disabled = true; db.textContent = "📡 Scanne …";
@@ -288,13 +289,13 @@
         ${o.wow ? `<div class="wow"><b>Wusstest du?</b> ${esc(o.wow)}</div>` : ""}
         <div id="disc">${f ? `<div class="found"><span class="stamp">✓</span>Gescannt · im Logbuch</div>` : `<button class="btn primary block" type="button" id="discBtn">🔭 Entdeckt! Ins Logbuch eintragen (+${o.stars} ⭐)</button><p class="mute" style="font-size:13px;text-align:center;margin:6px 0 0">Lies zuerst die Infos oben.</p>`}</div>
         ${o.mission ? `<h3 style="margin-top:18px">Missionen</h3><div class="mission"><span class="ic">🛰️</span><div><b>${esc(o.mission)}</b><small>Kommt bald – ${esc(LP_NAME)} schaltet sie frei.</small></div></div>` : ""}
-        <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>${id === "mond" ? `<button class="btn block primary" type="button" id="baseBtn" style="margin-top:10px">🏠 Zur Mondbasis der Klasse</button>` : ""}
+        <button class="btn block" type="button" id="flyBtn" style="margin-top:10px">🚀 Hinfliegen</button>${id === "mond" ? `<button class="btn block primary" type="button" id="baseBtn" style="margin-top:10px">🏠 Zur Mondbasis der Klasse</button>` : ""}${probeBtn(o)}
         ${(() => { const q = { sonne: 1, merkur: 1, venus: 1, erde: 1, mond: 1, mars: 1, jupiter: 1, saturn: 1, uranus: 1, neptun: 1 }[id] ? "Solar System Scope (CC BY 4.0), nach NASA-Daten"
           : { io: "NASA/JPL (Voyager & Galileo)", europa: "NASA/JPL (Voyager & Galileo), eingefärbt", ganymed: "NASA/JPL (Voyager & Galileo), eingefärbt", kallisto: "NASA/JPL (Voyager & Galileo), eingefärbt", ceres: "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Raumsonde Dawn)", pluto: "NASA/JHUAPL/SwRI (Raumsonde New Horizons), der dunkle Süden ist ergänzt", titan: "berechnet – Titan ist von einer dichten orangen Dunsthülle umgeben" }[id];
           return q ? `<p class="mute" style="font-size:11.5px;margin-top:14px">Oberflächenbild: ${q}. Lichtseite und Schatten zeigen, wo die Sonne gerade steht.</p>` : ""; })()}
       </div></aside>`;
     $("#panelHost .x").onclick = closePanel;
-    $("#flyBtn").onclick = () => S.solar && S.solar.focus(id); if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); }; if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); };
+    $("#flyBtn").onclick = () => S.solar && S.solar.focus(id); if ($("#baseBtn")) $("#baseBtn").onclick = () => { closePanel(); openMoon(); }; if ($("#probeBtn")) $("#probeBtn").onclick = () => probeSearch(id);
     const db = $("#discBtn");
     if (db) db.onclick = async () => {
       db.disabled = true; db.textContent = "📡 Scanne …";
@@ -460,10 +461,13 @@
       const scr = intView(B, "missions", `<div class="scr-in">
         <div class="scr-h"><b>🎯 Missionskontrolle</b>${g ? `<span class="grp-pill">${esc(g.emoji || "👥")} Gruppe ${esc(g.name)} · ${g.members.length}</span>` : `<span class="grp-pill off">Keine Gruppe – auf der Mondbasis kannst du eine bilden</span>`}</div>
         <div class="pmis big"><span class="p-ic">🌍</span><div style="flex:1"><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn" data-m1>Nochmal</button>` : `<button class="btn primary big" data-m1>▶️ Start</button>`}</div>
+        <h3 class="scr-sub">Nebenmissionen <small>allein spielbar</small></h3>
+        <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.body({ probe: true })}</span><div style="flex:1"><b>Die verschollene Raumsonde</b><small>Finde die verirrte Sonde mit Funk-Hinweisen. Ca. 10 Minuten · bis 9 ⭐${probeDone() ? ` · ✓ ${probeDone()}× gefunden` : ""}</small></div>${!m1Done() ? `<span class="ok-pill off">🔒 nach Mission 1</span>` : probeState().active ? `<button class="btn primary big" data-probe>▶️ Weiter</button>` : `<button class="btn primary big" data-probe>${probeDone() ? "🔁 Neue Sonde" : "▶️ Start"}</button>`}</div>
         <p class="mute" style="margin:10px 2px">Weitere Missionen gibt es am <b>Missionsterminal</b> auf der Mondbasis. Bald kommen:</p>
         ${D.all().filter(o => o.mission).map(o => `<div class="mission"><span class="ic" style="width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span><div><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span style="margin-left:auto">🔒</span></div>`).join("")}
         ${g && others.some(m => !here.has(m.id)) ? `<p class="mute" style="font-size:14px;margin-top:10px">Durchsichtig = gerade nicht online.</p>` : ""}</div>`, ppl);
       $$("[data-m1]", scr).forEach(x => x.onclick = startM1);
+      $$("[data-probe]", scr).forEach(x => x.onclick = () => { const st = $("#station"); if (st) st.remove(); emit("stationClose"); probeStart(); });
     };
     draw(S.base);
     try { const b = await S.be.base(S.token); S.base = b; if ($(".int-missions", B)) draw(b); } catch (e) { }
@@ -890,6 +894,66 @@
       if (wc && !$("#wand")) { LP.cls = wc; await lpClass(); openWand(wc); }
     } catch (e) { $("#cg").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   }
+  /* =================================================================
+     Nebenmission «Die verschollene Raumsonde» (allein spielbar)
+     Hinweise kommen nach und nach; das Kind fliegt zu einem Planeten und sucht dort.
+     ================================================================= */
+  const PROBE_CASES = ["mars", "saturn", "merkur", "jupiter", "venus", "neptun", "uranus"];
+  const probeState = () => { const e = ex(); e.side = e.side || {}; e.side.sonde = e.side.sonde || { done: [] }; return e.side.sonde; };
+  const probeDone = () => (probeState().done || []).length;
+  const probeBtn = o => probeState().active && o.kind === "Planet" ? `<button class="btn block big probe-btn" type="button" id="probeBtn" style="margin-top:10px">📡 Nach der Sonde suchen</button>` : "";
+  function probeStart() {
+    const p = probeState();
+    if (!p.active) {
+      const free = PROBE_CASES.filter(c => !(p.done || []).includes(c)), pool = free.length ? free : PROBE_CASES;
+      p.case = pool[Math.floor(Math.random() * pool.length)]; p.n = 1; p.tries = 0; p.active = true; S.me.extras = ex(); saveEx();
+      probeBubble("intro");
+    } else probeBubble();
+  }
+  function probeBubble(say) {
+    const p = probeState(); if (!p.active && say !== "found") return;
+    let k = $("#kside"); if (!k) { k = document.createElement("div"); k.id = "kside"; document.body.appendChild(k); }
+    k.className = "kosmo kside";
+    const clues = Array.from({ length: p.n || 1 }, (_, i) => KT[`s_${p.case}_${i + 1}`]);
+    const done = say === "found";
+    k.innerHTML = `<div class="kmsg"><div class="kmsg-h"><span class="kdot"></span><b>NEBENMISSION</b>${window.AL_SOUND.on ? `<span class="kwave">${"<i></i>".repeat(9)}</span>` : ""}<span class="kstep">${done ? "RAUMSONDE" : `RAUMSONDE · HINWEISE ${clues.length}/3`}</span><button type="button" class="kmin" title="Ausblenden">—</button></div>
+      ${done ? `<div class="probe-found">${window.AL_HOLO.body({ probe: true })}<p class="kosmo-say"><b class="kok">✓ GEFUNDEN · +${p.lastStars} ⭐</b><br>${esc(KT.s_found)} Kolibri 7 war beim <b>${esc(D.byId(p.lastCase).name)}</b>.</p></div>`
+        : `<p class="kosmo-say">${say === "intro" ? esc(KT.s_intro) : say === "wrong" ? esc(KT.s_wrong) : "Wo ist Kolibri 7? Lies die Hinweise und flieg zum passenden Planeten."}</p>
+      <div class="probe-clues">${clues.map((c, i) => `<div class="probe-clue${i === clues.length - 1 && (say === "new" || say === "wrong") && i > 0 ? " fresh" : ""}"><span>📡 Hinweis ${i + 1}</span>«${esc(c)}»</div>`).join("")}</div>`}
+      <div class="kosmo-btns">${done ? `<button type="button" class="kbtn" data-x>Super! ✓</button>` : `${p.n < 3 ? `<button type="button" class="kbtn ghost" data-more>📡 Noch ein Hinweis</button>` : ""}<button type="button" class="kbtn" data-goto>🚀 Reiseziele</button><button type="button" class="kbtn ghost" data-stop>Abbrechen</button>`}</div></div>`;
+    window.AL_SOUND.play("radio");
+    $(".kmin", k).onclick = () => { speakStop(); if (done) k.remove(); else probePill(); };
+    const x = $("[data-x]", k); if (x) x.onclick = () => { speakStop(); k.remove(); };
+    const mo = $("[data-more]", k); if (mo) mo.onclick = () => { p.n = Math.min(3, p.n + 1); saveEx(); probeBubble("new"); };
+    const gt = $("[data-goto]", k); if (gt) gt.onclick = () => { speakStop(); probePill(); if (!$(".goto-list")) toggleGoto(); };
+    const sp = $("[data-stop]", k); if (sp) sp.onclick = async () => { if (await askYes("Nebenmission abbrechen?", "Du kannst sie später in der Missionskontrolle neu starten.", "Ja, abbrechen")) { p.active = false; saveEx(); speakStop(); k.remove(); } };
+    if (say === "intro") speak(KT.s_intro, true, "s_intro");
+    else if (say === "wrong") speak(KT.s_wrong, true, "s_wrong");
+    else if (say === "new") speak(clues[clues.length - 1], true, `s_${p.case}_${clues.length}`);
+    else if (say === "found") speak(KT.s_found, true, "s_found");
+  }
+  function probePill() {
+    let k = $("#kside"); if (!k) { k = document.createElement("div"); k.id = "kside"; document.body.appendChild(k); }
+    k.className = "kosmo kside min"; k.innerHTML = `<button class="kpill" type="button"><span class="kdot"></span>NEBENMISSION · Raumsonde</button>`;
+    $(".kpill", k).onclick = () => probeBubble();
+  }
+  async function probeSearch(id) {
+    const p = probeState(), o = D.byId(id); if (!p.active || !o) return;
+    const b = $("#probeBtn"); if (b) { b.disabled = true; b.textContent = "📡 Suche läuft …"; }
+    probePill();
+    await scan(id, Object.assign({}, o, { name: "Suche: Kolibri 7", kind: o.name, facts: [["Funksignal", id === p.case ? "STARK" : "keins"]] }));
+    if (id === p.case) {
+      const stars = [9, 7, 5][Math.max(0, Math.min(2, (p.n || 1) - 1))];
+      try { const st = await S.be.award(S.token, "mission", "sonde_" + id, stars, { name: "Nebenmission: Raumsonde" }); S.prog["mission/sonde_" + id] = st; } catch (e) { toast(e.message); }
+      p.done = Array.from(new Set([...(p.done || []), id])); p.active = false; p.lastStars = stars; p.lastCase = id; saveEx(true);
+      refreshMe(); window.AL_SOUND.play("fanfare"); checkRank(); checkClass(); closePanel(); probeBubble("found");
+    } else {
+      p.tries = (p.tries || 0) + 1; if (p.n < 3) p.n++; saveEx(); window.AL_SOUND.play("error");
+      if (b) { b.disabled = false; b.textContent = "📡 Nach der Sonde suchen"; }
+      probeBubble("wrong");
+    }
+  }
+
   /* =================================================================
      Wandtafel-Ansicht (Beamer): Fortschritt der Mondbasis, wer an welchem Posten arbeitet
      Direktlink: ?wand=<Klassen-ID> (nach dem Anmelden als Lehrperson)
