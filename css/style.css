@@ -884,3 +884,9 @@ body.ingame .chip.kchip.on .hico { filter: drop-shadow(0 0 2px rgba(4,19,28,.6))
 .rs-msg { position: absolute; left: 12px; right: 12px; top: 12px; padding: 10px 14px; font-size: 18px; font-weight: 700; background: rgba(6,28,44,.92); border: 2px solid; }
 .rs-msg.ok { border-color: #22C55E; color: #BBF7D0; } .rs-msg.no { border-color: #F87171; color: #FECACA; }
 .rs-ic { font-size: 34px; line-height: 1; }
+/* Kosmos Hologramm-Kern beim Sprechen */
+.kmsg-h .kcore { width: 60px; height: 60px; flex: none; margin: -18px -6px -16px -12px; }
+.kmsg.talk .kwave i, body.k-talking .kmsg .kwave i { animation: none; }
+.kmsg.talk, body.k-talking .kmsg { animation: ktalkglow 1.1s ease-in-out infinite; }
+@keyframes ktalkglow { 0%, 100% { box-shadow: 0 0 18px rgba(94,234,212,.45), inset 0 0 30px rgba(94,234,212,.12); } 50% { box-shadow: 0 0 34px rgba(94,234,212,.85), inset 0 0 44px rgba(94,234,212,.25); } }
+.kosmo.min .kcore { display: none; }

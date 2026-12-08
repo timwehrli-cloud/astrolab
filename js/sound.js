@@ -98,7 +98,7 @@
   }
 
   /* Kosmos Stimme: Aufnahme abspielen, mit leichtem Helm-Funk-Klang (Höhen und Tiefen etwas beschnitten) */
-  const VBUF = {}; let vsrc = null, vtok = 0;
+  const VBUF = {}; let vsrc = null, vtok = 0, an = null, abuf = null;
   function voiceStop() { vtok++; if (vsrc) { try { vsrc.onended = null; vsrc.stop(); } catch (e) { } vsrc = null; } }
   async function voice(url, onStart, onEnd) {
     voiceStop(); const my = vtok;
@@ -114,14 +114,18 @@
       const dl = ctx.createDelay(); dl.delayTime.value = .018; const dg = ctx.createGain(); dg.gain.value = .12;   // kurzer Hall wie im Helm
       const g = ctx.createGain(); g.gain.value = 1.25;
       src.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(g); lp.connect(dl); dl.connect(dg); dg.connect(g); g.connect(master);
+      if (!an) { an = ctx.createAnalyser(); an.fftSize = 128; an.smoothingTimeConstant = .55; abuf = new Uint8Array(an.frequencyBinCount); }
+      g.connect(an);                                        // für Kosmos Sprech-Animation
       if (amb) { amb.out.gain.setTargetAtTime(.02, now(), .15); src.addEventListener("ended", () => amb && amb.out.gain.setTargetAtTime(.06, now(), .5)); }
       vsrc = src; src.onended = () => { if (vsrc === src) vsrc = null; onEnd && onEnd(true); };
       src.start(now() + .25); onStart && setTimeout(onStart, 250);
     } catch (e) { if (my === vtok) onEnd && onEnd(false); }
   }
 
+  /* Lautstärke-Spektrum der Stimme (0–255 je Band) oder null, wenn gerade keine Aufnahme läuft */
+  function spectrum() { if (!an || !vsrc) return null; an.getByteFrequencyData(abuf); return abuf; }
   window.AL_SOUND = {
-    voice, voiceStop,
+    voice, voiceStop, spectrum,
     get on() { return on && !classOff; },
     get classOff() { return classOff; },
     setClassOff(v) { classOff = !!v; if (master) master.gain.value = this.on ? .7 : 0; if (!this.on) stopAmb(); },

@@ -598,7 +598,36 @@
   /* Kosmo spricht: zuerst die fertige Aufnahme (voice/…mp3), sonst die beste deutsche Gerätestimme */
   let VIDX = null;
   fetch("voice/index.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(j => { VIDX = j || {}; }).catch(() => { VIDX = {}; });
-  const talk = on => { const k = $(".kmsg"); if (k) k.classList.toggle("talk", on); };
+  const talk = on => { KTALK = on; document.body.classList.toggle("k-talking", on); $$(".kmsg").forEach(k => k.classList.toggle("talk", on)); };
+  /* ---------- Kosmos Sprech-Animation: Hologramm-Kern, der auf die Stimme reagiert ---------- */
+  let KTALK = false, kAmp = 0;
+  function kosmoCoreLoop(now) {
+    requestAnimationFrame(kosmoCoreLoop);
+    const boxes = $$(".kmsg"); if (!boxes.length) return;
+    const sp = window.AL_SOUND.spectrum && window.AL_SOUND.spectrum(), N = 28, bars = new Array(N).fill(0);
+    if (sp) { for (let i = 0; i < N; i++) bars[i] = sp[2 + Math.floor(i / N * 36)] / 255; }
+    else if (KTALK) { for (let i = 0; i < N; i++) bars[i] = Math.max(0, .35 + .35 * Math.sin(now / 90 + i * 1.7) * Math.sin(now / 230 + i * .6) + .25 * Math.sin(now / 55 + i * 3.1)); }   // Gerätestimme: nachgeahmt
+    const lvl = bars.reduce((a, b) => a + b, 0) / N; kAmp += ((KTALK || sp ? lvl : 0) - kAmp) * .25;
+    boxes.forEach(k => {
+      const h = $(".kmsg-h", k); if (!h) return;
+      let c = $(".kcore", h); if (!c) { c = document.createElement("canvas"); c.className = "kcore"; h.insertBefore(c, h.firstChild); const d = $(".kdot", h); if (d) d.remove(); }
+      const dpr = Math.min(2, window.devicePixelRatio || 1), S = 64; if (c.width !== S * dpr) { c.width = c.height = S * dpr; }
+      const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S);
+      const cx = S / 2, cy = S / 2, a = kAmp, t = now / 1000, breath = .5 + .5 * Math.sin(t * 2);
+      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, 30); glow.addColorStop(0, `rgba(94,234,212,${.35 + a * .6})`); glow.addColorStop(1, "rgba(94,234,212,0)");
+      g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, 30, 0, Math.PI * 2); g.fill();
+      g.lineCap = "round";
+      for (let i = 0; i < N; i++) { const ang = i / N * Math.PI * 2 - Math.PI / 2, v = Math.min(1, bars[i] * 1.3), r0 = 19, r1 = r0 + 2 + v * 11;
+        g.strokeStyle = `rgba(207,255,248,${.35 + v * .65})`; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); g.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1); g.stroke(); }
+      g.strokeStyle = "rgba(94,234,212,.85)"; g.lineWidth = 1.6; g.setLineDash([5, 4]);
+      g.beginPath(); g.arc(cx, cy, 16, t * (1 + a * 4), t * (1 + a * 4) + Math.PI * 1.5); g.stroke();
+      g.setLineDash([2, 3]); g.beginPath(); g.arc(cx, cy, 12.5, -t * (1.6 + a * 5), -t * (1.6 + a * 5) + Math.PI * 1.2); g.stroke(); g.setLineDash([]);
+      const cr = 6 + breath * 1 + a * 5; const cg = g.createRadialGradient(cx - 2, cy - 2, 0, cx, cy, cr); cg.addColorStop(0, "#FFFFFF"); cg.addColorStop(.5, "#9FFFEF"); cg.addColorStop(1, "rgba(94,234,212,.2)");
+      g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2); g.fill();
+      $$(".kwave i", h).forEach((w, i) => w.style.height = (4 + Math.min(1, bars[(i * 3) % N] * 1.4) * 14) + "px");
+    });
+  }
+  requestAnimationFrame(kosmoCoreLoop);
   function speakStop() { window.AL_SOUND.voiceStop(); try { speechSynthesis.cancel(); } catch (e) { } talk(false); }
   function bestVoice() {
     const v = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)), pick = re => v.find(x => re.test(x.name));
