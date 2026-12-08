@@ -478,6 +478,7 @@
       <h3 class="scr-sub">Nebenmissionen <small>allein · je ca. 5 Minuten</small></h3>
       <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.body({ probe: true })}</span><div style="flex:1"><b>Die verschollene Raumsonde</b><small>Finde die verirrte Sonde mit Funk-Hinweisen · bis 9 ⭐${probeDone() ? ` · ✓ ${probeDone()}× gefunden` : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-probe>${probeState().active ? "▶️ Weiter" : probeDone() ? "🔁 Neue Sonde" : "▶️ Start"}</button>`}</div>
       <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.icon("planeten")}</span><div style="flex:1"><b>Sprung-Labor</b><small>Wie hoch springst du auf Mond, Mars und Jupiter? · 6 ⭐${jumpDone() ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-jumplab>${jumpDone() ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>
+      ${(window.AL_SIDES || []).map(m => `<div class="pmis big side"><span class="p-ic">${m.icon()}</span><div style="flex:1"><b>${esc(m.title)}</b><small>${esc(m.desc)} · ${m.stars} ⭐${S.prog["mission/side_" + m.id] > 0 ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-side="${m.id}">${S.prog["mission/side_" + m.id] > 0 ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>`).join("")}
       <h3 class="scr-sub">Posten-Missionen <small>im Schulzimmer</small></h3>
       ${!built ? `<p class="mute">Posten gibt es, sobald eure Mondbasis steht.</p>` : posten.length ? posten.map(p => {
         const open = res.filter(r => r.posten === p.id && r.status !== "fertig"), my = res.filter(r => r.posten === p.id && r.mine).pop();
@@ -501,6 +502,7 @@
     $$("[data-m1]", root).forEach(x => x.onclick = () => { leave(); tutStart(true); });
     $$("[data-probe]", root).forEach(x => x.onclick = () => { leave(); probeStart(); });
     $$("[data-jumplab]", root).forEach(x => x.onclick = () => { leave(); jumpStart(); });
+    $$("[data-side]", root).forEach(x => x.onclick = () => { const m = (window.AL_SIDES || []).find(y => y.id === x.dataset.side); if (!m) return; leave(); m.start(API); });
     $$("[data-res]", root).forEach(x => x.onclick = () => run(async () => { const r = await S.be.reserve(S.token, x.dataset.res); window.AL_SOUND.play("chime"); toast(r.status === "wartet" ? `Platz reserviert! Warte auf ${LP_NAME}.` : "Platz reserviert! Los geht's! 🚀"); }));
     $$("[data-cancel]", root).forEach(x => x.onclick = async () => { if (await askYes("Platz abgeben?", "Dann kann eine andere Gruppe an diesen Posten.", "Ja, abgeben")) run(() => S.be.resCancel(S.token, x.dataset.cancel), "Platz abgegeben."); });
     $$("[data-code]", root).forEach(x => x.onclick = () => codePad(x.dataset.code, x.dataset.act, after));
@@ -1076,6 +1078,18 @@
     }
     stage(); ctl(); setTimeout(() => say("j_intro"), 300);
   }
+
+  /* Schnittstelle für die Nebenmissionen in side.js */
+  const API = window.AL_API = {
+    KT, esc, A, D, ballCss, ex, speakStop,
+    say: (t, key) => speak(t, true, key),
+    sound: n => window.AL_SOUND.play(n),
+    done: id => S.prog["mission/side_" + id] > 0,
+    async award(id, stars) {
+      const m = (window.AL_SIDES || []).find(x => x.id === id) || {};
+      try { const st = await S.be.award(S.token, "mission", "side_" + id, stars, { name: "Nebenmission: " + (m.title || id) }); S.prog["mission/side_" + id] = st; refreshMe(); checkRank(); checkClass(); return st; } catch (e) { toast(e.message); return 0; }
+    }
+  };
 
   /* =================================================================
      Wandtafel-Ansicht (Beamer): Fortschritt der Mondbasis, wer an welchem Posten arbeitet
