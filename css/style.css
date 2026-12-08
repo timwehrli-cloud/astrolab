@@ -828,3 +828,5 @@ body.ingame .chip.kchip.on .hico { filter: drop-shadow(0 0 2px rgba(4,19,28,.6))
 .pmis.side .p-ic { width: 46px; height: 46px; display: grid; place-items: center; } .pmis.side .p-ic .hico { width: 46px; height: 46px; }
 .ok-pill.off { opacity: .7; border-color: #64748B; color: #CBD5E1; }
 .kside.min { z-index: 40; }
+.reward-fig { width: 170px; margin: 0 auto; filter: drop-shadow(0 0 24px rgba(255,140,0,.55)); animation: zfloat 4s ease-in-out infinite; }
+.reward-fig svg { width: 100%; display: block; }

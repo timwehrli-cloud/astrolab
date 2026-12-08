@@ -165,7 +165,7 @@
   const SHOP = {
     suit: { name: "Anzug", items: [
       ["weiss", "Weiss", 0, "#F4F6FB"], ["orange", "Orange", 8, "#FF8A2A"], ["blau", "Blau", 8, "#3B82F6"], ["gruen", "Grün", 12, "#22B573"],
-      ["violett", "Violett", 12, "#8B5CF6"], ["rot", "Rot", 16, "#E54848"], ["pink", "Pink", 16, "#FF5FA2"], ["schwarz", "Schwarz-Gold", 35, "#1F2433"], ["galaxie", "Galaxie", 60, "galaxy"], ["mond", "Mond-Silber", 20, "#BFC6CF", "werk"]] },
+      ["violett", "Violett", 12, "#8B5CF6"], ["rot", "Rot", 16, "#E54848"], ["pink", "Pink", 16, "#FF5FA2"], ["schwarz", "Schwarz-Gold", 35, "#1F2433"], ["galaxie", "Galaxie", 60, "galaxy"], ["mond", "Mond-Silber", 20, "#BFC6CF", "werk"], ["flamme", "Flammen-Anzug", 0, "flame", "sonne"]] },
     visor: { name: "Visier", items: [
       ["klar", "Klar", 0, "#BFE8FF"], ["blau", "Blau", 6, "#6CB6FF"], ["pink", "Rosa", 6, "#FFB3D9"], ["gold", "Gold", 15, "#FFCF5A"], ["spiegel", "Spiegel", 25, "mirror"], ["mondgold", "Mondgold", 18, "#E6B84A", "werk"]] },
     patch: { name: "Abzeichen", items: [

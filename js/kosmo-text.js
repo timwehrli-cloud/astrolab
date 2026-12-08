@@ -42,5 +42,6 @@ window.AL_KOSMO = {
    "s_neptun_3": "Hier wehen die schnellsten Winde im ganzen Sonnensystem.",
    "s_uranus_1": "Hier ist es dunkel und eisig kalt.",
    "s_uranus_2": "Der Planet schimmert hellblau-grün.",
-   "s_uranus_3": "Der Planet liegt auf der Seite und rollt so um die Sonne."
+   "s_uranus_3": "Der Planet liegt auf der Seite und rollt so um die Sonne.",
+   "r_flamme": "Wow, du hast die Sonne gescannt! Dafür bekommst du den Flammen-Anzug. Du findest ihn in deinem Quartier im Schrank."
   };

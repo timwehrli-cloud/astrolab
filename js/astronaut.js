@@ -98,8 +98,8 @@
     avatar = avatar || { model: "m", skin: 1 }; outfit = outfit || {}; opts = opts || {};
     const id = "a" + (++uid);
     const suitI = item("suit", outfit.suit), visI = item("visor", outfit.visor), patI = item("patch", outfit.patch), hatI = item("hat", outfit.hat), petI = item("pet", outfit.pet);
-    const galaxy = suitI[3] === "galaxy";
-    const base = galaxy ? "#4C3A9E" : suitI[3];
+    const galaxy = suitI[3] === "galaxy", flame = suitI[3] === "flame";
+    const base = galaxy ? "#4C3A9E" : flame ? "#E8590C" : suitI[3];
     const white = base === "#F4F6FB";
     const light = shade(base, .35), dark = shade(base, white ? -.3 : -.42), line = shade(base, white ? -.48 : -.6);
     const skin = SKINS[avatar.skin] || SKINS[1], hair = HAIRC[avatar.hc != null ? avatar.hc : DEF_HC[avatar.skin] || 1][1];
@@ -118,7 +118,7 @@
     return `<svg viewBox="0 0 200 320" xmlns="http://www.w3.org/2000/svg" class="astro${opts.cls ? " " + opts.cls : ""}" role="img" aria-label="Astronaut:in">
   <defs>
     <linearGradient id="${id}s" gradientUnits="userSpaceOnUse" x1="56" y1="0" x2="146" y2="0">
-      ${galaxy ? `<stop offset="0" stop-color="#6D3FD6"/><stop offset=".5" stop-color="#3B2A8E"/><stop offset="1" stop-color="#14123F"/>` : `<stop offset="0" stop-color="${light}"/><stop offset=".42" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/>`}
+      ${galaxy ? `<stop offset="0" stop-color="#6D3FD6"/><stop offset=".5" stop-color="#3B2A8E"/><stop offset="1" stop-color="#14123F"/>` : flame ? `<stop offset="0" stop-color="#FF9F1C"/><stop offset=".45" stop-color="#E8590C"/><stop offset="1" stop-color="#7C1D06"/>` : `<stop offset="0" stop-color="${light}"/><stop offset=".42" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/>`}
     </linearGradient>
     <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2E8F0"/><stop offset=".5" stop-color="#94A3B8"/><stop offset="1" stop-color="#64748B"/></linearGradient>
     <linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E5E7EB"/><stop offset="1" stop-color="#9CA3AF"/></linearGradient>
@@ -127,6 +127,7 @@
     <radialGradient id="${id}g" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#BFE3FF" stop-opacity=".05"/><stop offset=".8" stop-color="#7DB3E8" stop-opacity=".22"/><stop offset="1" stop-color="#1E3A5F" stop-opacity=".6"/></radialGradient>
     <linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8FAFC"/><stop offset=".45" stop-color="#94A3B8"/><stop offset=".55" stop-color="#E2E8F0"/><stop offset="1" stop-color="#475569"/></linearGradient>
     <clipPath id="${id}v"><ellipse cx="100" cy="66" rx="26" ry="28"/></clipPath>
+    <linearGradient id="${id}fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#FFC233"/><stop offset="1" stop-color="#FF6A00" stop-opacity=".2"/></linearGradient>
     ${window.AL_FX ? window.AL_FX.defs(id) : ""}
   </defs>
   ${opts.noPet ? "" : `<g transform="translate(0 92)">${pet(petI[3])}</g>`}
@@ -134,6 +135,7 @@
   <rect x="64" y="90" width="18" height="8" rx="2" fill="#9CA3AF"/><rect x="118" y="90" width="18" height="8" rx="2" fill="#9CA3AF"/>
   <g filter="url(#${id}v3)"><rect x="68" y="186" width="38" height="110" fill="none"/>${limb("M89 196 L85 246 L87 288", 25)}</g><g filter="url(#${id}v3)"><rect x="94" y="186" width="38" height="110" fill="none"/>${limb("M111 196 L115 246 L113 288", 25)}</g>
   <ellipse cx="85" cy="246" rx="12.5" ry="9" fill="${S}" stroke="${line}" stroke-width="1.2"/><ellipse cx="115" cy="246" rx="12.5" ry="9" fill="${S}" stroke="${line}" stroke-width="1.2"/>
+  ${flame ? `<g fill="url(#${id}fl)"><path d="M74 286 Q75 266 79 272 Q80 250 85 264 Q88 238 92 262 Q95 252 99 286Z"><animate attributeName="opacity" values="1;.8;1" dur=".9s" repeatCount="indefinite"/></path><path d="M101 286 Q102 258 106 266 Q109 240 113 262 Q117 250 120 270 Q123 262 126 286Z"><animate attributeName="opacity" values=".85;1;.85" dur="1.1s" repeatCount="indefinite"/></path></g>` : ""}
   ${fold("M78 224 q7 3 14 0")}${fold("M108 226 q7 3 14 0")}${fold("M79 266 q8 3 15 0")}${fold("M106 266 q8 3 15 0")}
   ${ring(87, 284, 26)}${ring(113, 284, 26)}
   <g filter="url(#${id}v3f)"><path d="M73 288 L100 288 L101 306 Q101 312 95 312 L71 312 Q66 312 67 306 Z" fill="#C7CDD6" stroke="#4B5563" stroke-width="1.5"/><rect x="66" y="306" width="36" height="6" rx="2" fill="#374151"/>
@@ -141,6 +143,7 @@
   <path d="M74 186 L126 186 L125 206 Q100 216 75 206Z" fill="${S}" stroke="${line}" stroke-width="1.5"/>
   <g filter="url(#${id}v3)"><rect x="40" y="100" width="42" height="102" fill="none"/>${limb("M69 112 Q54 140 56 162 L59 194", 21)}</g>${ring(55, 160, 24, -5)}<g filter="url(#${id}v3f)">${glove(59, 200, 6)}</g>
   <path d="M66 102 Q60 140 72 188 L128 188 Q140 140 134 102 Q100 92 66 102Z" fill="${S}" stroke="${line}" stroke-width="1.6" filter="url(#${id}v3s)"/>
+  ${flame ? `<path d="M70 186 Q73 166 79 174 Q83 150 90 170 Q95 146 101 168 Q107 150 112 172 Q118 156 122 176 Q127 168 130 186Z" fill="url(#${id}fl)"><animate attributeName="opacity" values="1;.82;1" dur="1s" repeatCount="indefinite"/></path>` : ""}
   ${galaxy ? `<g fill="#fff" opacity=".8"><circle cx="78" cy="170" r=".9"/><circle cx="124" cy="128" r="1.1"/><circle cx="114" cy="176" r=".8"/><circle cx="72" cy="124" r=".8"/><circle cx="96" cy="160" r=".7"/></g>` : ""}
   ${fold("M74 150 q6 4 4 14")}${fold("M126 150 q-6 4 -4 14")}${fold("M86 172 q14 4 28 0")}
   <rect x="70" y="182" width="60" height="9" rx="3" fill="url(#${id}t)" stroke="#475569" stroke-width="1.2"/>
@@ -155,7 +158,7 @@
   <rect x="71" y="92" width="58" height="13" rx="5" fill="url(#${id}t)" stroke="#475569" stroke-width="1.3"/>
   <g transform="translate(100 62) scale(.735) translate(-100 -74)">${hat(hatI[3])}</g>
   <circle cx="100" cy="62" r="36" fill="url(#${id}h)" stroke="#64748B" stroke-width="1.6" filter="url(#${id}v3s)"/>
-  <path d="M68 74 Q66 40 100 33 Q134 40 132 74" stroke="${galaxy ? "#6D3FD6" : white ? "#CBD5E1" : base}" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M68 74 Q66 40 100 33 Q134 40 132 74" stroke="${galaxy ? "#6D3FD6" : flame ? "#FF9F1C" : white ? "#CBD5E1" : base}" stroke-width="4" fill="none" stroke-linecap="round"/>
   <ellipse cx="100" cy="66" rx="29" ry="31" fill="#334155"/>
   <g clip-path="url(#${id}v)">${face(avatar.model, skin, skinD, skinL, hair, opts.expr, id, avatar.hair || (avatar.model === "f" ? "lang" : "kurz"))}</g>
   <ellipse cx="100" cy="66" rx="26" ry="28" fill="url(#${id}g)"/>

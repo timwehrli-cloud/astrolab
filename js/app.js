@@ -274,7 +274,7 @@
       const db = $("#discBtn");
       db.onclick = async () => {
         db.disabled = true; db.textContent = "📡 Scanne …";
-        try { const [st] = await Promise.all([S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }), scan(id, o)]); S.prog["entdeckt/" + id] = st; refreshMe(); openPanel(id, true); toast(`+${o.stars} ⭐ · ${o.name} gescannt und im Logbuch!`); checkRank(); checkClass(); emit("disc", id); }
+        try { const [st] = await Promise.all([S.be.award(S.token, "entdeckt", id, o.stars, { name: o.name }), scan(id, o)]); S.prog["entdeckt/" + id] = st; refreshMe(); openPanel(id, true); toast(`+${o.stars} ⭐ · ${o.name} gescannt und im Logbuch!`); checkRank(); checkClass(); emit("disc", id); if (id === "sonne") setTimeout(flameReward, 1200); }
         catch (e) { db.disabled = false; db.textContent = `📡 Scannen (+${o.stars} ⭐)`; toast(e.message); }
       };
       S.solar && (S.solar.select(id), S.solar.setShift(innerWidth > 760 ? -Math.min(210, innerWidth * .16) : 0));
@@ -382,6 +382,19 @@
     document.body.appendChild(el);
     $$("[data-g]", el).forEach(b => b.onclick = () => flyOpen(b.dataset.g));
     emit("goto");
+  }
+
+  /* ---------- Belohnung: Flammen-Anzug für den Sonnen-Scan ---------- */
+  function flameReward() {
+    const e = ex(), ov = document.createElement("div"); ov.className = "overlay";
+    ov.innerHTML = `<div class="sheet reward" style="text-align:center"><p class="eyebrow">Neuer Anzug freigeschaltet</p><h2>🔥 Flammen-Anzug</h2>
+      <div class="reward-fig">${A.svg(e.avatar, Object.assign({}, e.outfit, { suit: "flamme" }), { wave: true })}</div>
+      <p>${esc(KT.r_flamme)}</p>
+      <div class="row" style="justify-content:center"><button class="btn big" data-later>Später</button><button class="btn big primary" data-wear>🔥 Gleich anziehen</button></div></div>`;
+    document.body.appendChild(ov); window.AL_SOUND.play("fanfare"); speak(KT.r_flamme, true, "r_flamme");
+    const close = () => { speakStop(); ov.remove(); };
+    $("[data-later]", ov).onclick = close;
+    $("[data-wear]", ov).onclick = () => { e.outfit.suit = "flamme"; e.avatar = Object.assign({}, e.avatar, { outfit: e.outfit }); S.me.extras = e; saveEx(); refreshMe(); toast("Flammen-Anzug angezogen! 🔥"); close(); };
   }
 
   /* ---------- Profil ---------- */
@@ -506,11 +519,13 @@
     const paint = () => {
       intView(B, "quarters", `<div class="scr-in locker"><div class="scr-h"><b>🛏️ Dein Schrank</b><span class="grp-pill">⭐ ${balance()}</span></div><div class="shop">${Object.entries(D.SHOP).map(([cat, c]) => `<h3>${esc(c.name)}</h3><div class="items">${c.items.map(([id, n, p, v, req]) => {
           const on = (e.outfit[cat] || c.items[0][0]) === id, own = owns(cat, id);
+          if (req === "sonne" && !found("sonne")) return `<button type="button" class="item locked" data-sun="1"><span class="sw" style="background:linear-gradient(135deg,#FF9F1C,#E8590C,#7C1D06)">🔥</span>${esc(n)}<small>Sonne scannen!</small></button>`;
           if (req === "werk" && !own && !werkOpen()) return `<button type="button" class="item locked werk" data-werk="1"><span class="sw" style="background:#1C2560">🛠️</span>${esc(n)}<small>Werkstatt nötig</small></button>`;
           const sw = cat === "suit" ? `<span class="sw" style="background:${v === "galaxy" ? "linear-gradient(135deg,#2B1B6B,#6D3FD6,#1E3A8A)" : v}"></span>` : cat === "visor" ? `<span class="sw" style="background:${v === "mirror" ? "linear-gradient(135deg,#F8FAFC,#64748B)" : v}"></span>` : `<span class="sw" style="background:#1C2560">${v === "ch" ? "🇨🇭" : cat === "hat" ? ({ antenne: "📡", lampe: "🔦", ohren: "🐱", propeller: "🌀", krone: "👑" }[v] || "–") : cat === "pet" ? ({ robo: "🤖", alien: "👽", katze: "🐈", ufo: "🛸" }[v] || "–") : (v || "–")}</span>`;
           return `<button type="button" class="item${on ? " on" : ""}${own ? "" : " locked"}" data-c="${cat}" data-i="${id}">${sw}${esc(n)}<small>${on ? "angezogen" : own ? "gehört dir" : p + " ⭐"}</small></button>`;
         }).join("")}</div>`).join("")}</div></div>`, `<div class="int-me"><div class="fig">${A.svg(e.avatar, e.outfit)}</div></div>`);
       $$("[data-werk]", B).forEach(b => b.onclick = () => toast("Das gibt es erst, wenn eure Mondbasis eine Werkstatt hat. 🛠️"));
+      $$("[data-sun]", B).forEach(b => b.onclick = () => toast("Flieg zur Sonne und scanne sie – dann gehört dir der Flammen-Anzug! 🔥"));
       $$("[data-c]", B).forEach(b => b.onclick = async () => {
         const cat = b.dataset.c, id = b.dataset.i;
         if (!owns(cat, id)) {
