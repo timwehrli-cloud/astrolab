@@ -895,6 +895,12 @@
         ${done ? `<div class="pstate done">✅ Gelöst: ${esc(o.name)}! Morgen gibt es ein neues Rätsel.</div>` : `<div class="kosmo-quiz">${opts.map(x => `<button class="btn" data-guess="${x.id}" data-right="${x.id === o.id ? 1 : 0}">${esc(x.name)}</button>`).join("")}</div><p class="kosmo-fb" id="rfb"></p>`}`;
     } else if (sel === "werk") {
       h = `<h2>🛠️ Werkstatt</h2><p>${esc(mod[4])}</p><div class="riddle"><p>✨ Mond-Silber-Anzug</p><p>✨ Mondgold-Visier</p><p>✨ Mondbasis-Abzeichen 🌕</p></div><button class="btn primary block" data-q>👕 Zum Quartier</button>`;
+    } else if (sel === "tank") {
+      const done = S.prog["basis/tanken-" + today()] > 0, fill = m ? Math.min(100, Math.round(m.count / m.goal * 100)) : 0;
+      h = `<h2>⛽ Treibstofflager</h2><p>${esc(mod[4])}</p>
+        <div class="tanks"><div class="tk o2"><i style="height:${fill}%"></i><b>Sauerstoff</b></div><div class="tk h2"><i style="height:${fill}%"></i><b>Wasserstoff</b></div></div>
+        <p class="mute">Die Tanks sind zu <b>${fill} %</b> voll. Bei 100 % reicht der Treibstoff für die Startrampe!</p>
+        ${done ? `<div class="pstate done">✅ Heute schon kontrolliert. Komm morgen wieder!</div>` : `<button class="btn primary block big" data-tank>🔧 Tanks kontrollieren (+1 ⭐)</button>`}`;
     } else if (sel === "rampe") {
       h = `<h2>🚀 Startrampe</h2><p>${esc(mod[4])}</p><p class="mute">Bald geht es von hier zum Mars, zu Jupiter und noch weiter. ${esc(LP_NAME)} schaltet die Missionen frei.</p><button class="btn go block" data-launch>🚀 Probestart!</button>`;
     }
@@ -908,6 +914,7 @@
     if (q("[data-leave]")) q("[data-leave]").onclick = () => run(() => S.be.groupLeave(S.token), "Du hast die Gruppe verlassen.");
     qa("[data-join]").forEach(x => x.onclick = () => run(() => S.be.groupJoin(S.token, x.dataset.join), "Willkommen in der Gruppe! 🤝"));
     if (q("[data-newg]")) q("[data-newg]").onclick = () => pickTeam(b);
+    if (q("[data-tank]")) q("[data-tank]").onclick = () => run(async () => { const st = await S.be.award(S.token, "basis", "tanken-" + today(), 1, {}); S.prog["basis/tanken-" + today()] = st; window.AL_SOUND.play("chime"); refreshMe(); }, "🔧 Alles dicht! Die Tanks sind in Ordnung. +1 ⭐");
     if (q("[data-water]")) q("[data-water]").onclick = () => run(async () => { const st = await S.be.award(S.token, "basis", "giessen-" + today(), 1, {}); S.prog["basis/giessen-" + today()] = st; window.AL_SOUND.play("chime"); refreshMe(); }, "💧 Die Pflanzen freuen sich! +1 ⭐");
     qa("[data-guess]").forEach(x => x.onclick = () => {
       if (x.dataset.right === "1") run(async () => { const st = await S.be.award(S.token, "basis", "raetsel-" + today(), 2, {}); S.prog["basis/raetsel-" + today()] = st; window.AL_SOUND.play("fanfare"); refreshMe(); }, "Richtig! +2 ⭐");

@@ -2,6 +2,13 @@
    w = Wortformen, die markiert werden; t = Erklärung. Aus t werden Sprachaufnahmen erzeugt (Workflow «Kosmo-Stimme»).
    Inhalt muss gültiges JSON bleiben. */
 window.AL_GLOSSAR = {
+ "treibstoff": {
+  "w": [
+   "Treibstofflager",
+   "Treibstoff"
+  ],
+  "t": "Treibstoff ist das, was eine Rakete verbrennt, damit sie fliegt. Viele Raketen brauchen flüssigen Wasserstoff und flüssigen Sauerstoff. Beides muss eiskalt bleiben, sonst wird es wieder zu Gas."
+ },
  "bordcomputer": {
   "w": [
    "Bordcomputer"

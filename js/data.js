@@ -190,6 +190,7 @@
     ["garten", "Gewächshaus", "🌱", .2, "Giesse jeden Tag die Pflanzen. Dafür gibt es 1 ⭐ pro Tag."],
     ["obs", "Observatorium", "🔭", .45, "Jeden Tag ein Himmels-Rätsel. Richtig gelöst gibt es 2 ⭐."],
     ["werk", "Werkstatt", "🛠️", .7, "Hier entsteht neue Mond-Ausrüstung für dein Quartier."],
+    ["tank", "Treibstofflager", "⛽", .85, "Hier lagert der Treibstoff für die Rakete. Kontrolliere jeden Tag die Tanks. Dafür gibt es 1 ⭐."],
     ["rampe", "Startrampe", "🚀", 1, "Von hier startet ihr zu neuen Zielen. Neue Missionen werden freigeschaltet."]
   ];
   const CLASS_STAGES = MOON.slice(1).map(([id, n, ic, f, t]) => [f, n, ic, t, id]);
