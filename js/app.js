@@ -473,19 +473,18 @@
   /* =================================================================
      Gemeinsame Missions-Übersicht (Missionskontrolle auf der Station = Missionsterminal auf der Mondbasis)
      ================================================================= */
+  let MCAT = null;   /* gewählte Kategorie im Missionsterminal: null = Übersicht mit 3 Fenstern */
   function missionListHtml(b) {
     b = b || {}; const built = baseBuilt(b), posten = b.posten || [], res = b.res || [];
     const mine = (b.groups || []).find(g => g.id === b.mygroup);
     const lock = `<span class="ok-pill off">🔒 nach Mission 1</span>`;
-    return `<p class="mute ml-grp">${mine ? `Du bist in der Gruppe <b>${esc(mine.emoji)} ${esc(mine.name)}</b>. Bei Posten reservierst du für die ganze Gruppe.` : "Du bist allein unterwegs. Eine Gruppe kannst du im Treffpunkt der Mondbasis gründen."}</p>
-      <div class="mcat c-main"><h3 class="scr-sub"><i></i>Hauptmissionen <small>Planeten · für die ganze Klasse</small></h3>
+    const grp = `<p class="mute ml-grp">${mine ? `Du bist in der Gruppe <b>${esc(mine.emoji)} ${esc(mine.name)}</b>. Bei Posten reservierst du für die ganze Gruppe.` : "Du bist allein unterwegs. Eine Gruppe kannst du im Treffpunkt der Mondbasis gründen."}</p>`;
+    const H = { main: `      <div class="mcat c-main"><h3 class="scr-sub"><i></i>Hauptmissionen <small>Planeten · für die ganze Klasse</small></h3>
       <div class="pmis big tutc"><span class="p-ic">🌍</span><div style="flex:1"><span class="tut-tag">TUTORIAL</span><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn tutb" data-m1>Nochmal</button>` : `<button class="btn primary big tutb" data-m1>▶ Tutorial spielen</button>`}</div>
-      ${D.all().filter(o => o.mission).map(o => `<div class="pmis big c-main lockd"><span class="p-ic"><span class="ic" style="display:block;width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span></span><div style="flex:1"><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span class="ok-pill off">🔒 bald</span></div>`).join("")}</div>
-      <div class="mcat c-side"><h3 class="scr-sub"><i></i>Nebenmissionen <small>allein · je ca. 5 Minuten</small></h3>
+      ${D.all().filter(o => o.mission).map(o => `<div class="pmis big c-main lockd"><span class="p-ic"><span class="ic" style="display:block;width:40px;height:40px;border-radius:50%;${ballCss(o)}"></span></span><div style="flex:1"><b>${esc(o.mission)}</b><small>${esc(o.name)} · kommt bald</small></div><span class="ok-pill off">🔒 bald</span></div>`).join("")}</div>`, side: `      <div class="mcat c-side"><h3 class="scr-sub"><i></i>Nebenmissionen <small>allein · je ca. 5 Minuten</small></h3>
       <div class="pmis big side c-side"><span class="p-ic">${window.AL_HOLO.body({ probe: true })}</span><div style="flex:1"><b>Die verschollene Raumsonde</b><small>Finde die verirrte Sonde mit Funk-Hinweisen · bis 9 ⭐${probeDone() ? ` · ✓ ${probeDone()}× gefunden` : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-probe>${probeState().active ? "▶️ Weiter" : probeDone() ? "🔁 Neue Sonde" : "▶️ Start"}</button>`}</div>
       <div class="pmis big side c-side"><span class="p-ic">${window.AL_HOLO.icon("planeten")}</span><div style="flex:1"><b>Sprung-Labor</b><small>Wie hoch springst du auf Mond, Mars und Jupiter? · 6 ⭐${jumpDone() ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-jumplab>${jumpDone() ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>
-      ${(window.AL_SIDES || []).map(m => `<div class="pmis big side c-side"><span class="p-ic">${m.icon()}</span><div style="flex:1"><b>${esc(m.title)}</b><small>${esc(m.desc)} · ${m.stars} ⭐${S.prog["mission/side_" + m.id] > 0 ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-side="${m.id}">${S.prog["mission/side_" + m.id] > 0 ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>`).join("")}</div>
-      <div class="mcat c-post"><h3 class="scr-sub"><i></i>Posten <small>im Schulzimmer · mit der Gruppe</small></h3>
+      ${(window.AL_SIDES || []).map(m => `<div class="pmis big side c-side"><span class="p-ic">${m.icon()}</span><div style="flex:1"><b>${esc(m.title)}</b><small>${esc(m.desc)} · ${m.stars} ⭐${S.prog["mission/side_" + m.id] > 0 ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-side="${m.id}">${S.prog["mission/side_" + m.id] > 0 ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>`).join("")}</div>`, post: `      <div class="mcat c-post"><h3 class="scr-sub"><i></i>Posten <small>im Schulzimmer · mit der Gruppe</small></h3>
       ${!built ? `<p class="mute">Posten gibt es, sobald eure Mondbasis steht.</p>` : posten.length ? posten.map(p => {
         const open = res.filter(r => r.posten === p.id && r.status !== "fertig"), my = res.filter(r => r.posten === p.id && r.mine).pop();
         const slots = +p.slots || 0, free = slots ? Math.max(0, slots - open.length) : null, done = S.prog["posten/" + p.id] > 0;
@@ -498,11 +497,22 @@
           <div class="chips2">${slots ? `<span>👥 ${free} von ${slots} Plätzen frei</span>` : `<span>👥 für alle</span>`}${p.approval ? `<span>🧑‍🏫 ${esc(LP_NAME)} nötig</span>` : ""}<span>⭐ +${+p.stars || 5}</span></div>
           ${open.length ? `<small>Gerade dran: ${open.map(r => esc((r.names || []).join(", "))).join(" · ")}</small>` : ""}
           <div style="margin-top:8px">${act}</div></div></div>`;
-      }).join("") : `<p class="mute">Noch keine Posten-Missionen. ${esc(LP_NAME)} richtet sie ein.</p>`}</div>`;
+      }).join("") : `<p class="mute">Noch keine Posten-Missionen. ${esc(LP_NAME)} richtet sie ein.</p>`}</div>` };
+    if (MCAT && H[MCAT]) return `<button type="button" class="btn mback" data-catback>← Alle Missionen</button>${MCAT === "post" ? grp : ""}${H[MCAT]}`;
+    const sides = 2 + (window.AL_SIDES || []).length, sdone = (probeDone() ? 1 : 0) + (jumpDone() ? 1 : 0) + (window.AL_SIDES || []).filter(m => S.prog["mission/side_" + m.id] > 0).length;
+    const planets = D.all().filter(o => o.mission).length, myRes = res.filter(r => r.mine && r.status !== "fertig").length;
+    const tile = (c, ic, t, sub, info) => `<button type="button" class="mtile ${c}" data-cat="${c.slice(2)}"><span class="mt-ic">${ic}</span><b>${t}</b><small>${sub}</small><span class="mt-info">${info}</span></button>`;
+    return `${grp}<div class="mtiles">
+      ${tile("c-main", window.AL_HOLO.icon("planeten"), "Hauptmissionen", "Planeten · ganze Klasse", m1Done() ? `✓ Mission 1 · ${planets} kommen bald` : "▶ Mission 1 wartet")}
+      ${tile("c-side", window.AL_HOLO.icon("rakete"), "Nebenmissionen", "allein · ca. 5 Minuten", m1Done() ? `${sdone} von ${sides} geschafft` : "🔒 nach Mission 1")}
+      ${tile("c-post", `<span class="mt-emo">🎯</span>`, "Posten", "im Schulzimmer", !built ? "🔒 wenn die Basis steht" : myRes ? "✅ Du bist angemeldet" : `${posten.length} Posten`)}
+    </div>`;
   }
   /* leave = aktuelle Ansicht schliessen; after = Ansicht neu laden */
   function bindMissionList(root, leave, after) {
     const run = async (fn, okMsg) => { try { await fn(); if (okMsg) toast(okMsg); } catch (e) { window.AL_SOUND.play("error"); toast(e.message); } after(); };
+    $$("[data-cat]", root).forEach(x => x.onclick = () => { window.AL_SOUND.play("blip"); MCAT = x.dataset.cat; after(); });
+    $$("[data-catback]", root).forEach(x => x.onclick = () => { window.AL_SOUND.play("blip"); MCAT = null; after(); });
     $$("[data-m1]", root).forEach(x => x.onclick = () => { leave(); tutStart(true); });
     $$("[data-probe]", root).forEach(x => x.onclick = () => { leave(); probeStart(); });
     $$("[data-jumplab]", root).forEach(x => x.onclick = () => { leave(); jumpStart(); });
@@ -514,6 +524,7 @@
 
   /* Missionskontrolle: Bildschirm-Wand mit Missionen, Gruppe steht im Raum */
   async function missionRoom(B, startM1) {
+    MCAT = null;
     const draw = b => {
       const e = ex(), g = b && b.mygroup ? (b.groups || []).find(x => x.id === b.mygroup) : null, here = new Set(((b && b.present) || []).map(p => p.id));
       const meId = S.me.student.id, others = g ? g.members.filter(m => m.id !== meId) : [];
@@ -839,11 +850,11 @@
   }
   /* Missionszentrum im Treffpunkt: Kuppel von innen, Terminal mit allen Missionen, anwesende Kinder stehen im Raum */
   function openCenter() {
-    if (!MB) return; const old = $("#mcenter"); if (old) old.remove();
+    if (!MB) return; const old = $("#mcenter"); if (old) old.remove(); MCAT = null;
     const el = document.createElement("div"); el.className = "station center"; el.id = "mcenter";
     el.innerHTML = `<div class="st-head"><span style="font-size:30px">🏠</span><h2>Missionszentrum</h2><span class="pill" style="margin-left:12px">Treffpunkt · Mondbasis</span><button class="btn x" type="button" style="margin-left:auto">🌙 Zurück zur Mondbasis</button></div><div class="st-body" id="mcb"></div>`;
     document.body.appendChild(el); window.AL_SOUND.play("radio");
-    const B = $("#mcb", el); let key = "", tm = 0;
+    const B = $("#mcb", el); let key = "", tm = 0, lastCat = null;
     const close = () => { clearInterval(tm); el.remove(); };
     $(".x", el).onclick = () => { close(); if (MB) { MB.pkey = ""; renderMoonPanel(); } };
     const draw = b => {
@@ -852,8 +863,8 @@
       const sc = $(".int-scr", B), top = sc ? sc.scrollTop : 0, L = others.slice(0, 6), half = Math.ceil(L.length / 2);
       const ppl = `<div class="int-ppl">${L.slice(0, half).map(p => person(p.avatar, p.first_name)).join("")}${person(ex().avatar, S.me.student.first_name + " (du)", "self")}${L.slice(half).map(p => person(p.avatar, p.first_name)).join("")}</div>${others.length > 6 ? `<div class="int-more">+ ${others.length - 6} weitere Kinder</div>` : ""}`;
       const scr = intView(B, "zentrale", `<div class="scr-in"><div class="scr-h"><b>🖥️ Missionsterminal</b>${g ? `<span class="grp-pill">${esc(g.emoji || "👥")} Gruppe ${esc(g.name)} · ${g.members.length}</span>` : `<button type="button" class="grp-pill off" data-groups>👥 Gruppe bilden</button>`}<span class="grp-pill">🧑‍🚀 ${others.length + 1} hier</span></div>
-        <div class="mlegend"><span class="c-main">Hauptmissionen</span><span class="c-side">Nebenmissionen</span><span class="c-post">Posten</span></div>${missionListHtml(b)}</div>`, ppl, "mond");
-      scr.scrollTop = top;
+        ${missionListHtml(b)}</div>`, ppl, "mond");
+      scr.scrollTop = MCAT === lastCat ? top : 0; lastCat = MCAT;
       const gb = $("[data-groups]", scr); if (gb) gb.onclick = () => { close(); if (MB) { MB.sel = "treff"; MB.pkey = ""; renderMoonPanel(); } };
       bindMissionList(scr, () => { close(); closeMoon(); }, async () => { try { S.base = await S.be.base(S.token); key = ""; if ($("#mcenter")) draw(S.base); } catch (e) { } });
     };
