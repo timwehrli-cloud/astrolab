@@ -429,3 +429,39 @@ grant execute on function public.kid_res_cancel(uuid, uuid) to anon, authenticat
 grant execute on function public.kid_res_code(uuid, uuid, text, text) to anon, authenticated;
 grant execute on function public.lp_res_set(uuid, text) to authenticated;
 revoke all on function public.lp_res_set(uuid, text) from anon;
+
+-- Account komplett zurücksetzen (Kind selbst oder Lehrperson)
+create or replace function public._kid_wipe(p_student uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare g uuid;
+begin
+  select group_id into g from public.group_members where student_id = p_student;
+  delete from public.progress where student_id = p_student;
+  delete from public.extras where student_id = p_student;
+  delete from public.group_members where student_id = p_student;
+  delete from public.presence where student_id = p_student;
+  delete from public.reservations where status <> 'fertig' and members = array[p_student];
+  update public.reservations set members = array_remove(members, p_student) where status <> 'fertig' and p_student = any(members);
+  if g is not null and not exists (select 1 from public.group_members m where m.group_id = g) then delete from public.groups where id = g; end if;
+end $$;
+revoke all on function public._kid_wipe(uuid) from public, anon, authenticated;
+
+create or replace function public.kid_reset(p_token uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare s public.students;
+begin
+  s := public._kid_from_token(p_token);
+  perform public._kid_wipe(s.id);
+end $$;
+grant execute on function public.kid_reset(uuid) to anon, authenticated;
+
+create or replace function public.lp_kid_reset(p_student uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare c uuid;
+begin
+  select class_id into c from public.students where id = p_student;
+  if c is null or not public._can_teach(c) then raise exception 'NICHT_GEFUNDEN'; end if;
+  perform public._kid_wipe(p_student);
+end $$;
+revoke all on function public.lp_kid_reset(uuid) from anon;
+grant execute on function public.lp_kid_reset(uuid) to authenticated;

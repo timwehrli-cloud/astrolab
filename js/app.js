@@ -239,7 +239,7 @@
       lastInfo = i;
     }
     solar.goLevel(1, 10);
-    if (!m1Done()) setTimeout(() => { if (S.solar === solar && !TUT.active) tutStart(false); }, launchedNow ? 4800 : 1200);
+    if (!m1Done()) setTimeout(() => { if (S.solar === solar && !TUT.active && !$("#kosmo")) tutButton(); }, launchedNow ? 4800 : 1200);
     else if (probeState().active) setTimeout(() => { if (S.solar === solar && !$("#kside")) probePill(); }, 1500);
     launchedNow = false;
   }
@@ -409,12 +409,16 @@
       <p>⭐ ${t} Sterne gesammelt · ${balance()} übrig<br><span class="mute">${DISC.filter(o => found(o.id)).length} von ${DISC.length} Objekten entdeckt</span></p>
       ${r.next ? `<p class="mute" style="font-size:14px">Noch ${r.next[0] - t} ⭐ bis «${esc(r.next[1])}»</p>` : ""}
       <div class="row" style="justify-content:center"><button class="btn" data-q>👕 Quartier</button><button class="btn" data-f>🧑‍🚀 Figur ändern</button></div>
-      <div class="row" style="justify-content:center"><button class="btn danger" data-out>Abmelden</button><button class="btn primary" data-x>Schliessen</button></div></div>`;
+      <div class="row" style="justify-content:center"><button class="btn tutb" data-tut>▶ Tutorial ${m1Done() ? "nochmal spielen" : "spielen"}</button></div>
+      <div class="row" style="justify-content:center"><button class="btn danger" data-out>Abmelden</button><button class="btn primary" data-x>Schliessen</button></div>
+      <button type="button" class="link reset-link" data-reset>♻️ Account komplett zurücksetzen</button></div>`;
     document.body.appendChild(ov);
     const close = () => ov.remove();
     ov.onclick = ev => { if (ev.target === ov) close(); };
     $("[data-x]", ov).onclick = close;
     $("[data-q]", ov).onclick = () => { close(); openStation("quarters"); };
+    $("[data-tut]", ov).onclick = () => { close(); closePanel(); const k = $("#kosmo"); if (k) k.remove(); tutStart(m1Done()); };
+    $("[data-reset]", ov).onclick = () => { close(); askReset(); };
     $("[data-f]", ov).onclick = () => { close(); if (S.solar) { S.solar.destroy(); S.solar = null; } viewPort(true); };
     $("[data-out]", ov).onclick = async () => { close(); await S.be.logout(S.token); store.del("astrolab.token"); S.token = null; S.me = null; S.cls = null; go("names"); };
   }
@@ -475,7 +479,7 @@
     const lock = `<span class="ok-pill off">🔒 nach Mission 1</span>`;
     return `<p class="mute ml-grp">${mine ? `Du bist in der Gruppe <b>${esc(mine.emoji)} ${esc(mine.name)}</b>. Bei Posten reservierst du für die ganze Gruppe.` : "Du bist allein unterwegs. Eine Gruppe kannst du im Treffpunkt der Mondbasis gründen."}</p>
       <h3 class="scr-sub">Hauptmission</h3>
-      <div class="pmis big"><span class="p-ic">🌍</span><div style="flex:1"><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn" data-m1>Nochmal</button>` : `<button class="btn primary big" data-m1>▶️ Start</button>`}</div>
+      <div class="pmis big tutc"><span class="p-ic">🌍</span><div style="flex:1"><span class="tut-tag">TUTORIAL</span><b>Mission 1: Erde</b><small>Kosmo zeigt dir, wie Astrolab geht.</small></div>${m1Done() ? `<span class="ok-pill">✓ geschafft</span><button class="btn tutb" data-m1>Nochmal</button>` : `<button class="btn primary big tutb" data-m1>▶ Tutorial spielen</button>`}</div>
       <h3 class="scr-sub">Nebenmissionen <small>allein · je ca. 5 Minuten</small></h3>
       <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.body({ probe: true })}</span><div style="flex:1"><b>Die verschollene Raumsonde</b><small>Finde die verirrte Sonde mit Funk-Hinweisen · bis 9 ⭐${probeDone() ? ` · ✓ ${probeDone()}× gefunden` : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-probe>${probeState().active ? "▶️ Weiter" : probeDone() ? "🔁 Neue Sonde" : "▶️ Start"}</button>`}</div>
       <div class="pmis big side"><span class="p-ic">${window.AL_HOLO.icon("planeten")}</span><div style="flex:1"><b>Sprung-Labor</b><small>Wie hoch springst du auf Mond, Mars und Jupiter? · 6 ⭐${jumpDone() ? " · ✓ geschafft" : ""}</small></div>${!m1Done() ? lock : `<button class="btn primary big" data-jumplab>${jumpDone() ? "🔁 Nochmal" : "▶️ Start"}</button>`}</div>
@@ -580,6 +584,34 @@
     paint();
   }
 
+  /* ---------- Account komplett zurücksetzen (gedrückt halten, damit es nicht aus Versehen passiert) ---------- */
+  function askReset() {
+    const ov = document.createElement("div"); ov.className = "overlay";
+    ov.innerHTML = `<div class="sheet reset-sheet" style="text-align:center">
+      <div style="font-size:54px">♻️</div><h2>Alles von vorne?</h2>
+      <p>Das löscht <b>alles</b>: deine Sterne, Entdeckungen, Missionen, deine Figur und deine Gruppe.<br>Du startest wieder ganz am Anfang – mit dem Raketenstart.</p>
+      <p class="mute" style="font-size:14px">Das kann man nicht rückgängig machen.</p>
+      <button type="button" class="btn danger block hold" data-hold><i></i><span>Gedrückt halten zum Löschen</span></button>
+      <button type="button" class="btn primary block" data-x style="margin-top:10px">Nein, alles behalten</button></div>`;
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.onclick = ev => { if (ev.target === ov) close(); };
+    $("[data-x]", ov).onclick = close;
+    const hb = $("[data-hold]", ov), bar = $("i", hb); let t0 = 0, raf = 0, done = false;
+    const stop = () => { cancelAnimationFrame(raf); t0 = 0; if (!done) bar.style.width = "0"; };
+    const tick = now => { const k = Math.min(1, (now - t0) / 2000); bar.style.width = (k * 100) + "%"; if (k >= 1) { done = true; doReset(); } else raf = requestAnimationFrame(tick); };
+    hb.addEventListener("pointerdown", e => { e.preventDefault(); if (done) return; t0 = performance.now(); raf = requestAnimationFrame(tick); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => hb.addEventListener(ev, stop));
+    async function doReset() {
+      $("span", hb).textContent = "Wird zurückgesetzt …";
+      try {
+        await S.be.reset(S.token);
+        try { localStorage.removeItem("astrolab.spinhint"); } catch (e) { }
+        await loadMe(); lastRank = rank().name; close(); toast("Alles zurückgesetzt. Bau dir eine neue Figur! 🚀", 4200); go("port");
+      } catch (e) { done = false; stop(); $("span", hb).textContent = "Gedrückt halten zum Löschen"; toast(e.message); }
+    }
+  }
+
   /* =================================================================
      8) Bordcomputer Kosmo & Mission 1 «Erde» (Tutorial)
      ================================================================= */
@@ -610,19 +642,20 @@
     const lvl = bars.reduce((a, b) => a + b, 0) / N; kAmp += ((KTALK || sp ? lvl : 0) - kAmp) * .25;
     boxes.forEach(k => {
       const h = $(".kmsg-h", k); if (!h) return;
+      const Y = !!k.closest(".kosmo.tut"), C1 = Y ? "250,204,21" : "94,234,212", C2 = Y ? "254,249,195" : "207,255,248", C3 = Y ? "#FEF08A" : "#9FFFEF";
       let c = $(".kcore", h); if (!c) { c = document.createElement("canvas"); c.className = "kcore"; h.insertBefore(c, h.firstChild); const d = $(".kdot", h); if (d) d.remove(); }
       const dpr = Math.min(2, window.devicePixelRatio || 1), S = 64; if (c.width !== S * dpr) { c.width = c.height = S * dpr; }
       const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S);
       const cx = S / 2, cy = S / 2, a = kAmp, t = now / 1000, breath = .5 + .5 * Math.sin(t * 2);
-      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, 30); glow.addColorStop(0, `rgba(94,234,212,${.35 + a * .6})`); glow.addColorStop(1, "rgba(94,234,212,0)");
+      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, 30); glow.addColorStop(0, `rgba(${C1},${.35 + a * .6})`); glow.addColorStop(1, `rgba(${C1},0)`);
       g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, 30, 0, Math.PI * 2); g.fill();
       g.lineCap = "round";
       for (let i = 0; i < N; i++) { const ang = i / N * Math.PI * 2 - Math.PI / 2, v = Math.min(1, bars[i] * 1.3), r0 = 19, r1 = r0 + 2 + v * 11;
-        g.strokeStyle = `rgba(207,255,248,${.35 + v * .65})`; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); g.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1); g.stroke(); }
-      g.strokeStyle = "rgba(94,234,212,.85)"; g.lineWidth = 1.6; g.setLineDash([5, 4]);
+        g.strokeStyle = `rgba(${C2},${.35 + v * .65})`; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); g.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1); g.stroke(); }
+      g.strokeStyle = `rgba(${C1},.85)`; g.lineWidth = 1.6; g.setLineDash([5, 4]);
       g.beginPath(); g.arc(cx, cy, 16, t * (1 + a * 4), t * (1 + a * 4) + Math.PI * 1.5); g.stroke();
       g.setLineDash([2, 3]); g.beginPath(); g.arc(cx, cy, 12.5, -t * (1.6 + a * 5), -t * (1.6 + a * 5) + Math.PI * 1.2); g.stroke(); g.setLineDash([]);
-      const cr = 6 + breath * 1 + a * 5; const cg = g.createRadialGradient(cx - 2, cy - 2, 0, cx, cy, cr); cg.addColorStop(0, "#FFFFFF"); cg.addColorStop(.5, "#9FFFEF"); cg.addColorStop(1, "rgba(94,234,212,.2)");
+      const cr = 6 + breath * 1 + a * 5; const cg = g.createRadialGradient(cx - 2, cy - 2, 0, cx, cy, cr); cg.addColorStop(0, "#FFFFFF"); cg.addColorStop(.5, C3); cg.addColorStop(1, `rgba(${C1},.2)`);
       g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2); g.fill();
       $$(".kwave i", h).forEach((w, i) => w.style.height = (4 + Math.min(1, bars[(i * 3) % N] * 1.4) * 14) + "px");
     });
@@ -719,6 +752,8 @@
   const TUT = { i: 0, h: null, ev: null, raf: 0, active: false };
   function tutStart(fromStart) { if (!S.me || !$("#sky")) return; TUT.active = true; TUT.i = fromStart ? 0 : Math.min(ex().tut || 0, T1.length - 1); tutStep(); }
   function tutClear() { if (TUT.h) offEv(TUT.ev, TUT.h); TUT.h = null; cancelAnimationFrame(TUT.raf); const r = $("#kring"); if (r) r.remove(); }
+  /* Gelber Knopf «Tutorial spielen» – erscheint, wenn man im All angekommen ist */
+  function tutButton() { if (!$("#sky") || TUT.active) return; bubble("", { min: true, start: true }); }
   function tutStop() { tutClear(); TUT.active = false; const k = $("#kosmo"); if (k) k.remove(); speakStop(); }
   function tutNext() { tutClear(); TUT.i++; const e = ex(); e.tut = TUT.i; S.me.extras = e; saveEx(); setTimeout(tutStep, 380); }
   /* Helm-Display (HUD): Rahmen + Meldung von Kosmo */
@@ -735,9 +770,9 @@
   function bubble(html, opts) {
     let k = $("#kosmo"); if (!k) { k = document.createElement("div"); k.id = "kosmo"; document.body.appendChild(k); }
     opts = opts || {};
-    k.className = "kosmo" + (opts.min ? " min" : "");
-    if (opts.min) { k.innerHTML = `<button class="kpill" type="button"><span class="kdot"></span>KOSMO · Mission 1 fortsetzen</button>`; $(".kpill", k).onclick = () => tutStep(); return k; }
-    k.innerHTML = `<div class="kmsg"><div class="kmsg-h"><span class="kdot"></span><b>KOSMO</b><span class="kwave">${"<i></i>".repeat(9)}</span><span class="kstep">MISSION 1 · ${Math.min(TUT.i + 1, T1.length)}/${T1.length}</span><button type="button" class="kmin" title="Ausblenden">—</button></div>${html}</div>`;
+    k.className = "kosmo tut" + (opts.min ? " min" : "");
+    if (opts.min) { k.innerHTML = `<button class="kpill${opts.start ? " big" : ""}" type="button"><span class="kdot"></span>${opts.start ? (ex().tut > 0 ? "▶ Tutorial fortsetzen" : "▶ Tutorial spielen") : "KOSMO · Tutorial fortsetzen"}</button>`; $(".kpill", k).onclick = () => { window.AL_SOUND.play("blip"); TUT.active ? tutStep() : tutStart(false); }; return k; }
+    k.innerHTML = `<div class="kmsg"><div class="kmsg-h"><span class="kdot"></span><b>KOSMO</b><span class="kwave">${"<i></i>".repeat(9)}</span><span class="kstep">TUTORIAL · ${Math.min(TUT.i + 1, T1.length)}/${T1.length}</span><button type="button" class="kmin" title="Ausblenden">—</button></div>${html}</div>`;
     $(".kmin", k).onclick = () => { tutClear(); speakStop(); bubble("", { min: true }); };
     $$("[data-say]", k).forEach(b => b.onclick = () => speak(b.dataset.say, false, b.dataset.v));
     return k;
@@ -830,7 +865,7 @@
       const pct = b.kids ? b.m1 / b.kids * 100 : 0;
       h = `<h2>🚧 Hier entsteht eure Mondbasis</h2><p>Sobald <b>alle Kinder</b> deiner Klasse <b>Mission 1</b> geschafft haben, wird hier euer <b>Treffpunkt</b> gebaut.</p>
         <div class="big-count">✅ ${b.m1} von ${b.kids} Kindern</div><div class="cm-bar" style="margin:10px 0 16px"><i style="width:${pct}%"></i></div>
-        ${m1Done() ? `<p class="mute">Du hast Mission 1 schon geschafft. Hilf den anderen, damit ihr bald bauen könnt! 🤝</p>` : `<button class="btn primary block" data-m1>▶️ Mission 1 starten</button>`}`;
+        ${m1Done() ? `<p class="mute">Du hast Mission 1 schon geschafft. Hilf den anderen, damit ihr bald bauen könnt! 🤝</p>` : `<button class="btn primary block tutb" data-m1>▶ Tutorial spielen (Mission 1)</button>`}`;
     } else if (sel !== "treff" && sel !== "terminal" && !U.has(sel)) {
       const need = Math.ceil((m ? m.goal : 300) * mod[3]);
       h = `<h2>🔒 ${esc(mod[1])}</h2><p>${esc(mod[4])}</p><div class="big-count">🪨 ${m ? m.count : 0} von ${need} Mondsteinen</div>${stoneBar(m, need)}
@@ -1216,12 +1251,13 @@
     $("#lpb").innerHTML = `<table class="kids"><thead><tr><th>Kind</th><th>Emoji-Passwort</th><th>Rang</th><th>⭐</th><th>Entdeckt</th><th>Mission 1</th><th>Zuletzt aktiv</th><th></th></tr></thead><tbody>
       ${K.map(k => { const a = (k.extras || {}).avatar; const t = st(k); let r = D.RANKS[0][1]; D.RANKS.forEach(x => { if (t >= x[0]) r = x[1]; });
         return `<tr><td><span class="kn"><span class="face">${a ? A.head(a, (k.extras || {}).outfit || {}) : "👩‍🚀"}</span>${esc(k.first_name)}</span></td><td class="pinv">${pinPics(k.pin)}</td><td>${a ? esc(r) : `<span class="mute">noch nicht gestartet</span>`}</td><td>${t}</td><td>${disc(k)} / ${DISC.length}</td><td>${k.progress.some(p => p.module_id === "mission" && p.activity_id === "erde1") ? "✅" : "–"}</td><td>${last(k)}</td>
-        <td style="white-space:nowrap"><button class="btn small" data-k="${k.id}" data-a="pin" title="Neues Emoji-Passwort">🔄</button> <button class="btn small" data-k="${k.id}" data-a="ren" title="Umbenennen">✏️</button> <button class="btn small danger" data-k="${k.id}" data-a="del" title="Löschen">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
+        <td style="white-space:nowrap"><button class="btn small" data-k="${k.id}" data-a="pin" title="Neues Emoji-Passwort">🔄</button> <button class="btn small" data-k="${k.id}" data-a="ren" title="Umbenennen">✏️</button> <button class="btn small" data-k="${k.id}" data-a="reset" title="Account zurücksetzen (alles von vorne)">♻️</button> <button class="btn small danger" data-k="${k.id}" data-a="del" title="Löschen">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
     $$("[data-a]").forEach(b => b.onclick = async () => {
       const k = K.find(x => x.id === b.dataset.k), a = b.dataset.a;
       try {
         if (a === "pin") { if (!confirm(`${k.first_name} bekommt ein neues Emoji-Passwort. Die alte Login-Karte gilt dann nicht mehr.`)) return; await S.be.lpNewPin(k.id); }
         if (a === "ren") { const n = prompt("Neuer Name:", k.first_name); if (!n) return; await S.be.lpRenameKid(k.id, n); }
+        if (a === "reset") { if (!confirm(`Account von ${k.first_name} komplett zurücksetzen?\n\nSterne, Entdeckungen, Missionen, Figur und Gruppe werden gelöscht. Name und Emoji-Passwort bleiben.`)) return; await S.be.lpResetKid(k.id); toast(`${k.first_name} startet wieder von vorne.`); }
         if (a === "del") { if (!confirm(`${k.first_name} mit allem Fortschritt löschen?`)) return; await S.be.lpDeleteKid(k.id); }
         lpClass();
       } catch (e) { toast(e.message); }

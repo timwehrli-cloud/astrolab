@@ -52,6 +52,7 @@
     award(token, mod, act, stars, data) { return this.rpc("kid_award", { p_token: token, p_module: mod, p_activity: act, p_stars: stars, p_data: data || {} }); }
     saveExtras(token, data) { return this.rpc("kid_extras_set", { p_token: token, p_data: data || {} }); }
     async logout(token) { try { await this.rpc("kid_logout", { p_token: token }); } catch (e) { /* egal */ } }
+    reset(token) { return this.rpc("kid_reset", { p_token: token }); }
     classMission(token) { return this.rpc("kid_class_mission", { p_token: token }); }
     base(token) { return this.rpc("kid_base", { p_token: token }); }
     ping(token, place) { return this.rpc("kid_ping", { p_token: token, p_place: place || "basis" }); }
@@ -111,7 +112,7 @@
     lpDeleteKid(id) { return this.q(this.sb.from("students").delete().eq("id", id)); }
     lpNewPin(id) { return this.q(this.sb.from("students").update({ pin: randPin(), fails: 0, locked_until: null }).eq("id", id)); }
     lpRenameKid(id, name) { return this.q(this.sb.from("students").update({ first_name: cleanName(name) }).eq("id", id)); }
-    lpResetKid(id) { return Promise.all([this.q(this.sb.from("progress").delete().eq("student_id", id)), this.q(this.sb.from("extras").delete().eq("student_id", id))]); }
+    lpResetKid(id) { return this.rpc("lp_kid_reset", { p_student: id }); }
   }
 
   /* ================================================================= Demo (localStorage) */
@@ -150,6 +151,7 @@
     }
     async saveExtras(token, data) { const s = this.kid(token); this.db.extras[s.id] = data; this.save(); return this.wait(); }
     async logout(token) { delete this.db.sessions[token]; this.save(); }
+    async reset(token) { const s = this.kid(token); await this.lpResetKid(s.id); return this.wait(); }
     async classMission(token) { const s = this.kid(token), c = this.db.classes.find(c => c.id === s.class_id), ids = new Set(this.db.students.filter(x => x.class_id === s.class_id).map(x => x.id));
       return this.wait({ count: this.db.progress.filter(p => ids.has(p.student_id) && ["entdeckt", "mission", "posten"].includes(p.module_id)).length, goal: +((c.settings || {}).goal) || 300, kids: ids.size, mine: this.db.progress.filter(p => p.student_id === s.id && p.module_id === "entdeckt").length }); }
     async lpSaveSettings(id, settings) { this.db.classes.find(c => c.id === id).settings = settings; this.save(); }
@@ -203,7 +205,7 @@
     async lpDeleteKid(id) { this.db.students = this.db.students.filter(s => s.id !== id); this.save(); }
     async lpNewPin(id) { this.db.students.find(s => s.id === id).pin = randPin(); this.save(); }
     async lpRenameKid(id, name) { this.db.students.find(s => s.id === id).first_name = cleanName(name); this.save(); }
-    async lpResetKid(id) { this.db.progress = this.db.progress.filter(p => p.student_id !== id); delete this.db.extras[id]; this.save(); }
+    async lpResetKid(id) { this.db.progress = this.db.progress.filter(p => p.student_id !== id); delete this.db.extras[id]; const d = this.dbB(); await this.lpGroupKick(id); delete d.pres[id]; d.res = d.res.filter(r => r.status === "fertig" || (r.members = r.members.filter(m => m !== id)).length); this.save(); }
   }
 
   window.makeBackend = function () {
