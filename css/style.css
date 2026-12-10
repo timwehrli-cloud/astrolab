@@ -934,3 +934,20 @@ body:has(.overlay) .kosmo, body:has(.overlay) #kring { visibility: hidden; }
 .tk.o2 i { background: linear-gradient(#60A5FA, #1D4ED8); }
 .tk.h2 i { background: linear-gradient(#FDBA74, #EA580C); }
 .tk b { position: relative; font-size: 15px; color: #fff; text-shadow: 0 1px 3px #000; }
+/* ===== Missionen in 3 Kategorien: Hauptmissionen violett · Nebenmissionen blau · Posten rot ===== */
+.c-main { --cc: #A855F7; --cl: #E9D5FF; --cb: rgba(168,85,247,.14); }
+.c-side { --cc: #3B82F6; --cl: #BFDBFE; --cb: rgba(59,130,246,.14); }
+.c-post { --cc: #EF4444; --cl: #FECACA; --cb: rgba(239,68,68,.13); }
+.mcat { border-left: 5px solid var(--cc); padding-left: 12px; margin-top: 16px; }
+.mcat > h3.scr-sub { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; color: var(--cl); margin: 0 0 4px; }
+.mcat > h3.scr-sub i { flex: none; width: 14px; height: 14px; border-radius: 4px; background: var(--cc); box-shadow: 0 0 10px var(--cc); align-self: center; }
+.pmis.c-main, .pmis.c-side, .pmis.c-post, body.ingame .pmis.c-main, body.ingame .pmis.c-side, body.ingame .pmis.c-post, .int-scr .pmis.c-main, .int-scr .pmis.c-side, .int-scr .pmis.c-post { border-color: var(--cc) !important; background: var(--cb) !important; }
+.pmis.c-main .btn.primary, .pmis.c-side .btn.primary, .pmis.c-post .btn.primary { background: var(--cc) !important; border-color: var(--cc) !important; color: #fff !important; }
+.pmis.lockd { opacity: .75; }
+.mlegend { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 2px; }
+.mlegend span { font-size: 13px; font-weight: 800; padding: 3px 10px; border: 2px solid var(--cc); background: var(--cb); color: var(--cl); }
+button.grp-pill { cursor: pointer; font: inherit; font-weight: 800; }
+/* Missionszentrum auf der Mondbasis */
+.station.center { background: #02030A; z-index: 70; }
+.int-more { position: absolute; right: 2%; bottom: 3%; font-weight: 800; font-size: 14px; background: rgba(6,28,44,.9); border: 1.5px solid #5EEAD4; color: #CFFAF4; padding: 3px 10px; }
+.int-zentrale .int-ppl { height: 38%; }

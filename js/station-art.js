@@ -292,9 +292,70 @@
   const INT_SCREENS = {
     missions: { x: 300, y: 92, w: 1000, h: 410 },
     log: { x: 300, y: 92, w: 1000, h: 548 },
-    quarters: { x: 770, y: 92, w: 560, h: 590 }
+    quarters: { x: 770, y: 92, w: 560, h: 590 },
+    zentrale: { x: 340, y: 150, w: 920, h: 390 }
   };
-  function interior(kind) {
+  /* ---------- Missionszentrum (Kuppel von innen, wie der Treffpunkt im 3D-Modell) ----------
+     place: "mond" (Fenster zeigen Mondlandschaft + Erde) oder "station" (Fenster zeigen die Erde von oben) */
+  function zentrale(place) {
+    const id = "zc" + (++uid), S = INT_SCREENS.zentrale, L = [-.5, .75, .45];
+    const mix = (a, b, k) => { const A = parseInt(a.slice(1), 16), Bc = parseInt(b.slice(1), 16), c = sh => Math.round(((A >> sh) & 255) + ((((Bc >> sh) & 255) - ((A >> sh) & 255)) * k)); return `rgb(${c(16)},${c(8)},${c(0)})`; };
+    /* Kuppel-Dreiecke: Ringe (Breiten) × Segmente, von unten gesehen */
+    const K = 6, N = 16, P = (t, u) => { const a = 1180 * Math.pow(Math.sin(t * Math.PI / 2), .85), yc = 40 + 560 * t, sg = 150 * t; return [800 + a * u, yc - sg * (1 - u * u)]; };
+    let tri = "";
+    for (let k = 0; k < K; k++) for (let i = 0; i < N; i++) {
+      const t0 = k / K, t1 = (k + 1) / K, u0 = -1 + 2 * i / N, u1 = -1 + 2 * (i + 1) / N, um = (u0 + u1) / 2;
+      const a = P(t0, u0), b = P(t0, u1), c = P(t1, u1), d = P(t1, u0);
+      const lit = .55 + .35 * (-um * L[0]) + .25 * (1 - t0) - .25 * Math.abs(um) * t0;
+      const f1 = mix("#5B6676", "#EEF2F7", Math.max(0, Math.min(1, lit))), f2 = mix("#5B6676", "#EEF2F7", Math.max(0, Math.min(1, lit - .1)));
+      const dg = (i + k) % 2;
+      tri += dg ? `<path d="M${a} L${b} L${c}Z" fill="${f1}"/><path d="M${a} L${c} L${d}Z" fill="${f2}"/>` : `<path d="M${a} L${b} L${d}Z" fill="${f1}"/><path d="M${b} L${c} L${d}Z" fill="${f2}"/>`;
+      tri += `<path d="M${a} L${b} L${c} L${d}Z M${dg ? a : b} L${dg ? c : d}" fill="none" stroke="#7C8796" stroke-width="2.2"/>`;
+    }
+    const win = (x0, flip) => { const pts = [[x0, 330], [x0 + 250 * flip, 300], [x0 + 250 * flip, 560], [x0, 600]];
+      const clip = `<clipPath id="${id}w${flip > 0 ? "l" : "r"}"><path d="M${pts.map(p => p.join(" ")).join(" L")}Z"/></clipPath>`;
+      const cx = x0 + 125 * flip;
+      const view = place === "station"
+        ? `<rect x="${Math.min(x0, x0 + 250 * flip)}" y="280" width="250" height="340" fill="#01030B"/>${Array.from({ length: 18 }, (_, i) => `<circle cx="${cx - 110 + (i * 53) % 220}" cy="${300 + (i * 37) % 120}" r="${1 + i % 2}" fill="#fff" opacity=".8"/>`).join("")}<circle cx="${cx}" cy="${760}" r="300" fill="url(#${id}earth)"/><circle cx="${cx}" cy="760" r="300" fill="none" stroke="#7DD3FC" stroke-width="10" opacity=".5"/>`
+        : `<rect x="${Math.min(x0, x0 + 250 * flip)}" y="280" width="250" height="340" fill="#01030B"/>${Array.from({ length: 18 }, (_, i) => `<circle cx="${cx - 110 + (i * 53) % 220}" cy="${300 + (i * 37) % 150}" r="${1 + i % 2}" fill="#fff" opacity=".8"/>`).join("")}
+           ${flip > 0 ? `<circle cx="${cx + 30}" cy="390" r="44" fill="url(#${id}earth)"/><circle cx="${cx + 30}" cy="390" r="44" fill="url(#${id}night)"/>` : `<g transform="translate(${cx - 20} 520)"><rect x="-7" y="-80" width="14" height="80" fill="#E5E7EB"/><path d="M-7 -80 Q0 -100 7 -80Z" fill="#DC2626"/><rect x="-22" y="-96" width="4" height="96" fill="#DC2626"/></g>`}
+           <path d="M${x0} 500 Q${cx} 470 ${x0 + 250 * flip} 490 L${x0 + 250 * flip} 620 L${x0} 620Z" fill="#8C877F"/><ellipse cx="${cx + 20 * flip}" cy="540" rx="40" ry="9" fill="#5B5752"/>`;
+      return `${clip}<g clip-path="url(#${id}w${flip > 0 ? "l" : "r"})">${view}</g><path d="M${pts.map(p => p.join(" ")).join(" L")}Z" fill="url(#${id}glass)" stroke="#4B5563" stroke-width="14" stroke-linejoin="round"/>
+        <path d="M${x0 + 125 * flip} ${315} L${x0 + 125 * flip} ${580}" stroke="#4B5563" stroke-width="8"/>`; };
+    const scr = `<rect x="${S.x - 6}" y="${S.y + 14}" width="${S.w + 28}" height="${S.h + 28}" rx="12" fill="#000" opacity=".4" filter="url(#${id}sh)"/>
+      <rect x="${S.x - 18}" y="${S.y - 18}" width="${S.w + 36}" height="${S.h + 36}" rx="14" fill="#374151" stroke="#111827" stroke-width="3"/>
+      <rect x="${S.x - 22}" y="${S.y - 22}" width="${S.w + 44}" height="${S.h + 44}" rx="16" fill="none" stroke="#5EEAD4" stroke-width="3" opacity=".8"/>
+      <rect x="${S.x - 30}" y="${S.y - 30}" width="${S.w + 60}" height="${S.h + 60}" rx="20" fill="none" stroke="#5EEAD4" stroke-width="14" opacity=".12" filter="url(#${id}bl)"/>
+      <rect x="${S.x - 4}" y="${S.y - 4}" width="${S.w + 8}" height="${S.h + 8}" rx="4" fill="#020B14"/>`;
+    return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" class="int-bg">
+  <defs>${defs(id)}${window.AL_FX ? window.AL_FX.defs(id) : ""}
+    <filter id="${id}bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+    <linearGradient id="${id}floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F2733"/><stop offset="1" stop-color="#0B0F16"/></linearGradient>
+    <linearGradient id="${id}desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CBD2DB"/><stop offset=".3" stop-color="#8A94A3"/><stop offset="1" stop-color="#374151"/></linearGradient>
+    <linearGradient id="${id}glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0F7FF" stop-opacity=".18"/><stop offset=".5" stop-color="#7DD3FC" stop-opacity=".04"/><stop offset="1" stop-color="#0EA5E9" stop-opacity=".12"/></linearGradient>
+    <radialGradient id="${id}sky" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ECFEFF"/><stop offset=".35" stop-color="#5EEAD4" stop-opacity=".8"/><stop offset="1" stop-color="#5EEAD4" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${id}vig" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+    <radialGradient id="${id}holo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5EEAD4" stop-opacity=".55"/><stop offset="1" stop-color="#5EEAD4" stop-opacity="0"/></radialGradient>
+    <pattern id="${id}earth" patternUnits="userSpaceOnUse" width="600" height="300" x="0" y="250"><image href="tex/2k_earth_daymap.jpg" width="600" height="300" preserveAspectRatio="none"/><animateTransform attributeName="patternTransform" type="translate" from="0 0" to="-600 0" dur="120s" repeatCount="indefinite"/></pattern>
+    <linearGradient id="${id}night" x1="0" y1="0" x2="1" y2="0"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity=".85"/></linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="#0B1220"/>
+  ${tri}
+  <ellipse cx="800" cy="58" rx="120" ry="34" fill="url(#${id}sky)"/><ellipse cx="800" cy="52" rx="70" ry="18" fill="#ECFEFF" opacity=".9"/>
+  ${win(30, 1)}${win(1570, -1)}
+  <path d="M-20 612 Q800 520 1620 612" stroke="#5EEAD4" stroke-width="6" fill="none"/><path d="M-20 612 Q800 520 1620 612" stroke="#5EEAD4" stroke-width="22" fill="none" opacity=".18" filter="url(#${id}bl)"/>
+  <path d="M-20 612 Q800 520 1620 612 L1620 900 L-20 900Z" fill="url(#${id}floor)"/>
+  <ellipse cx="800" cy="790" rx="640" ry="92" fill="none" stroke="#5EEAD4" stroke-width="4" opacity=".55"/><ellipse cx="800" cy="790" rx="460" ry="64" fill="none" stroke="#5EEAD4" stroke-width="2" opacity=".35"/>
+  ${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<line x1="800" y1="790" x2="${(800 + Math.cos(a) * 640).toFixed(0)}" y2="${(790 + Math.sin(a) * 92).toFixed(0)}" stroke="#334155" stroke-width="2" opacity=".6"/>`; }).join("")}
+  ${scr}
+  <g filter="url(#${id}v3s)"><path d="M300 585 Q800 560 1300 585 L1340 640 Q800 612 260 640Z" fill="url(#${id}desk)" stroke="#475569" stroke-width="2"/><path d="M260 640 Q800 612 1340 640 L1340 662 Q800 634 260 662Z" fill="#1F2937"/></g>
+  ${[420, 610, 800, 990, 1180].map((x, i) => `<path d="M${x - 70} ${598 - (i === 2 ? 8 : Math.abs(i - 2) * -2)} L${x + 70} ${598 - (i === 2 ? 8 : Math.abs(i - 2) * -2)} L${x + 76} ${624} L${x - 76} 624Z" fill="#111827"/>${Array.from({ length: 6 }, (_, k) => `<rect x="${x - 60 + k * 21}" y="607" width="14" height="7" rx="1.5" fill="${["#A855F7", "#3B82F6", "#EF4444", "#5EEAD4", "#F59E0B", "#E2E8F0"][(k + i) % 6]}" opacity=".9">${k === i % 6 ? `<animate attributeName="opacity" values=".9;.2;.9" dur="1.${i + 2}s" repeatCount="indefinite"/>` : ""}</rect>`).join("")}`).join("")}
+  <rect width="1600" height="900" fill="url(#${id}grain)" opacity=".35"/>
+  <rect width="1600" height="900" fill="url(#${id}vig)"/>
+</svg>`;
+  }
+  function interior(kind, place) {
+    if (kind === "zentrale") return zentrale(place);
     const id = "in" + (++uid), S = INT_SCREENS[kind];
     const bw = [250, 70, 1350, 700];               // Rückwand
     const lw = (u, v) => { const x = u * bw[0], t = u * bw[1], b = 900 - u * (900 - bw[3]); return [x, t + v * (b - t)]; };

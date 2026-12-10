@@ -208,7 +208,7 @@
 
       /* Kinder, die gerade da sind */
       const P = (o.present || []).slice(0, 8);
-      mods += P.map((k, i) => { const x = 330 + i * 42, y = 612; return `<ellipse cx="${x + 20}" cy="${y + 2}" rx="18" ry="4" fill="#000" opacity=".35"/><svg x="${x}" y="${y - 62}" width="40" height="64" viewBox="0 0 200 320">${window.AL_ASTRO.svg(k.avatar || { model: "m", skin: 1 }, (k.avatar || {}).outfit || {}, { noPet: true }).replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "")}</svg><text x="${x + 20}" y="${y + 18}" font-size="13" font-weight="800" text-anchor="middle" fill="#F1F5F9" stroke="#0B0F1A" stroke-width="3" paint-order="stroke">${String(k.first_name).replace(/[<&>"]/g, "")}</text>`; }).join("");
+      mods += P.map((k, i) => { const x = 322 + i * 50, y = 612; return `<ellipse cx="${x + 20}" cy="${y + 2}" rx="18" ry="4" fill="#000" opacity=".35"/><svg x="${x}" y="${y - 62}" width="40" height="64" viewBox="0 0 200 320">${window.AL_ASTRO.svg(k.avatar || { model: "m", skin: 1 }, (k.avatar || {}).outfit || {}, { noPet: true }).replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "")}</svg><text x="${x + 20}" y="${y + 18}" font-size="13" font-weight="800" text-anchor="middle" fill="#F1F5F9" stroke="#0B0F1A" stroke-width="3" paint-order="stroke">${String(k.first_name).replace(/[<&>"]/g, "")}</text>`; }).join("");
     }
 
     const tag = (k, txt, ic, dy) => { const [x, y] = POS[k]; const ok = on(k), w = txt.length * 13.2 + 52; return `<g class="tag${ok ? "" : " locked"}" data-mod="${k}"><rect x="${x - w / 2}" y="${y + dy - 24}" width="${w}" height="48" rx="${ok ? 24 : 6}" fill="${ok ? "rgba(6,28,44,.92)" : "rgba(10,20,30,.85)"}" stroke="${ok ? "#5EEAD4" : "#64748B"}" stroke-width="2.5"/><text x="${x}" y="${y + dy + 8}" font-size="22" font-weight="800" text-anchor="middle" fill="${ok ? "#CFFAF4" : "#CBD5E1"}">${ok ? ic : "🔒"} ${txt}</text></g>`; };
@@ -270,7 +270,7 @@
   
   <rect x="0" y="560" width="1200" height="81" fill="${F("fade")}"/>
   <g filter="${F("dust")}">${mods}</g>
-  <rect width="1200" height="640" fill="${F("grain")}" mask="url(#${id}mm)" opacity=".35"/>
+  <rect width="1200" height="640" fill="${F("grain")}" mask="url(#${id}mm)" opacity=".35" pointer-events="none"/>
   ${tag("treff", "Treffpunkt", "🏠", 58)}${tag("garten", "Gewächshaus", "🌱", 30)}${tag("obs", "Observatorium", "🔭", 30)}${tag("werk", "Werkstatt", "🛠️", 30)}${tag("tank", "Treibstofflager", "⛽", 36)}${tag("rampe", "Startrampe", "🚀", 40)}
 </svg>`;
   }
