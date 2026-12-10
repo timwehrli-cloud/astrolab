@@ -300,8 +300,8 @@ table.kids .kn .face svg { width: 100%; height: 100%; }
 .st-map svg { width: 100%; height: calc(100vh - 130px); display: block; }
 .st-scene .mod, .st-scene .tag { cursor: pointer; }
 .st-scene .mod { transition: filter .2s; }
-.st-scene .mod:hover { filter: brightness(1.12) drop-shadow(0 0 12px rgba(255,213,74,.8)); }
-.st-scene .tag:hover rect { fill: #FFD54A; } .st-scene .tag:hover text { fill: #2A1A00; }
+.st-scene .mod:hover { filter: brightness(1.12) drop-shadow(0 0 12px rgba(94,234,212,.85)); }
+.st-scene .tag:hover rect { fill: #5EEAD4; } .st-scene .tag:hover text { fill: #04131C; }
 .st-float { animation: stfloat 9s ease-in-out infinite; transform-box: view-box; transform-origin: 50% 40%; }
 @keyframes stfloat { 50% { transform: translateY(-6px) rotate(-.6deg); } }
 .room { background: #0B0F24; }
@@ -357,7 +357,7 @@ table.kids .kn .face svg { width: 100%; height: 100%; }
 .bmod > div { flex: 1; }
 .bmod.own { border-color: var(--mint); }
 .bmod .ok { color: var(--mint); font-weight: 800; white-space: nowrap; }
-.st-scene .cls-part { filter: drop-shadow(0 0 6px rgba(255,213,74,.35)); }
+.st-scene .cls-part { filter: drop-shadow(0 0 6px rgba(94,234,212,.35)); }
 @media (max-width: 760px) { .build { grid-template-columns: 1fr; } .st-overlay { position: static; padding: 10px; } }
 
 /* ---------- Kosmo (Bordcomputer) & Tutorial ---------- */
