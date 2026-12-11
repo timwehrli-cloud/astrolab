@@ -434,15 +434,27 @@
       <div class="tabs" role="tablist">${[["map", "🛰️ Übersicht"], ["build", "🔧 Ausbau"], ["quarters", "🛏️ Quartier"], ["missions", "🎯 Missionen"], ["log", "📖 Logbuch"]].map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}">${n}</button>`).join("")}</div>
       <div class="st-body" id="stb"></div>`;
     document.body.appendChild(el);
-    $(".x", el).onclick = () => { el.remove(); refreshMe(); emit("stationClose"); };
+    $(".x", el).onclick = () => { stop3(); el.remove(); refreshMe(); emit("stationClose"); };
     sndBtn($("#snd2", el));
+    let st3 = null;
+    const stop3 = () => { if (st3) { try { st3.dispose(); } catch (e) { } st3 = null; } };
     const show = t => {
+      stop3();
       $$(".tab", el).forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
       el.classList.toggle("dark", t === "map");
       const B = $("#stb", el);
-      if (t === "map") { B.innerHTML = `<div class="st-map">${window.AL_STATION.scene({ mods: myMods(), stages: 0, className: S.me.class_name })}<div class="st-overlay"><button class="btn big" type="button" data-go="build">🔧 Station ausbauen</button><button class="btn big primary" type="button" data-moon>🌙 Zur Mondbasis</button></div></div>`;
-        $$("[data-moon]", B).forEach(b => b.onclick = () => { el.remove(); openMoon(); });
-        $$(".mod, .tag", B).forEach(m => m.onclick = () => { window.AL_SOUND.play("blip"); show(m.dataset.tab); }); $$("[data-go]", B).forEach(b => b.onclick = () => show(b.dataset.go)); }
+      if (t === "map") {
+        const svg = () => window.AL_STATION.scene({ mods: myMods(), stages: 0, className: S.me.class_name });
+        const use3d = window.AL_ST3D && window.AL_ST3D.webglOk();
+        B.innerHTML = `<div class="st-map${use3d ? " st3" : ""}">${use3d ? `<div class="st3-view"></div>` : svg()}<div class="st-overlay"><button class="btn big" type="button" data-go="build">🔧 Station ausbauen</button><button class="btn big primary" type="button" data-moon>🌙 Zur Mondbasis</button></div></div>`;
+        $$("[data-moon]", B).forEach(b => b.onclick = () => { stop3(); el.remove(); openMoon(); });
+        const bindSvg = () => $$(".mod, .tag", B).forEach(m => m.onclick = () => { window.AL_SOUND.play("blip"); show(m.dataset.tab); });
+        $$("[data-go]", B).forEach(b => b.onclick = () => show(b.dataset.go));
+        if (use3d) { const V3 = $(".st3-view", B);
+          window.AL_ST3D.mount(V3, { mods: myMods() }, tab => { window.AL_SOUND.play("blip"); show(tab); }).then(c => { if (V3.isConnected) st3 = c; else c.dispose(); })
+            .catch(() => { if (!V3.isConnected) return; const M = $(".st-map", B); M.classList.remove("st3"); V3.outerHTML = svg(); bindSvg(); });
+        } else bindSvg();
+      }
       if (t === "quarters") quarters(B);
       if (t === "build") build(B, null);
       if (t === "missions") missionRoom(B, () => { el.remove(); tutStart(true); });
