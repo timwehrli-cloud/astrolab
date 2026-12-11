@@ -481,23 +481,29 @@
   }
   const myMods = () => D.STATION_MODS.filter(m => ex().owned.includes("station:" + m[0])).map(m => m[0]);
   const hasMod = id => !!(S.me && ex().owned.includes("station:" + id));
-  /* Kalenderwoche (für das Versorgungspaket der Andockstation) */
-  const weekId = () => { const d = new Date(), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const y = t.getUTCFullYear(); return y + "w" + Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); };
-  /* Gewächshaus: die erste Entdeckung des Tages gibt doppelt Sterne */
+  /* Fortschritt statt Kalender: Astrolab läuft oft an einem einzigen Tag. Darum kommen die Belohnungen
+     nach einer Anzahl Entdeckungen + Missionen + Posten («Schritte»), nicht nach Tagen. */
+  const steps = () => Object.keys(S.prog).filter(k => /^(entdeckt|mission|posten)\//.test(k) && S.prog[k] > 0).length;
+  const cyc = n => { const p = steps(); return { k: Math.floor(p / n), left: n - p % n }; };
+  const stepTxt = n => n === 1 ? "1 weiteren Entdeckung oder Mission" : n + " weiteren Entdeckungen oder Missionen";
+  const nFound = () => DISC.filter(o => found(o.id)).length;
+  /* Gewächshaus der Station: jede 3. Entdeckung gibt doppelt Sterne */
   function discStars(o) {
-    const bonus = hasMod("garten") && ex().gbonus !== today();
-    return { n: Math.min(100, o.stars * (bonus ? 2 : 1)), bonus, use: () => { if (bonus) { const e = ex(); e.gbonus = today(); S.me.extras = e; saveEx(); } } };
+    const bonus = hasMod("garten") && (nFound() + 1) % 3 === 0;
+    return { n: Math.min(100, o.stars * (bonus ? 2 : 1)), bonus, use: () => { } };
   }
-  const funkKey = () => "station/funk-" + today(), paketKey = () => "station/paket-" + weekId();
-  /* Funkspruch des Tages: ein noch nicht entdecktes Objekt (jeden Tag ein anderes) */
-  function funkTarget() { const open = DISC.filter(o => !found(o.id)); return open.length ? open[(+today()) % open.length] : null; }
-  const modNews = () => (hasMod("antenne") && !(funkKey() in S.prog) ? 1 : 0) + (hasMod("dock") && !(paketKey() in S.prog) ? 1 : 0);
+  /* Funkspruch: nach jeder Entdeckung ein neues, noch nicht entdecktes Ziel */
+  function funkTarget() { const open = DISC.filter(o => !found(o.id)); return open.length ? open[(nFound() * 7) % open.length] : null; }
+  const funkKey = () => { const o = funkTarget(); return "station/funk-" + (o ? o.id : "fertig"); };
+  const paketKey = () => "station/paket-" + cyc(5).k;
+  const paketReady = () => cyc(5).k > 0 && !(paketKey() in S.prog);
+  const modNews = () => (hasMod("antenne") && funkTarget() && !(funkKey() in S.prog) ? 1 : 0) + (hasMod("dock") && paketReady() ? 1 : 0);
   /* Bordcomputer: alle Module mit ihrem Nutzen */
   function boardDlg(onBuild) {
     const ov = document.createElement("div"); ov.className = "overlay";
     const render = () => {
       ov.innerHTML = `<div class="sheet bord"><h2>🖥️ Bordcomputer</h2><p class="mute">Jedes Modul hilft dir auf deiner Reise. Tippe ein Modul an.</p>
-        <div class="bord-l">${D.STATION_MODS.map(([id, n, p, ic, , use]) => { const own = hasMod(id), news = own && ((id === "antenne" && !(funkKey() in S.prog)) || (id === "dock" && !(paketKey() in S.prog)));
+        <div class="bord-l">${D.STATION_MODS.map(([id, n, p, ic, , use]) => { const own = hasMod(id), news = own && ((id === "antenne" && funkTarget() && !(funkKey() in S.prog)) || (id === "dock" && paketReady()));
           return `<button type="button" class="bord-m${own ? " own" : ""}" data-m="${id}"><span class="bm-ic">${ic}</span><span class="bm-t"><b>${esc(n)}${news ? ` <i class="bm-new">NEU</i>` : ""}</b><small>${esc(use)}</small></span><span class="bm-s">${own ? "✓ aktiv" : `🔒 ${p} ⭐`}</span></button>`; }).join("")}</div>
         <button type="button" class="btn block" data-x style="margin-top:12px">Schliessen</button></div>`;
       $("[data-x]", ov).onclick = () => ov.remove();
@@ -517,14 +523,14 @@
       else if (id === "antenne") {
         const o = funkTarget(), done = funkKey() in S.prog;
         act = o ? `<div class="funk"><p class="funk-h">📡 FUNKSPRUCH VON KOSMO</p><p>«Neues Signal empfangen! Es kommt von <b>${esc(o.name)}</b>${o.kind ? ` – ${o.kind.match(/^(Galaxie|Wolke|Sonde|Raumsonde|Galaxiengruppe|Zwerggalaxie)$/) ? "eine" : "ein"} ${esc(o.kind)}` : o.host ? `, einem Mond von ${esc(D.byId(o.host).name)}` : ""}. Das hast du noch nicht entdeckt. Flieg hin und scanne es!»</p></div>
-          ${done ? `<div class="pstate done">✅ Heute schon abgehört. Morgen kommt ein neuer Funkspruch.</div>` : `<button type="button" class="btn block" data-funk>🎧 Abhören (+1 ⭐)</button>`}
+          ${done ? `<div class="pstate done">✅ Abgehört! Sobald du ${esc(o.name)} entdeckt hast, kommt der nächste Funkspruch.</div>` : `<button type="button" class="btn block" data-funk>🎧 Abhören (+1 ⭐)</button>`}
           <button type="button" class="btn primary block big" data-fly="${o.id}" style="margin-top:8px">🚀 Hinfliegen zu ${esc(o.name)}</button>`
           : `<div class="pstate done">🏆 Du hast alles entdeckt! Die Antenne empfängt nur noch Grüsse von Voyager 1.</div>`;
-      } else if (id === "garten") act = ex().gbonus === today() ? `<div class="pstate done">🥕 Heute hast du den Bonus schon bekommen. Morgen gibt es wieder doppelte Sterne!</div>` : `<div class="pstate on">🌱 Bonus bereit: Deine nächste Entdeckung bringt <b>doppelt so viele Sterne</b>!</div>`;
+      } else if (id === "garten") { const left = 3 - (nFound() % 3); act = left === 1 ? `<div class="pstate on">🌱 Ernte bereit: Deine nächste Entdeckung bringt <b>doppelt so viele Sterne</b>!</div>` : `<div class="pstate done">🥕 Noch ${left - 1} ${left - 1 === 1 ? "Entdeckung" : "Entdeckungen"}, dann bringt die nächste doppelt so viele Sterne.</div>`; }
       else if (id === "solar") act = `<div class="pstate on">🔆 Turbo ist eingeschaltet. Deine Rakete fliegt doppelt so schnell.</div>`;
       else if (id === "obs") act = `<div class="pstate on">🔭 Spürnase ist eingeschaltet. Öffne <b>Reiseziele</b>: Dort ist alles Neue markiert.</div><button type="button" class="btn primary block" data-goto>🗺️ Reiseziele öffnen</button>`;
-      else if (id === "dock") { const done = paketKey() in S.prog;
-        act = done ? `<div class="pstate done">📦 Paket dieser Woche abgeholt. Nächste Woche kommt das nächste Versorgungsschiff!</div>` : `<div class="pstate on">🚀 Ein Versorgungsschiff hat angedockt!</div><button type="button" class="btn primary block big" data-pak>📦 Paket öffnen (+5 ⭐)</button>`; }
+      else if (id === "dock") { const c = cyc(5);
+        act = paketReady() ? `<div class="pstate on">🚀 Ein Versorgungsschiff hat angedockt!</div><button type="button" class="btn primary block big" data-pak>📦 Paket öffnen (+5 ⭐)</button>` : `<div class="pstate done">📦 Das nächste Versorgungsschiff kommt nach ${stepTxt(c.left)}.</div>`; }
       ov.innerHTML = `<div class="sheet modd"><div class="modd-h"><span class="bm-ic big">${ic}</span><div><h2 style="margin:0">${esc(n)}</h2><small class="mute">${esc(txt)}</small></div></div>
         <div class="modd-use"><b>Das bringt dir das Modul:</b><p>${esc(use)}</p></div>${act}
         <button type="button" class="btn block" data-x style="margin-top:10px">Schliessen</button></div>`;
@@ -1060,33 +1066,33 @@
     } else if (sel === "terminal") {
       h = `<button class="link" data-back style="padding:0">← Treffpunkt</button><h2>🖥️ Missionsterminal</h2>${missionListHtml(b)}`;
     } else if (sel === "garten") {
-      const done = S.prog["basis/giessen-" + today()] > 0;
+      const C = cyc(2), done = ("basis/giessen-c" + C.k) in S.prog;
       h = `<h2>🌱 Gewächshaus</h2><p>${esc(mod[4])}</p><div class="plants">🌱🥬🍅🌻🥕</div>
-        ${done ? `<div class="pstate done">💧 Heute schon gegossen. Komm morgen wieder!</div>` : `<button class="btn primary block big" data-water>💧 Pflanzen giessen (+1 ⭐)</button>`}`;
+        ${done ? `<div class="pstate done">💧 Gegossen! Nach ${stepTxt(C.left)} haben die Pflanzen wieder Durst.</div>` : `<button class="btn primary block big" data-water>💧 Pflanzen giessen (+1 ⭐)</button>`}`;
     } else if (sel === "obs") {
-      const pool = DISC.filter(o => (o.facts || []).length >= 2), seed = +today() % 9973, o = pool[seed % pool.length];
+      const pool = DISC.filter(o => (o.facts || []).length >= 2), C = cyc(2), seed = (C.k * 7919 + 17) % 9973, o = pool[seed % pool.length];
       const others = pool.filter(x => x.id !== o.id); const a1 = others[(seed * 7) % others.length], a2 = others.filter(x => x.id !== a1.id)[(seed * 13) % (others.length - 1)];
       const opts = [o, a1, a2].sort((x, y) => (hashS(x.id + seed) - hashS(y.id + seed)));
-      const done = S.prog["basis/raetsel-" + today()] > 0;
-      h = `<h2>🔭 Observatorium</h2><p class="mute">Das Himmels-Rätsel von heute:</p>
+      const done = ("basis/raetsel-c" + C.k) in S.prog;
+      h = `<h2>🔭 Observatorium</h2><p class="mute">Himmels-Rätsel Nr. ${C.k + 1}:</p>
         <div class="riddle"><p>💡 Ich bin ${esc(o.host ? "ein Mond" : (o.kind ? "ein" + (/^(Galaxie|Wolke|Sonde|Raumsonde|Galaxiengruppe|Zwerggalaxie)$/.test(o.kind) ? "e" : "") + " " + o.kind : "ein Himmelskörper"))}.</p><p>💡 ${esc(o.facts[0][0])}: ${esc(o.facts[0][1])}</p><p>💡 ${esc(o.facts[1][0])}: ${esc(o.facts[1][1])}</p><p><b>Wer bin ich?</b></p></div>
-        ${done ? `<div class="pstate done">✅ Gelöst: ${esc(o.name)}! Morgen gibt es ein neues Rätsel.</div>` : `<div class="kosmo-quiz">${opts.map(x => `<button class="btn" data-guess="${x.id}" data-right="${x.id === o.id ? 1 : 0}">${esc(x.name)}</button>`).join("")}</div><p class="kosmo-fb" id="rfb"></p>`}`;
+        ${done ? `<div class="pstate done">✅ Gelöst: ${esc(o.name)}! Nach ${stepTxt(C.left)} wartet das nächste Rätsel.</div>` : `<div class="kosmo-quiz">${opts.map(x => `<button class="btn" data-guess="${x.id}" data-right="${x.id === o.id ? 1 : 0}">${esc(x.name)}</button>`).join("")}</div><p class="kosmo-fb" id="rfb"></p>`}`;
     } else if (sel === "werk") {
       h = `<h2>🛠️ Werkstatt</h2><p>${esc(mod[4])}</p><div class="riddle"><p>✨ Mond-Silber-Anzug</p><p>✨ Mondgold-Visier</p><p>✨ Mondbasis-Abzeichen 🌕</p></div><button class="btn primary block" data-q>👕 Zum Quartier</button>`;
     } else if (sel === "tank") {
-      const done = S.prog["basis/tanken-" + today()] > 0, fill = Math.round(matFrac(m) * 100);
+      const C = cyc(3), done = ("basis/tanken-c" + C.k) in S.prog, fill = Math.round(matFrac(m) * 100);
       h = `<h2>⛽ Treibstofflager</h2><p>${esc(mod[4])}</p>
         <div class="tanks"><div class="tk o2"><i style="height:${fill}%"></i><b>Sauerstoff</b></div><div class="tk h2"><i style="height:${fill}%"></i><b>Wasserstoff</b></div></div>
         <p class="mute">Die Tanks sind zu <b>${fill} %</b> voll. Bei 100 % reicht der Treibstoff für die Startrampe!</p>
-        ${done ? `<div class="pstate done">✅ Heute schon kontrolliert. Komm morgen wieder!</div>` : `<button class="btn primary block big" data-tank>🔧 Tanks kontrollieren (+1 ⭐)</button>`}`;
+        ${done ? `<div class="pstate done">✅ Alles kontrolliert! Nach ${stepTxt(C.left)} ist die nächste Kontrolle fällig.</div>` : `<button class="btn primary block big" data-tank>🔧 Tanks kontrollieren (+1 ⭐)</button>`}`;
     } else if (sel === "rampe") {
-      const key = "basis/start-" + today(), done = key in S.prog, R = MB.rq;
-      if (done && !R) h = `<h2>🚀 Startrampe</h2><p>${esc(mod[4])}</p><div class="pstate done">✅ Heute schon gestartet (${S.prog[key]} ⭐). Morgen gibt es ein neues Countdown-Quiz!</div><button class="btn go block" data-launch style="margin-top:10px">🚀 Nochmal starten (ohne Sterne)</button>`;
+      const C = cyc(4), key = "basis/start-c" + C.k, done = key in S.prog, R = MB.rq;
+      if (done && !R) h = `<h2>🚀 Startrampe</h2><p>${esc(mod[4])}</p><div class="pstate done">✅ Gestartet (${S.prog[key]} ⭐)! Nach ${stepTxt(C.left)} gibt es ein neues Countdown-Quiz.</div><button class="btn go block" data-launch style="margin-top:10px">🚀 Nochmal starten (ohne Sterne)</button>`;
       else if (!R) h = `<h2>🚀 Startrampe</h2><p>${esc(mod[4])}</p><p class="mute">Die Rakete startet nur, wenn die Crew bereit ist. Beantworte 3 Fragen zu Himmelskörpern, die du schon entdeckt hast.</p><button class="btn primary block big" data-rq>⏱️ Countdown-Quiz starten</button>`;
       else if (R.i < R.qs.length) { const Q = R.qs[R.i];
         h = `<h2>🚀 Countdown ${3 - R.i} …</h2><div class="rq-dots">${R.qs.map((x, i) => `<i class="${i < R.i ? (R.ok[i] ? "y" : "n") : i === R.i ? "c" : ""}"></i>`).join("")}</div>
           <div class="riddle"><p><b>${esc(Q.o.name)}</b></p><p>${esc(Q.k)} …</p></div><div class="kosmo-quiz">${Q.opts.map((v, i) => `<button class="btn" data-ra="${i}">${esc(v)}</button>`).join("")}</div><p class="kosmo-fb" id="rqfb"></p>`; }
-      else h = `<h2>🚀 Start!</h2><div class="pstate done">${R.n} von 3 richtig – ${R.n ? `+${R.n} ⭐` : "keine Sterne, aber morgen klappt es bestimmt!"}</div><button class="btn block" data-rqx style="margin-top:10px">Fertig</button>`;
+      else h = `<h2>🚀 Start!</h2><div class="pstate done">${R.n} von 3 richtig – ${R.n ? `+${R.n} ⭐` : "keine Sterne, aber beim nächsten Mal klappt es bestimmt!"}</div><button class="btn block" data-rqx style="margin-top:10px">Fertig</button>`;
     }
     if (h === MB.pkey) return; MB.pkey = h; P.innerHTML = h;
     const mw = P.closest(".moon-wrap"); if (mw) mw.classList.toggle("term", sel === "terminal" && built);
@@ -1098,10 +1104,10 @@
     if (q("[data-leave]")) q("[data-leave]").onclick = () => run(() => S.be.groupLeave(S.token), "Du hast die Gruppe verlassen.");
     qa("[data-join]").forEach(x => x.onclick = () => run(() => S.be.groupJoin(S.token, x.dataset.join), "Willkommen in der Gruppe! 🤝"));
     if (q("[data-newg]")) q("[data-newg]").onclick = () => pickTeam(b);
-    if (q("[data-tank]")) q("[data-tank]").onclick = () => run(async () => { const st = await S.be.award(S.token, "basis", "tanken-" + today(), 1, {}); S.prog["basis/tanken-" + today()] = st; window.AL_SOUND.play("chime"); refreshMe(); }, "🔧 Alles dicht! Die Tanks sind in Ordnung. +1 ⭐");
-    if (q("[data-water]")) q("[data-water]").onclick = () => run(async () => { const st = await S.be.award(S.token, "basis", "giessen-" + today(), 1, {}); S.prog["basis/giessen-" + today()] = st; window.AL_SOUND.play("chime"); refreshMe(); }, "💧 Die Pflanzen freuen sich! +1 ⭐");
+    if (q("[data-tank]")) q("[data-tank]").onclick = () => run(async () => { const st = await S.be.award(S.token, "basis", "tanken-c" + cyc(3).k, 1, {}); S.prog["basis/tanken-c" + cyc(3).k] = st; window.AL_SOUND.play("chime"); refreshMe(); }, "🔧 Alles dicht! Die Tanks sind in Ordnung. +1 ⭐");
+    if (q("[data-water]")) q("[data-water]").onclick = () => run(async () => { const st = await S.be.award(S.token, "basis", "giessen-c" + cyc(2).k, 1, {}); S.prog["basis/giessen-c" + cyc(2).k] = st; window.AL_SOUND.play("chime"); refreshMe(); }, "💧 Die Pflanzen freuen sich! +1 ⭐");
     qa("[data-guess]").forEach(x => x.onclick = () => {
-      if (x.dataset.right === "1") run(async () => { const st = await S.be.award(S.token, "basis", "raetsel-" + today(), 2, {}); S.prog["basis/raetsel-" + today()] = st; window.AL_SOUND.play("fanfare"); refreshMe(); }, "Richtig! +2 ⭐");
+      if (x.dataset.right === "1") run(async () => { const st = await S.be.award(S.token, "basis", "raetsel-c" + cyc(2).k, 2, {}); S.prog["basis/raetsel-c" + cyc(2).k] = st; window.AL_SOUND.play("fanfare"); refreshMe(); }, "Richtig! +2 ⭐");
       else { window.AL_SOUND.play("error"); x.classList.add("wrong"); $("#rfb").textContent = "Leider nicht. Versuch es nochmal!"; }
     });
     if (q("[data-q]")) q("[data-q]").onclick = () => { closeMoon(); openStation("quarters"); };
@@ -1114,7 +1120,7 @@
       R.ok.push(ok); if (ok) R.n++;
       setTimeout(async () => {
         R.i++;
-        if (R.i >= R.qs.length) { try { const st = await S.be.award(S.token, "basis", "start-" + today(), R.n, {}); S.prog["basis/start-" + today()] = st; } catch (e) { toast(e.message); } refreshMe(); window.AL_SOUND.play("launch"); if (MB.m3) MB.m3.launch(); else { const r = $("#mmap .mrocket"); if (r) { r.classList.remove("fly"); void r.getBoundingClientRect(); r.classList.add("fly"); } } }
+        if (R.i >= R.qs.length) { try { const st = await S.be.award(S.token, "basis", "start-c" + cyc(4).k, R.n, {}); S.prog["basis/start-c" + cyc(4).k] = st; } catch (e) { toast(e.message); } refreshMe(); window.AL_SOUND.play("launch"); if (MB.m3) MB.m3.launch(); else { const r = $("#mmap .mrocket"); if (r) { r.classList.remove("fly"); void r.getBoundingClientRect(); r.classList.add("fly"); } } }
         MB.pkey = ""; renderMoonPanel();
       }, ok ? 900 : 1900);
     });
@@ -1122,7 +1128,7 @@
   }
   /* Countdown-Quiz der Startrampe: 3 Fragen zu schon entdeckten Objekten (Wiederholung) */
   function rampQs() {
-    const all = DISC.filter(o => (o.facts || []).length), mine = all.filter(o => found(o.id)), pool = mine.length >= 3 ? mine : all, seed = +today(), out = [], used = new Set();
+    const all = DISC.filter(o => (o.facts || []).length), mine = all.filter(o => found(o.id)), pool = mine.length >= 3 ? mine : all, seed = cyc(4).k * 131 + 7, out = [], used = new Set();
     for (let k = 0; out.length < 3 && k < 60; k++) {
       const o = pool[Math.abs(hashS(seed + "o" + k)) % pool.length]; if (used.has(o.id)) continue;
       const [key, val] = o.facts[Math.abs(hashS(seed + "f" + k)) % o.facts.length];

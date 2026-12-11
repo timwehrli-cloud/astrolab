@@ -201,20 +201,20 @@
   /* Eigene Module für die Raumstation (Preis in Sternen) */
   /* Raumstation: [id, Name, Preis, Symbol, Beschreibung, Nutzen für das Kind] */
   const STATION_MODS = [
-    ["antenne", "Funkantenne", 15, "📡", "Empfängt Funksprüche von Raumsonden wie Voyager 1.", "Jeden Tag ein Funkspruch: Kosmo verrät dir ein Objekt, das du noch nicht entdeckt hast, und schickt dich hin. +1 ⭐ fürs Abhören."],
-    ["garten", "Gewächshaus", 30, "🌱", "Hier wachsen Salat und Blumen – auch auf der echten ISS wird Gemüse angebaut.", "Frisches Gemüse gibt Kraft: Deine erste Entdeckung an jedem Tag bringt doppelt so viele Sterne."],
+    ["antenne", "Funkantenne", 15, "📡", "Empfängt Funksprüche von Raumsonden wie Voyager 1.", "Nach jeder Entdeckung ein neuer Funkspruch: Kosmo verrät dir ein Objekt, das du noch nicht entdeckt hast, und schickt dich hin. +1 ⭐ fürs Abhören."],
+    ["garten", "Gewächshaus", 30, "🌱", "Hier wachsen Salat und Blumen – auch auf der echten ISS wird Gemüse angebaut.", "Frisches Gemüse gibt Kraft: Jede 3. Entdeckung bringt doppelt so viele Sterne."],
     ["solar", "Zusatz-Solarflügel", 35, "🔆", "Mehr Strom aus Sonnenlicht für alle Geräte.", "Turbo-Antrieb: Deine Rakete fliegt doppelt so schnell zu jedem Ziel."],
     ["obs", "Observatorium", 45, "🔭", "Ein Teleskop im All sieht schärfer, weil keine Luft stört.", "Spürnase: In den Reisezielen siehst du alles, was du noch nicht entdeckt hast, und kannst direkt zur nächsten Entdeckung fliegen."],
-    ["dock", "Andockstation", 60, "🚀", "Hier legen Versorgungsraumschiffe mit Essen und Material an.", "Jede Woche bringt ein Versorgungsschiff ein Paket mit 5 ⭐ für dich."]
+    ["dock", "Andockstation", 60, "🚀", "Hier legen Versorgungsraumschiffe mit Essen und Material an.", "Nach jeweils 5 Entdeckungen oder Missionen bringt ein Versorgungsschiff ein Paket mit 5 ⭐ für dich."]
   ];
   /* Mondbasis der Klasse: Grundmodul nach Mission 1 (alle Kinder), weitere Module mit Mondsteinen (Anteil am Klassenziel) */
   const MOON = [
     ["treff", "Treffpunkt", "🏠", 0, "Hier trefft ihr euch, bildet Gruppen und startet Missionen am Missionsterminal."],
-    ["garten", "Gewächshaus", "🌱", .2, "Giesse jeden Tag die Pflanzen. Dafür gibt es 1 ⭐ pro Tag."],
-    ["obs", "Observatorium", "🔭", .45, "Jeden Tag ein Himmels-Rätsel. Richtig gelöst gibt es 2 ⭐."],
+    ["garten", "Gewächshaus", "🌱", .2, "Nach jeder 2. Entdeckung oder Mission haben die Pflanzen Durst. Giessen bringt 1 ⭐."],
+    ["obs", "Observatorium", "🔭", .45, "Nach jeder 2. Entdeckung oder Mission wartet ein neues Himmels-Rätsel. Richtig gelöst gibt es 2 ⭐."],
     ["werk", "Werkstatt", "🛠️", .7, "Hier entsteht Mond-Ausrüstung: Mond-Silber-Anzug, Mondgold-Visier und Mondbasis-Abzeichen werden für dein Quartier freigeschaltet."],
-    ["tank", "Treibstofflager", "⛽", .85, "Hier lagert der Treibstoff für die Rakete. Kontrolliere jeden Tag die Tanks. Dafür gibt es 1 ⭐."],
-    ["rampe", "Startrampe", "🚀", 1, "Jeden Tag ein Countdown-Quiz: 3 Fragen zu dem, was du schon entdeckt hast. Für jede richtige Antwort gibt es 1 ⭐ – so vergisst du nichts."]
+    ["tank", "Treibstofflager", "⛽", .85, "Hier lagert der Treibstoff für die Rakete. Nach jeder 3. Entdeckung oder Mission die Tanks kontrollieren: 1 ⭐."],
+    ["rampe", "Startrampe", "🚀", 1, "Nach jeder 4. Entdeckung oder Mission ein Countdown-Quiz: 3 Fragen zu dem, was du schon entdeckt hast. Für jede richtige Antwort gibt es 1 ⭐ – so vergisst du nichts."]
   ];
   const CLASS_STAGES = MOON.slice(1).map(([id, n, ic, f, t]) => [f, n, ic, t, id]);
   const TEAMS = [["Team Komet", "☄️"], ["Team Rakete", "🚀"], ["Team Saturn", "🪐"], ["Team Mond", "🌙"], ["Team Stern", "⭐"], ["Team Alien", "👽"], ["Team Ufo", "🛸"], ["Team Sonne", "☀️"], ["Team Galaxie", "🌌"], ["Team Erde", "🌍"], ["Team Meteor", "🌠"], ["Team Roboter", "🤖"]];
