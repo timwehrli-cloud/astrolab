@@ -269,11 +269,6 @@
   "text": "Eine Mission ist ein wichtiger Auftrag mit einem Ziel. Man arbeitet daran, bis man das Ziel erreicht hat.",
   "v": 2
  },
- "g_mondstein": {
-  "file": "g_mondstein-f3c9ea.mp3",
-  "text": "Mondsteine sammelt eure ganze Klasse gemeinsam. Für jede Entdeckung, jede Mission und jeden Posten gibt es einen. Damit wird eure Mondbasis ausgebaut.",
-  "v": 2
- },
  "g_superhaufen": {
   "file": "g_superhaufen-a54840.mp3",
   "text": "Ein Superhaufen ist eine riesige Gruppe aus tausenden Galaxien. Unsere Milchstrasse gehört zum Superhaufen Laniakea.",
@@ -642,6 +637,11 @@
  "g_treibstoff": {
   "file": "g_treibstoff-168d60.mp3",
   "text": "Treibstoff ist das, was eine Rakete verbrennt, damit sie fliegt. Viele Raketen brauchen flüssigen Wasserstoff und flüssigen Sauerstoff. Beides muss eiskalt bleiben, sonst wird es wieder zu Gas.",
+  "v": 2
+ },
+ "g_baumaterial": {
+  "file": "g_baumaterial-9fb18e.mp3",
+  "text": "Für die Mondbasis braucht eure Klasse drei Baumaterialien: Mondgestein gibt es für Posten im Schulzimmer, Sternenkristalle für Hauptmissionen und Entdeckungen, Metallteile für Nebenmissionen. Sterne sind dagegen für deine Raumstation und deine Kleider.",
   "v": 2
  }
 }
