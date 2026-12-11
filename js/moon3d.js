@@ -37,14 +37,14 @@
     R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
     host.innerHTML = ""; host.appendChild(R.domElement);
     const scene = new T.Scene(); scene.background = new T.Color(0x01020a);
-    const cam = new T.PerspectiveCamera(42, 1, .5, 6000); cam.position.set(-6, 15, 50);
+    const cam = new T.PerspectiveCamera(42, 1, 2, 4000)   /* near nicht zu klein: sonst flimmern Flächen (Z-Fighting) */; cam.position.set(-6, 15, 50);
     const ctl = new T.OrbitControls(cam, R.domElement);
     Object.assign(ctl, { enableDamping: true, dampingFactor: .08, enablePan: false, minDistance: 16, maxDistance: 130, maxPolarAngle: Math.PI * .46, autoRotate: true, autoRotateSpeed: .3, rotateSpeed: .7, zoomSpeed: .8 });
     ctl.target.set(0, 4, 0);
     /* Licht: tiefe Sonne → lange Schatten wie auf dem Mond */
     const sunDir = new T.Vector3(-.7, .42, .55).normalize();
     const sun = new T.DirectionalLight(0xfff4e0, 1.7); sun.position.copy(sunDir).multiplyScalar(120); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 40, bottom: -40, near: 1, far: 300 }); sun.shadow.bias = -.0008; scene.add(sun);
+    Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 40, bottom: -40, near: 1, far: 300 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;   /* gegen Streifen-Schatten (Schattenakne) */ scene.add(sun);
     scene.add(new T.HemisphereLight(0x9fb4d8, 0x1a1a22, .38));
     const sunS = glow(T, "rgba(255,240,200,.9)", 260); sunS.position.copy(sunDir).multiplyScalar(1800); scene.add(sunS);
     { const n = 2400, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const u = Math.random(), t = Math.random() * 6.283, r = 2600; p[i * 3] = r * Math.sqrt(1 - u * u) * Math.cos(t); p[i * 3 + 1] = r * u; p[i * 3 + 2] = r * Math.sqrt(1 - u * u) * Math.sin(t); }

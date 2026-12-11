@@ -53,7 +53,7 @@
         P(g, { t: "ico", r: 6.3, d: 2, half: 1 }, "facet", [0, 1.5, 0]);
         P(g, cyl(1.5, .7), "glow", [0, 7.5, 0]); P(g, cyl(1.75, .3), "gold", [0, 7.25, 0]);
         for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + .2, w = P(g, cyl(.75, .4, { s: 24 }), "glow", [Math.cos(a) * 5.25, 1.5 + 3.05, Math.sin(a) * 5.25]); w.lookAt(0, 1.5 + 9, 0); w.rotateX(PI / 2); }
-        P(g, box(3.4, 3.2, 3.4), "hull", [0, 1.6, 7.6]); P(g, box(3.8, .4, 3.8), "gold", [0, 3.3, 7.6]); P(g, box(2, 2.4, .3), "dark", [0, 1.2, 9.3]); P(g, box(2.4, .25, .3), "glow", [0, 2.65, 9.3]);
+        P(g, box(3.4, 3.2, 3.4), "hull", [0, 1.6, 7.6]); P(g, box(3.8, .4, 3.8), "gold", [0, 3.3, 7.6]); P(g, box(2, 2.4, .3), "dark", [0, 1.2, 9.36]); P(g, box(2.4, .25, .3), "glow", [0, 2.65, 9.36]);
         P(g, cyl(.11, 2.8, { s: 10 }), "dark", [1.8, 8.4, 1]); P(g, sph(.35, { s: 16 }), "red", [1.8, 9.9, 1]);
         const dish = grp(g, [-4.6, 0, -3.6]); P(dish, cyl(.18, 5.4, { s: 12 }), "dark", [0, 4.6, 0]); P(dish, sph(1.7, { half: 1, shell: .16, s: 32 }), "hull", [0, 7.6, 0], [2.5, .7, 0]);
         P(dish, cyl(.07, 1.5, { s: 8 }), "dark", [.2, 7.2, .35], [.6, 0, 0]);
@@ -64,7 +64,7 @@
         P(g, cyl(4.35, 13, { half: 1, shell: .18, s: 48 }), "dome", [0, .6, 0], [0, 0, PI / 2]);
         for (let i = 0; i <= 6; i++) P(g, tor(4.38, .17, { arc: PI, s: 40 }), "hull", [-6.5 + i * 13 / 6, .6, 0], [0, PI / 2, 0]);
         P(g, cyl(.2, 13.4, { s: 12 }), "hull", [0, .6 + 4.38, 0], [0, 0, PI / 2]);
-        for (const z of [-1.9, 1.9]) { P(g, box(11.4, .8, 2.3), "soil", [-.2, 1, z]); P(g, box(11.4, .22, .22), "purple", [-.2, 1.5, z + (z < 0 ? -1.2 : 1.2)]);
+        for (const z of [-1.9, 1.9]) { P(g, box(11.4, .8, 2.3), "soil", [-.2, 1, z]); P(g, box(11.3, .22, .22), "purple", [-.2, 1.5, z + (z < 0 ? -1.21 : 1.21)]);
           for (let i = 0; i < 8; i++) { const x = -5.3 + i * 1.45; if (i % 2) P(g, sph(.72, { s: 14 }), "green", [x, 2.05, z]); else P(g, cone(.6, 2 + (i % 3) * .3, 10), "green", [x, 2.3 + (i % 3) * .15, z]); } }
         P(g, box(1.8, 3.2, 3), "hull", [7.4, 2.2, 0]); P(g, box(.3, 2.2, 1.6), "glow", [8.35, 1.8, 0]);
         P(g, cyl(1.1, 3.4, { s: 28 }), "blue", [-7.4, 2.3, 3.4]); P(g, cyl(1.2, .3, { s: 28 }), "hull", [-7.4, 4.1, 3.4]);
@@ -76,7 +76,7 @@
         const d = grp(g, [0, 5.45, 0]); g.userData.spin = d;
         P(d, sph(4.45, { half: 1, s: 48 }), "metal", [0, 0, 0]);
         P(d, box(1.5, .5, 4.8), "dark", [0, 3.5, 1.5], [-.75, 0, 0]);
-        P(d, cyl(.75, 6.6, { s: 24 }), "dark", [0, 3.4, 2.6], [.8, 0, 0]); P(d, cyl(.9, .6, { s: 24 }), "glow", [0, 5.7, 5.15], [.8, 0, 0]); P(d, cyl(.9, .5, { s: 24 }), "gold", [0, 1.9, 1.3], [.8, 0, 0]);
+        P(d, cyl(.75, 6.6, { s: 24 }), "dark", [0, 3.4, 2.6], [.8, 0, 0]); P(d, cyl(.9, .6, { s: 24 }), "glow", [0, 5.7, 5.15], [.8, 0, 0]); P(d, cyl(1.02, .46, { s: 24 }), "gold", [0, 1.9, 1.3], [.8, 0, 0]);
         P(g, cyl(.1, 3, { s: 8 }), "dark", [-3.2, 6.9, -2.2]); P(g, sph(.3, { s: 14 }), "red", [-3.2, 8.5, -2.2]);
       },
       werk(g) {
@@ -86,10 +86,10 @@
         P(g, cyl(r, 9, { s: 6 }), "facet", [0, cy, -1], [PI / 2, PI / 6, 0]);
         P(g, cyl(r + .35, .6, { s: 6 }), "dark", [0, cy, 3.6], [PI / 2, PI / 6, 0]);
         P(g, cyl(r + .35, .6, { s: 6 }), "dark", [0, cy, -5.6], [PI / 2, PI / 6, 0]);
-        P(g, box(5.4, 4.8, .3), "glow", [0, 2.9, 3.75]);
-        P(g, box(5.4, 2.4, .5), "dark", [0, 4.1, 3.95]); for (let i = 0; i < 6; i++) P(g, box(.9, .45, .55), i % 2 ? "dark" : "yellow", [-2.25 + i * .9, 3.1, 3.98]);
+        P(g, box(5.2, 4.7, .3), "glow", [0, 2.85, 4.02]);   /* Tor sitzt VOR der Sechseck-Front (z 3.9), nicht in derselben Ebene */
+        P(g, box(5.4, 2.4, .5), "dark", [0, 4.1, 3.95]); for (let i = 0; i < 6; i++) P(g, box(.88, .45, .58), i % 2 ? "dark" : "yellow", [-2.25 + i * .9, 3.1, 3.98]);
         P(g, box(6.4, .3, .5), "glow", [0, 5.6, 3.95]);
-        const gear = grp(g, [0, 6.9, 3.98]); P(gear, tor(.75, .26, { s: 28 }), "yellow", [0, 0, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; P(gear, box(.45, .45, .45), "yellow", [Math.cos(a) * 1.08, Math.sin(a) * 1.08, 0], [0, 0, a]); }
+        const gear = grp(g, [0, 6.9, 4.06]); P(gear, tor(.75, .26, { s: 28 }), "yellow", [0, 0, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; P(gear, box(.45, .45, .45), "yellow", [Math.cos(a) * 1.08, Math.sin(a) * 1.08, 0], [0, 0, a]); }
         P(g, box(6.2, .16, 7.6), "solar", [0, cy + r * Math.cos(PI / 6) + .08, -1]);
         for (const x of [-1.8, 1.8]) { P(g, cyl(.5, 2.4, { s: 16 }), "dark", [x, cy + r * Math.cos(PI / 6) + 1.2, -4.6]); P(g, cyl(.62, .3, { s: 16 }), "glow", [x, cy + r * Math.cos(PI / 6) + 2.4, -4.6]); }
         P(g, box(3.4, 4.2, 6.4), "hull", [-6.4, 2.6, -1.4]); P(g, box(3.8, .2, 6.8), "solar", [-6.6, 4.95, -1.4], [0, 0, .25]); P(g, box(.2, .8, 5.2), "glow", [-8.15, 3, -1.4]);
@@ -100,7 +100,7 @@
         const sh = [3.4, 1.4, 6.2], el = [1.9, 4.2, 6.2], wr = [-.2, 3.9, 6.2];
         P(g, cyl(.75, .7, { s: 24 }), "yellow", [3.4, .85, 6.2]); P(g, sph(.5, { s: 18 }), "dark", sh);
         rod(g, sh, el, .28, "yellow"); P(g, sph(.42, { s: 18 }), "dark", el); rod(g, el, wr, .22, "yellow");
-        P(g, box(.5, .9, .5), "dark", [wr[0], wr[1] - .45, wr[2]]); P(g, box(.16, .55, .5), "glow", [wr[0] - .2, wr[1] - 1.1, wr[2]]); P(g, box(.16, .55, .5), "glow", [wr[0] + .2, wr[1] - 1.1, wr[2]]);
+        P(g, box(.5, .9, .5), "dark", [wr[0], wr[1] - .45, wr[2]]); P(g, box(.16, .55, .4), "glow", [wr[0] - .2, wr[1] - 1.1, wr[2]]); P(g, box(.16, .55, .4), "glow", [wr[0] + .2, wr[1] - 1.1, wr[2]]);
       },
       tank(g) {
         P(g, cyl(5.9, .5), "pad", [0, .25, 0]); P(g, tor(5.5, .16, { s: 56 }), "yellow", [0, .52, 0], [PI / 2]);
@@ -137,7 +137,7 @@
       const [a, b, ra, rb, kind] = L, A = MODS.find(m => m.id === a), Bm = MODS.find(m => m.id === b), dx = Bm.x - A.x, dz = Bm.z - A.z, dist = Math.hypot(dx, dz), len = dist - ra - rb, ang = Math.atan2(dz, dx);
       const g = new THREE.Group();
       if (kind === "tunnel") { P(g, cyl(1.5, len, { s: 32 }), "hull", [0, 1.25, 0], [0, 0, PI / 2]); const n = Math.max(2, Math.round(len / 2.2));
-        for (let i = 0; i <= n; i++) P(g, cyl(1.72, .4, { s: 32 }), "gold", [-len / 2 + .2 + i * (len - .4) / n, 1.25, 0], [0, 0, PI / 2]);
+        for (let i = 0; i <= n; i++) P(g, cyl(1.72, .4, { s: 32 }), "gold", [-len / 2 + .26 + i * (len - .52) / n, 1.25, 0]   /* Endringe leicht nach innen: nicht in derselben Ebene wie der Röhrendeckel */, [0, 0, PI / 2]);
         for (let i = 0; i < n; i++) P(g, box(.7, .22, .3), "glow", [-len / 2 + (i + .5) * len / n, 2.75, 0]); }
       if (kind === "strasse") { P(g, box(len, .2, 2.8), "pad", [0, .1, 0]); for (let i = 0; i < Math.floor(len / 2) - 1; i++) P(g, box(.9, .06, .25), "yellow", [-len / 2 + 1.6 + i * 2, .22, 0]); }
       if (kind === "leitung") { const n = Math.max(2, Math.floor(len / 2)); P(g, cyl(.3, len, { s: 14 }), "gold", [0, .95, 0], [0, 0, PI / 2]);

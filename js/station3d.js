@@ -46,7 +46,7 @@
     
     host.innerHTML = ""; host.appendChild(R.domElement);
     const scene = new T.Scene(); scene.background = new T.Color(0x01020a);
-    const cam = new T.PerspectiveCamera(40, 1, .5, 5000); cam.position.set(-22, 16, 62);
+    const cam = new T.PerspectiveCamera(40, 1, 2, 5000); cam.position.set(-22, 16, 62);
     const ctl = new T.OrbitControls(cam, R.domElement);
     Object.assign(ctl, { enableDamping: true, dampingFactor: .08, enablePan: false, minDistance: 22, maxDistance: 150, autoRotate: true, autoRotateSpeed: .35, rotateSpeed: .7, zoomSpeed: .8 });
     ctl.target.set(0, 2, 0);
