@@ -522,7 +522,7 @@
     const up = e => {
       const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
       if (spinId && performance.now() - spinT > 80) { UR[spinId].v = UR[spinId].vp = 0; } spinId = null;
-      if (was && ptrs.size === 0 && moved <= 6 && e.type === "pointerup") { const p = pick(e.offsetX, e.offsetY); if (p === "__base") { opts.onBase && opts.onBase(); } else if (p) { const tr = focus(p); opts.onPick && opts.onPick(p, tr); } }
+      if (was && ptrs.size === 0 && moved <= 6 && e.type === "pointerup") { const p = pick(e.offsetX, e.offsetY); if (p === "__base") { zoomBase(); opts.onBase && opts.onBase(); } else if (p) { const tr = focus(p); opts.onPick && opts.onPick(p, tr); } }
       canvas.style.cursor = "grab";
     };
     canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
@@ -531,6 +531,13 @@
 
     /* ---------- Markierung «Mondbasis der Klasse» auf dem Mond ---------- */
     const BASE_LAT = -20 * Math.PI / 180, BASE_LON = -14 * Math.PI / 180;
+    let lastBase = null;
+    /* Antippen der Mondbasis: Kamera fliegt auf die Markierung zu (überbrückt die Ladezeit der 3D-Basis) */
+    function zoomBase() {
+      const mo = D.MOONS.find(m => m.id === "mond"); if (!lastBase || !mo) return;
+      const off = lastBase; follow = "mond";
+      flyTo(() => { const c = where("mond"); return [c[0] + off.dx * .96, c[1] + off.dy * .96]; }, mo.r * .12, 1700, true);
+    }
     function baseMark(px, py, R, now) {
       const tl = (SPIN.mond[1]) * Math.PI / 180, cs = Math.cos(tl), sn = Math.sin(tl);
       const qx = Math.cos(BASE_LAT) * Math.sin(BASE_LON), qy = Math.sin(BASE_LAT);
@@ -551,6 +558,7 @@
       x.fillStyle = "#CFFAF4"; x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillText(txt, lx + 14, ly + 23);
       x.font = '700 13px "Atkinson Hyperlegible", system-ui, sans-serif'; x.fillStyle = "#5EEAD4"; x.globalAlpha = .65 + .35 * Math.sin(now / 300); x.fillText(sub, lx + 14, ly + 41);
       x.restore();
+      lastBase = { dx: (bx - px) / cam.s, dy: -(by - py) / cam.s };
       picks.push({ id: "__base", prio: true, x: bx, y: by, r: 0, box: [Math.min(lx, bx - 16), Math.min(ly, by - 16), Math.max(lx + w, bx + 16), Math.max(ly + h, by + 16)] });
     }
 

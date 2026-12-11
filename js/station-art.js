@@ -373,8 +373,60 @@
   <rect width="1600" height="900" fill="url(#${id}vig)"/>
 </svg>`;
   }
+  /* ---------- Innenraum eines Wohn-/Labormoduls: Blick durch den weissen Zylinder (wie aussen: Goldringe, türkise Lichtbänder) ---------- */
+  function tube(kind) {
+    const id = "tb" + (++uid), S = INT_SCREENS[kind], VX = 800, VY = 420, TAU = Math.PI * 2;
+    const zs = [1, 1.28, 1.65, 2.15, 2.8, 3.7, 4.9, 6.4], R0 = 1080, rr = z => R0 / z, N = 16;
+    const P = (z, a) => [VX + Math.cos(a) * rr(z), VY + Math.sin(a) * rr(z) * .92];
+    const mix = (k) => { const c0 = [120, 130, 146], c1 = [244, 247, 250], v = c0.map((c, i) => Math.round(c + (c1[i] - c) * Math.max(0, Math.min(1, k)))); return `rgb(${v})`; };
+    let wall = "";
+    for (let i = zs.length - 2; i >= 0; i--) for (let j = 0; j < N; j++) {
+      const a0 = j / N * TAU, a1 = (j + 1) / N * TAU, am = (a0 + a1) / 2, A = P(zs[i], a0), B = P(zs[i], a1), C = P(zs[i + 1], a1), D = P(zs[i + 1], a0);
+      const lit = .55 - .35 * Math.sin(am) - .15 * Math.cos(am) - i * .045;
+      wall += `<path d="M${A} L${B} L${C} L${D}Z" fill="${mix(lit)}" stroke="#9AA4B2" stroke-width="1.5"/>`;
+      if ((i + j) % 3 === 0 && i < 5) { const ce = P((zs[i] + zs[i + 1]) / 2, am), r = rr(zs[i]) * .035; wall += `<circle cx="${ce[0].toFixed(1)}" cy="${ce[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#CBD5E1" stroke="#64748B"/>`; }
+    }
+    const rings = zs.slice(0, -1).map((z, i) => `<ellipse cx="${VX}" cy="${VY}" rx="${rr(z).toFixed(1)}" ry="${(rr(z) * .92).toFixed(1)}" fill="none" stroke="url(#${id}goldr)" stroke-width="${(rr(z) * .028).toFixed(1)}"/>`).reverse().join("");
+    const strip = a => { const n = P(zs[0], a), f = P(zs[zs.length - 1], a); return `<path d="M${n} L${f}" stroke="#5EEAD4" stroke-width="16" opacity=".22" filter="url(#${id}bl)"/><path d="M${n} L${f}" stroke="#5EEAD4" stroke-width="6" stroke-linecap="round"/>`; };
+    const port = (z, a) => { const c = P(z, a), r = rr(z) * .13; return `<g><ellipse cx="${c[0]}" cy="${c[1]}" rx="${r * 1.25}" ry="${r * 1.25}" fill="url(#${id}gold)"/><clipPath id="${id}p${z}${a.toFixed(1)}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="${r}" ry="${r}"/></clipPath>
+      <g clip-path="url(#${id}p${z}${a.toFixed(1)})"><rect x="${c[0] - r}" y="${c[1] - r}" width="${2 * r}" height="${2 * r}" fill="#01030B"/><circle cx="${c[0] + r * .3}" cy="${c[1] + r * 1.4}" r="${r * 1.3}" fill="url(#${id}earth)"/><circle cx="${c[0] - r * .4}" cy="${c[1] - r * .4}" r="1.6" fill="#fff"/></g>
+      <ellipse cx="${c[0] - r * .3}" cy="${c[1] - r * .35}" rx="${r * .35}" ry="${r * .18}" fill="#fff" opacity=".25"/></g>`; };
+    /* Boden (Gitterrost) im unteren Teil */
+    const fl = [P(zs[0], Math.PI * .22), P(zs[0], Math.PI * .78), P(zs[zs.length - 1], Math.PI * .78), P(zs[zs.length - 1], Math.PI * .22)];
+    const floor = `<path d="M${fl[0]} L${fl[1]} L${fl[2]} L${fl[3]}Z" fill="url(#${id}floor)"/>${Array.from({ length: 9 }, (_, i) => { const u = i / 8, a = P(zs[0], Math.PI * (.22 + .56 * u)), b = P(zs[zs.length - 1], Math.PI * (.22 + .56 * u)); return `<path d="M${a} L${b}" stroke="#334155" stroke-width="2"/>`; }).join("")}${zs.slice(1, -1).map(z => { const a = P(z, Math.PI * .22), b = P(z, Math.PI * .78); return `<path d="M${a} L${b}" stroke="#334155" stroke-width="2"/>`; }).join("")}<path d="M${fl[0]} L${fl[3]} M${fl[1]} L${fl[2]}" stroke="#FACC15" stroke-width="5"/>`;
+    const far = rr(zs[zs.length - 1]), hatch = `<ellipse cx="${VX}" cy="${VY}" rx="${far}" ry="${far * .92}" fill="#1F2937"/><ellipse cx="${VX}" cy="${VY}" rx="${far * .78}" ry="${far * .72}" fill="url(#${id}hat)" stroke="#5EEAD4" stroke-width="3"/><rect x="${VX - far * .1}" y="${VY - far * .04}" width="${far * .2}" height="${far * .08}" rx="4" fill="#FACC15"/>`;
+    let deco = "";
+    if (kind === "quarters") deco = `<g transform="translate(70 230) skewY(8)"><rect width="140" height="330" rx="40" fill="url(#${id}bag)" stroke="#312E81" stroke-width="4"/><rect x="18" y="26" width="104" height="70" rx="30" fill="#E0E7FF" opacity=".9"/><path d="M20 130 H120 M20 200 H120 M20 270 H120" stroke="#3730A3" stroke-width="3"/></g>
+      <g transform="translate(250 600) skewY(-10)"><rect width="150" height="70" rx="8" fill="#E2E8F0" stroke="#94A3B8" stroke-width="3"/><rect x="12" y="12" width="56" height="44" rx="4" fill="#0F766E"/><rect x="80" y="12" width="56" height="44" rx="4" fill="#FACC15"/></g>`;
+    if (kind === "log") deco = `<g transform="translate(60 560) skewY(10)"><rect width="200" height="120" rx="8" fill="#E2E8F0" stroke="#94A3B8" stroke-width="3"/><rect x="16" y="16" width="168" height="70" rx="5" fill="#0B1B3A"/><path d="M30 70 l25 -22 18 10 28 -30 20 12 30 -18" stroke="#5EEAD4" stroke-width="4" fill="none"/></g>
+      <g transform="translate(1340 560) skewY(-10)"><rect width="200" height="120" rx="8" fill="#E2E8F0" stroke="#94A3B8" stroke-width="3"/><circle cx="60" cy="58" r="30" fill="#1F2937" stroke="#5EEAD4" stroke-width="4"/><circle cx="140" cy="58" r="30" fill="#1F2937" stroke="#C084FC" stroke-width="4"/></g>`;
+    const scr = S ? `<rect x="${S.x - 6}" y="${S.y + 14}" width="${S.w + 28}" height="${S.h + 28}" rx="12" fill="#000" opacity=".4" filter="url(#${id}sh)"/>
+      <rect x="${S.x - 18}" y="${S.y - 18}" width="${S.w + 36}" height="${S.h + 36}" rx="14" fill="#374151" stroke="#111827" stroke-width="3"/>
+      <rect x="${S.x - 22}" y="${S.y - 22}" width="${S.w + 44}" height="${S.h + 44}" rx="16" fill="none" stroke="#5EEAD4" stroke-width="3" opacity=".85"/>
+      <rect x="${S.x - 30}" y="${S.y - 30}" width="${S.w + 60}" height="${S.h + 60}" rx="20" fill="none" stroke="#5EEAD4" stroke-width="14" opacity=".12" filter="url(#${id}bl)"/>
+      <rect x="${S.x - 4}" y="${S.y - 4}" width="${S.w + 8}" height="${S.h + 8}" rx="4" fill="#020B14"/>` : "";
+    return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" class="int-bg">
+  <defs>${defs(id)}${window.AL_FX ? window.AL_FX.defs(id) : ""}
+    <filter id="${id}bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+    <linearGradient id="${id}floor" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3B4452"/><stop offset="1" stop-color="#6B7482"/></linearGradient>
+    <linearGradient id="${id}goldr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDE68A"/><stop offset=".5" stop-color="#D9A441"/><stop offset="1" stop-color="#8A5A1C"/></linearGradient>
+    <radialGradient id="${id}hat" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#E5E9EF"/><stop offset="1" stop-color="#7C8796"/></radialGradient>
+    <linearGradient id="${id}bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#312E81"/></linearGradient>
+    <radialGradient id="${id}vig" cx=".5" cy=".47" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+    <pattern id="${id}earth" patternUnits="objectBoundingBox" width="2" height="1"><image href="tex/2k_earth_daymap.jpg" width="400" height="200" preserveAspectRatio="none"/></pattern>
+  </defs>
+  <rect width="1600" height="900" fill="#5B6472"/>
+  ${wall}${floor}${hatch}
+  ${port(1.28, Math.PI * .95)}${port(2.15, Math.PI * 1.05)}${port(1.28, Math.PI * .05)}${port(2.15, -Math.PI * .05)}
+  ${rings}${strip(-Math.PI * .5 - .5)}${strip(-Math.PI * .5 + .5)}
+  ${deco}${scr}
+  <rect width="1600" height="900" fill="url(#${id}grain)" opacity=".35"/>
+  <rect width="1600" height="900" fill="url(#${id}vig)"/>
+</svg>`;
+  }
   function interior(kind, place) {
     if (kind === "zentrale") return zentrale(place);
+    if (kind === "quarters" || kind === "log") return tube(kind);
     const id = "in" + (++uid), S = INT_SCREENS[kind];
     const bw = [250, 70, 1350, 700];               // Rückwand
     const lw = (u, v) => { const x = u * bw[0], t = u * bw[1], b = 900 - u * (900 - bw[3]); return [x, t + v * (b - t)]; };

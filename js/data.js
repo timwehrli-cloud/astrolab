@@ -220,7 +220,20 @@
 
   const RANKS = [[0, "Raumkadett:in"], [15, "Pilot:in"], [40, "Navigator:in"], [75, "Kommandant:in"], [110, "Weltraum-Legende"]];
 
-  window.AL_DATA = { LY, KM, BODIES, MOONS, DEEP, LEVELS, SHOP, RANKS, STATION_MODS, CLASS_STAGES, MOON, TEAMS,
+  /* Baumaterial für die Mondbasis: jede Missionsart bringt eine eigene Sorte.
+     [id, Name, Symbol, woher, Farbklasse, Anteil am Klassenziel] */
+  const MATS = [
+    ["gestein", "Mondgestein", "🪨", "Posten", "c-post", .2],
+    ["kristall", "Sternenkristalle", "💎", "Hauptmissionen", "c-main", .6],
+    ["metall", "Metallteile", "🔩", "Nebenmissionen", "c-side", .2]
+  ];
+  /* Materialien aus Fortschritts-Einträgen zählen (gleiche Regeln wie in der Datenbank) */
+  window.AL_MATS = rows => { const m = { gestein: 0, kristall: 0, metall: 0 };
+    (rows || []).forEach(p => { const mod = p.module_id, act = p.activity_id || "";
+      if (mod === "posten") m.gestein++; else if (mod === "entdeckt" || (mod === "mission" && act === "erde1")) m.kristall++; else if (mod === "mission") m.metall++;
+      else if (mod === "lp" && p.data && p.data.mats) for (const k in m) m[k] += +p.data.mats[k] || 0; });
+    return m; };
+  window.AL_DATA = { LY, KM, BODIES, MOONS, DEEP, LEVELS, SHOP, RANKS, STATION_MODS, CLASS_STAGES, MOON, TEAMS, MATS,
     all: () => [...BODIES, ...MOONS, ...DEEP],
     byId: id => [...BODIES, ...MOONS, ...DEEP].find(o => o.id === id) };
 })();

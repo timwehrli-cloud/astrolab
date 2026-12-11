@@ -129,7 +129,7 @@
     function update(o) {
       cur = o; const U = o.unlocked || new Set();
       MODS.forEach(m => { const on = o.built && (m.id === "treff" || U.has(m.id)); mods[m.id].tgt = on ? 1 : 0;
-        tags[m.id].innerHTML = `${EMO[m.id] || ""} ${m.name}${on ? "" : ` <small>${o.built ? "🔒 ab " + m.at + " %" : m.id === "treff" ? "🏗️ Bauplatz" : "🔒"}</small>`}`; tags[m.id].classList.toggle("off", !on); });
+        tags[m.id].innerHTML = `${EMO[m.id] || ""} ${m.name}${on ? "" : ` <small>${o.built ? "🔒" : m.id === "treff" ? "🏗️ Bauplatz" : "🔒"}</small>`}`; tags[m.id].classList.toggle("off", !on); });
       setPeople(o.present || [], esc(o.className || "Unsere Klasse").slice(0, 24));
     }
     /* Antippen */

@@ -465,3 +465,35 @@ begin
 end $$;
 revoke all on function public.lp_kid_reset(uuid) from anon;
 grant execute on function public.lp_kid_reset(uuid) to authenticated;
+
+-- Mondbasis: 3 Materialien (Mondgestein = Posten, Sternenkristalle = Hauptmissionen, Metallteile = Nebenmissionen) + Geschenke der Lehrperson
+create or replace function public.kid_class_mission(p_token uuid)
+returns json language plpgsql security definer set search_path = public as $$
+declare s public.students;
+begin
+  s := public._kid_from_token(p_token);
+  return (with pr as (select p.* from public.progress p join public.students st on st.id = p.student_id where st.class_id = s.class_id)
+    select json_build_object(
+      'count', (select count(*) from pr where module_id in ('entdeckt', 'mission', 'posten')),
+      'goal', coalesce(nullif((select settings->>'goal' from public.classes where id = s.class_id), '')::int, 300),
+      'kids', (select count(*) from public.students where class_id = s.class_id),
+      'mine', (select count(*) from public.progress where student_id = s.id and module_id in ('entdeckt', 'mission', 'posten')),
+      'mats', json_build_object(
+        'gestein', (select count(*) from pr where module_id = 'posten') + (select coalesce(sum((data->'mats'->>'gestein')::int), 0) from pr where module_id = 'lp'),
+        'kristall', (select count(*) from pr where module_id = 'entdeckt' or (module_id = 'mission' and activity_id = 'erde1')) + (select coalesce(sum((data->'mats'->>'kristall')::int), 0) from pr where module_id = 'lp'),
+        'metall', (select count(*) from pr where module_id = 'mission' and activity_id <> 'erde1') + (select coalesce(sum((data->'mats'->>'metall')::int), 0) from pr where module_id = 'lp'))));
+end $$;
+grant execute on function public.kid_class_mission(uuid) to anon, authenticated;
+
+create or replace function public.lp_kid_gift(p_student uuid, p_stars int, p_mats json)
+returns void language plpgsql security definer set search_path = public as $$
+declare c uuid;
+begin
+  select class_id into c from public.students where id = p_student;
+  if c is null or not public._can_teach(c) then raise exception 'NICHT_GEFUNDEN'; end if;
+  insert into public.progress (student_id, module_id, activity_id, stars, data)
+  values (p_student, 'lp', 'geschenk-' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSMS'), greatest(0, least(10000, coalesce(p_stars, 0))),
+    json_build_object('mats', json_build_object('gestein', greatest(0, least(100000, coalesce((p_mats->>'gestein')::int, 0))), 'kristall', greatest(0, least(100000, coalesce((p_mats->>'kristall')::int, 0))), 'metall', greatest(0, least(100000, coalesce((p_mats->>'metall')::int, 0))))));
+end $$;
+revoke all on function public.lp_kid_gift(uuid, int, json) from anon;
+grant execute on function public.lp_kid_gift(uuid, int, json) to authenticated;

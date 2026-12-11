@@ -214,7 +214,7 @@
       <div class="hud hud-br"><button class="station-btn holo" type="button" id="moonb">${window.AL_STATION.holoMoon()}Mondbasis</button><button class="station-btn holo" type="button" id="st">${window.AL_STATION.holoStation()}Raumstation</button></div>
       <div id="panelHost"></div>`;
     loadMission(); S.be.base(S.token).then(b => { S.base = b; }).catch(() => { });
-    const solar = S.solar = window.AL_SOLAR_LAST = window.AL_SOLAR.create($("#sky"), { onPick: (id, tr) => tr ? (S.pending = id, closePanel()) : openPanel(id), onBase: () => { window.AL_SOUND.play("blip"); closePanel(); openMoon(); }, onView: updHud, onTrip: tripHud });
+    const solar = S.solar = window.AL_SOLAR_LAST = window.AL_SOLAR.create($("#sky"), { onPick: (id, tr) => tr ? (S.pending = id, closePanel()) : openPanel(id), onBase: () => { window.AL_SOUND.play("blip"); closePanel(); landOnMoon(); }, onView: updHud, onTrip: tripHud });
     $("#zin").onclick = () => solar.zoomBy(2.2); $("#zout").onclick = () => solar.zoomBy(1 / 2.2);
     $$("[data-l]").forEach(b => b.onclick = () => { closePanel(); solar.goLevel(+b.dataset.l); emit("level", +b.dataset.l); });
     const speeds = [1, 60, 600]; let si = 0;
@@ -332,7 +332,17 @@
   function checkRank() { const r = rank().name; if (lastRank && r !== lastRank) { toast(`🎉 Neuer Rang: ${r}!`, 4000); setTimeout(() => window.AL_SOUND.play("fanfare"), 500); } lastRank = r; }
   /* ---------- Klassen-Mission ---------- */
   S.mission = null;
-  const stagesOf = m => m ? D.CLASS_STAGES.filter(st => m.count >= Math.ceil(m.goal * st[0])).length : 0;
+  /* ---------- Baumaterial der Mondbasis: Mondgestein (Posten), Sternenkristalle (Hauptmissionen), Metallteile (Nebenmissionen) ---------- */
+  const matsOf = m => (m && m.mats) || { gestein: 0, kristall: 0, metall: 0 };
+  const matFull = (m, k) => Math.max(1, Math.ceil(((m && m.goal) || 300) * D.MATS.find(x => x[0] === k)[5]));
+  const matNeed = (m, f, k) => Math.ceil(matFull(m, k) * f);
+  const matsOk = (m, f) => !!m && D.MATS.every(([k]) => (matsOf(m)[k] || 0) >= matNeed(m, f, k));
+  const matFrac = m => !m ? 0 : Math.min(1, ...D.MATS.map(([k]) => (matsOf(m)[k] || 0) / matFull(m, k)));
+  const matPills = m => D.MATS.map(([k, n, ic]) => `<span class="matp" title="${n}">${ic} ${matsOf(m)[k] || 0}</span>`).join("");
+  /* Balken je Material bis zum Bedarf für den Anteil f (z.B. nächstes Modul) */
+  const matBars = (m, f) => `<div class="mats">${D.MATS.map(([k, n, ic, from, cls]) => { const have = matsOf(m)[k] || 0, need = matNeed(m, f, k), ok = have >= need;
+    return `<div class="matr ${cls}${ok ? " ok" : ""}"><span class="mi">${ic}</span><div class="mt"><b>${n}</b><small>aus ${from}</small><div class="mb"><i style="width:${Math.min(100, have / need * 100)}%"></i></div></div><span class="mn">${Math.min(have, need)} / ${need}${ok ? " ✓" : ""}</span></div>`; }).join("")}</div>`;
+  const stagesOf = m => m ? D.CLASS_STAGES.filter(st => matsOk(m, st[0])).length : 0;
   async function loadMission() { try { S.mission = await S.be.classMission(S.token); } catch (e) { S.mission = S.mission || null; } return S.mission; }
   async function checkClass() {
     const m = await loadMission(); if (!m) return;
@@ -341,12 +351,13 @@
   }
   function missionBox(m, compact) {
     if (!m) return "";
-    const n = stagesOf(m), pct = Math.min(100, m.count / m.goal * 100), next = D.CLASS_STAGES[n];
-    return `<div class="cm${compact ? " compact" : ""}"><div class="cm-h"><b>🪨 Mondsteine der Klasse</b><span>${m.count} / ${m.goal}</span></div>
-      <div class="cm-bar"><i style="width:${pct}%"></i>${D.CLASS_STAGES.map(st => `<span class="cm-mark${m.count >= Math.ceil(m.goal * st[0]) ? " ok" : ""}" style="left:${st[0] * 100}%" title="${esc(st[1])}">${st[2]}</span>`).join("")}</div>
-      <p class="mute">${next ? `Nächstes Modul auf der Mondbasis bei ${Math.ceil(m.goal * next[0])}: <b>${next[2]} ${esc(next[1])}</b>` : "Alle Module der Mondbasis sind gebaut! 🎉"}${m.mine != null ? ` · Du hast ${m.mine} beigetragen.` : ""}</p>
-      ${compact ? "" : `<div class="cm-list">${D.CLASS_STAGES.map(st => { const ok = m.count >= Math.ceil(m.goal * st[0]); return `<div class="cm-st${ok ? " ok" : ""}"><span class="ic">${ok ? st[2] : "🔒"}</span><div><b>${esc(st[1])}</b><small>${ok ? esc(st[3]) : `bei ${Math.ceil(m.goal * st[0])} Mondsteinen`}</small></div></div>`; }).join("")}</div>`}</div>`;
+    const n = stagesOf(m), next = D.CLASS_STAGES[n];
+    return `<div class="cm${compact ? " compact" : ""}"><div class="cm-h"><b>🧱 Baumaterial der Klasse</b><span class="matps">${matPills(m)}</span></div>
+      ${next ? `<p class="mute" style="margin:6px 0 4px">Für das nächste Modul <b>${next[2]} ${esc(next[1])}</b> braucht eure Klasse:</p>${matBars(m, next[0])}` : `<p class="mute">Alle Module der Mondbasis sind gebaut! 🎉</p>`}
+      <p class="mute" style="font-size:14px">🔴 Posten bringen <b>Mondgestein</b> · 🟣 Hauptmissionen <b>Sternenkristalle</b> · 🔵 Nebenmissionen <b>Metallteile</b>. ⭐ Sterne sind für deine Raumstation und deine Kleider.</p>
+      ${compact ? "" : `<div class="cm-list">${D.CLASS_STAGES.map(st => { const ok = matsOk(m, st[0]); return `<div class="cm-st${ok ? " ok" : ""}"><span class="ic">${ok ? st[2] : "🔒"}</span><div><b>${esc(st[1])}</b><small>${ok ? esc(st[3]) : D.MATS.map(([k, , ic]) => `${ic} ${matNeed(m, st[0], k)}`).join(" · ")}</small></div></div>`; }).join("")}</div>`}</div>`;
   }
+
 
   /* ---------- Reise zu einem Objekt (Helm-Display-Anzeige) ---------- */
   function flyOpen(id) { closeGoto(); const tr = S.solar && S.solar.focus(id); if (tr) { S.pending = id; closePanel(); } else openPanel(id); }
@@ -555,7 +566,7 @@
     const mine = myMods(), info = D.STATION_MODS.map(([id, n, p, ic]) => [id, n, p, ic]);
     B.innerHTML = `<div class="bp"><div class="bp-box">${window.AL_STATION.blueprint({ mods: mine, sel, info, className: S.me.class_name })}<div class="bp-card" id="bpc"></div></div></div>`;
     const card = $("#bpc", B), m = sel && D.STATION_MODS.find(x => x[0] === sel);
-    if (!m) card.innerHTML = `<b class="bp-t">🔧 Station ausbauen</b><p>Tippe auf ein gelbes <b>＋</b>. Dort kannst du ein neues Modul anbauen.</p><p class="mute">Du hast <b>${balance()} ⭐</b>.</p>`;
+    if (!m) card.innerHTML = `<b class="bp-t">🔧 Station ausbauen</b><p>Tippe auf ein gelbes <b>＋</b>. Dort kannst du ein neues Modul anbauen.</p><p class="mute">Du hast <b>${balance()} ⭐</b>. Sterne brauchst du für deine Raumstation und für neue Kleider im Quartier. Die Mondbasis baut ihr mit Baumaterial aus Missionen.</p>`;
     else {
       const [id, n, p, ic, txt] = m, own = mine.includes(id), miss = p - balance();
       card.innerHTML = `<div class="bp-ic">${ic}</div><b class="bp-t">${esc(n)}</b><p>${esc(txt)}</p>
@@ -577,12 +588,27 @@
     const pct = r.next ? (t - r.at) / (r.next[0] - r.at) * 100 : 100;
     intView(B, "log", `<div class="scr-in"><div class="scr-h"><b>📖 Logbuch</b><span class="grp-pill">🔭 ${n} / ${DISC.length} entdeckt</span></div><div class="rankbar"><div><p class="eyebrow" style="margin:0">Dein Rang</p><h2 style="margin:0">${esc(r.name)}</h2></div><div class="meter"><i style="width:${pct}%"></i></div><span class="mute">${r.next ? `noch ${r.next[0] - t} ⭐ bis ${esc(r.next[1])}` : "Höchster Rang!"}</span></div>
       <div class="logbook">${DISC.map(o => { const f = found(o.id), ic = iconOf(o); return `<button type="button" class="lb${f ? "" : " no"}" data-o="${o.id}">${f ? `<span class="stamp">✓</span>` : ""}<div class="ball" style="${ic ? "background:#0F1648;display:grid;place-items:center;font-size:30px" : ballCss(o)}">${ic}</div><b>${esc(o.name)}</b><small>${f ? esc(o.kind || "Mond") : "noch nicht entdeckt"}</small></button>`; }).join("")}</div></div>`);
-    $$("[data-o]", B).forEach(b => b.onclick = () => { $("#station").remove(); refreshMe(); flyOpen(b.dataset.o); });
+    $$("[data-o]", B).forEach(b => b.onclick = () => { window.AL_SOUND.play("blip"); logPopup(b.dataset.o); });
+  }
+  /* Logbuch: Infos zu einem Objekt im Popup, mit Knopf zum Hinreisen */
+  function logPopup(id) {
+    const o = D.byId(id); if (!o) return; const f = found(id), ic = iconOf(o);
+    const kind = o.kind || (o.host ? `Mond von ${esc((D.byId(o.host) || {}).name || "")}` : "");
+    const ov = document.createElement("div"); ov.className = "overlay lbpop";
+    ov.innerHTML = `<div class="sheet"><div class="lbp-h"><div class="ball" style="${ic ? "background:#0F1648;display:grid;place-items:center;font-size:40px" : ballCss(o)}">${ic}</div>
+        <div><h2 style="margin:0">${esc(o.name)}</h2><span class="lbp-k">${kind ? esc(kind) + " · " : ""}${f ? "✓ entdeckt" : "noch nicht entdeckt"}</span></div></div>
+      <p>${esc(o.text || "")}</p>
+      ${(o.facts || []).length ? `<dl class="lbp-f">${o.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+      ${o.wow ? (f ? `<p class="lbp-wow">🤯 ${esc(o.wow)}</p>` : `<p class="mute">🔒 Ein verblüffender Fakt wartet auf dich, wenn du ${esc(o.name)} entdeckst.</p>`) : ""}
+      <div class="row" style="margin-top:14px"><button type="button" class="btn" data-x>Schliessen</button><button type="button" class="btn primary big" data-go style="margin-left:auto">🚀 Hinreisen</button></div></div>`;
+    document.body.appendChild(ov);
+    const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov) close(); }; $("[data-x]", ov).onclick = close;
+    $("[data-go]", ov).onclick = () => { close(); const st = $("#station"); if (st) st.remove(); refreshMe(); flyOpen(id); };
   }
   function quarters(B) {
     const e = ex();
     const paint = () => {
-      intView(B, "quarters", `<div class="scr-in locker"><div class="scr-h"><b>🛏️ Dein Schrank</b><span class="grp-pill">⭐ ${balance()}</span></div><div class="shop">${Object.entries(D.SHOP).map(([cat, c]) => `<h3>${esc(c.name)}</h3><div class="items">${c.items.map(([id, n, p, v, req]) => {
+      intView(B, "quarters", `<div class="scr-in locker"><div class="scr-h"><b>🛏️ Dein Schrank</b><span class="grp-pill" title="Sterne sind für deine Kleider und deine Raumstation">⭐ ${balance()}</span></div><p class="mute" style="margin:2px 0 6px;font-size:14px">⭐ Mit Sternen kaufst du Kleider und baust deine Raumstation aus.</p><div class="shop">${Object.entries(D.SHOP).map(([cat, c]) => `<h3>${esc(c.name)}</h3><div class="items">${c.items.map(([id, n, p, v, req]) => {
           const on = (e.outfit[cat] || c.items[0][0]) === id, own = owns(cat, id);
           if (req === "sonne" && !found("sonne")) return `<button type="button" class="item locked" data-sun="1"><span class="sw" style="background:linear-gradient(135deg,#FF9F1C,#E8590C,#7C1D06)">🔥</span>${esc(n)}<small>Sonne scannen!</small></button>`;
           if (req === "werk" && !own && !werkOpen()) return `<button type="button" class="item locked werk" data-werk="1"><span class="sw" style="background:#1C2560">🛠️</span>${esc(n)}<small>Werkstatt nötig</small></button>`;
@@ -843,7 +869,7 @@
   let MB = null;
   const today = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); };
   const baseBuilt = b => !!b && (b.force || (b.kids > 0 && b.m1 >= b.kids));
-  const moonUnlocked = m => new Set(D.MOON.filter(x => x[3] > 0 && m && m.count >= Math.ceil(m.goal * x[3])).map(x => x[0]));
+  const moonUnlocked = m => new Set(D.MOON.filter(x => x[3] > 0 && matsOk(m, x[3])).map(x => x[0]));
   const werkOpen = () => !!(S.base && baseBuilt(S.base) && moonUnlocked(S.mission).has("werk"));
   async function openMoon(sel) {
     closePanel(); closeGoto(); if (MB) closeMoon();
@@ -859,6 +885,20 @@
     MB.ping = setInterval(() => S.be.ping(S.token, "basis").catch(() => { }), 15000);
     MB.timer = setInterval(() => refreshMoon(), 6000);
     await refreshMoon(true);
+  }
+  /* Landeanflug: Kamera zoomt auf die Basis, dann Überblendung; der Vorhang bleibt, bis die 3D-Basis bereit ist */
+  function landOnMoon() {
+    if ($("#landing")) return;
+    const L = document.createElement("div"); L.id = "landing"; L.className = "landing";
+    L.innerHTML = `<div class="ld-in"><div class="ld-ring"></div><b>Landeanflug auf die Mondbasis …</b><small>Schubdüsen bremsen · Landebeine ausgefahren</small></div>`;
+    document.body.appendChild(L); window.AL_SOUND.play("radio");
+    setTimeout(() => L.classList.add("on"), 1050);
+    setTimeout(async () => {
+      await openMoon();
+      const t0 = Date.now();
+      const wait = () => { const ready = !MB || MB.m3 || MB.no3d || !MB.m3p; if (ready || Date.now() - t0 > 6000) { L.classList.add("off"); setTimeout(() => L.remove(), 700); } else setTimeout(wait, 120); };
+      wait();
+    }, 1700);
   }
   /* Missionszentrum im Treffpunkt: Kuppel von innen, Terminal mit allen Missionen, anwesende Kinder stehen im Raum */
   function openCenter() {
@@ -884,6 +924,26 @@
     const upd = async () => { try { const b = await S.be.base(S.token); S.base = b; if ($("#mcenter")) draw(b); else clearInterval(tm); } catch (e) { } };
     upd(); tm = setInterval(upd, 6000);
   }
+  /* Lehrperson: einem Kind Sterne und Baumaterial schenken (z.B. für Tests oder als Belohnung) */
+  function giftDlg(k, c, K) {
+    const goal = +((c.settings || {}).goal) || 300, have = window.AL_MATS(K.flatMap(x => x.progress)), m = { goal, mats: have };
+    const ov = document.createElement("div"); ov.className = "overlay";
+    ov.innerHTML = `<div class="sheet" style="max-width:520px"><h2>🎁 Geschenk für ${esc(k.first_name)}</h2>
+      <label class="f">⭐ Sterne <small class="mute">(für Raumstation und Kleider)</small><input class="input" id="gS" type="number" min="0" max="10000" value="1000"></label>
+      <div class="row" style="gap:6px;margin:-4px 0 12px">${[100, 1000, 10000].map(v => `<button type="button" class="btn small" data-sv="${v}">${v}</button>`).join("")}</div>
+      <p style="margin:6px 0"><b>🧱 Baumaterial für die Mondbasis</b> <small class="mute">(zählt für die ganze Klasse)</small></p>
+      ${D.MATS.map(([key, n, ic]) => `<label class="f">${ic} ${n} <small class="mute">Klasse hat ${have[key] || 0} von ${matFull(m, key)}</small><input class="input" data-m="${key}" type="number" min="0" max="100000" value="0"></label>`).join("")}
+      <button type="button" class="btn block" data-all>🏗️ Genau so viel, dass die ganze Mondbasis gebaut werden kann</button>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn" data-x>Abbrechen</button><button type="button" class="btn primary" data-go>🎁 Geben</button></div></div>`;
+    document.body.appendChild(ov);
+    const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov) close(); }; $("[data-x]", ov).onclick = close;
+    $$("[data-sv]", ov).forEach(b => b.onclick = () => { $("#gS", ov).value = b.dataset.sv; });
+    $("[data-all]", ov).onclick = () => $$("[data-m]", ov).forEach(i => { i.value = Math.max(0, matFull(m, i.dataset.m) - (have[i.dataset.m] || 0)); });
+    $("[data-go]", ov).onclick = async () => {
+      const stars = Math.max(0, Math.min(10000, +$("#gS", ov).value || 0)), mats = {}; $$("[data-m]", ov).forEach(i => mats[i.dataset.m] = Math.max(0, Math.min(100000, +i.value || 0)));
+      try { await S.be.lpGift(k.id, stars, mats); close(); toast(`🎁 ${k.first_name} hat ${stars} ⭐ bekommen${Object.values(mats).some(v => v) ? " – und die Klasse Baumaterial" : ""}.`); lpClass(); } catch (e) { toast(e.message); }
+    };
+  }
   function closeMoon() { const c = $("#mcenter"); if (c) c.remove(); if (!MB) return; clearInterval(MB.timer); clearInterval(MB.ping); if (MB.m3) { try { MB.m3.dispose(); } catch (e) { } } MB.el.remove(); MB = null; refreshMe(); }
   async function refreshMoon(force) {
     if (!MB) return;
@@ -892,7 +952,7 @@
     if (!MB) return;
     S.base = b;
     const built = baseBuilt(b), U = moonUnlocked(m);
-    $("#mstones").innerHTML = m ? `🪨 ${m.count} / ${m.goal} Mondsteine` : "";
+    $("#mstones").innerHTML = m ? matPills(m) : "";
     const key = JSON.stringify([built, [...U], b.present.map(p => p.id + JSON.stringify(p.avatar || {}))]);
     if (force || key !== MB.key) {
       MB.key = key;
@@ -921,9 +981,8 @@
         <div class="big-count">✅ ${b.m1} von ${b.kids} Kindern</div><div class="cm-bar" style="margin:10px 0 16px"><i style="width:${pct}%"></i></div>
         ${m1Done() ? `<p class="mute">Du hast Mission 1 schon geschafft. Hilf den anderen, damit ihr bald bauen könnt! 🤝</p>` : `<button class="btn primary block tutb" data-m1>▶ Tutorial spielen (Mission 1)</button>`}`;
     } else if (sel !== "treff" && sel !== "terminal" && !U.has(sel)) {
-      const need = Math.ceil((m ? m.goal : 300) * mod[3]);
-      h = `<h2>🔒 ${esc(mod[1])}</h2><p>${esc(mod[4])}</p><div class="big-count">🪨 ${m ? m.count : 0} von ${need} Mondsteinen</div>${stoneBar(m, need)}
-        <p class="mute">Jede Entdeckung im Logbuch und jede Mission bringt eurer Klasse 1 Mondstein. Zusammen schafft ihr das!</p>`;
+      h = `<h2>🔒 ${esc(mod[1])}</h2><p>${esc(mod[4])}</p><p style="margin:10px 0 4px"><b>So viel Baumaterial braucht eure Klasse dafür:</b></p>${matBars(m, mod[3])}
+        <p class="mute">🔴 Posten bringen Mondgestein, 🟣 Hauptmissionen Sternenkristalle und 🔵 Nebenmissionen Metallteile. Zusammen schafft ihr das!</p>`;
     } else if (sel === "treff") {
       const mine = b.groups.find(g => g.id === b.mygroup);
       h = `<h2>🏠 Treffpunkt</h2><p class="mute">Hier trefft ihr euch und bildet Gruppen.</p>
@@ -950,7 +1009,7 @@
     } else if (sel === "werk") {
       h = `<h2>🛠️ Werkstatt</h2><p>${esc(mod[4])}</p><div class="riddle"><p>✨ Mond-Silber-Anzug</p><p>✨ Mondgold-Visier</p><p>✨ Mondbasis-Abzeichen 🌕</p></div><button class="btn primary block" data-q>👕 Zum Quartier</button>`;
     } else if (sel === "tank") {
-      const done = S.prog["basis/tanken-" + today()] > 0, fill = m ? Math.min(100, Math.round(m.count / m.goal * 100)) : 0;
+      const done = S.prog["basis/tanken-" + today()] > 0, fill = Math.round(matFrac(m) * 100);
       h = `<h2>⛽ Treibstofflager</h2><p>${esc(mod[4])}</p>
         <div class="tanks"><div class="tk o2"><i style="height:${fill}%"></i><b>Sauerstoff</b></div><div class="tk h2"><i style="height:${fill}%"></i><b>Wasserstoff</b></div></div>
         <p class="mute">Die Tanks sind zu <b>${fill} %</b> voll. Bei 100 % reicht der Treibstoff für die Startrampe!</p>
@@ -1198,7 +1257,7 @@
         const first = !jumpDone();
         try { const st = await S.be.award(S.token, "mission", "sprung", 6, { name: "Nebenmission: Sprung-Labor" }); S.prog["mission/sprung"] = st; } catch (e) { toast(e.message); }
         refreshMe(); checkRank(); checkClass();
-        C.innerHTML = `<p class="lab-q">🏆 <b>Sprung-Test bestanden!</b>${first ? " +6 ⭐ und 1 Mondstein für eure Klasse." : ""}</p><p class="mute">Merke: <b>Starke Schwerkraft</b> → du springst wenig hoch. <b>Schwache Schwerkraft</b> → du springst hoch.</p><button class="btn primary big block" data-end>Fertig ✓</button>`;
+        C.innerHTML = `<p class="lab-q">🏆 <b>Sprung-Test bestanden!</b>${first ? " +6 ⭐ und 1 🔩 Metallteil für eure Mondbasis." : ""}</p><p class="mute">Merke: <b>Starke Schwerkraft</b> → du springst wenig hoch. <b>Schwache Schwerkraft</b> → du springst hoch.</p><button class="btn primary big block" data-end>Fertig ✓</button>`;
         $("[data-end]", C).onclick = () => { speakStop(); el.remove(); };
       });
     }
@@ -1239,9 +1298,9 @@
       try { K = await S.be.lpKids(c.id); [groups, res, on] = await Promise.all([S.be.lpGroups(c.id), S.be.lpRes(c.id), S.be.lpPresence(K.map(k => k.id))]); }
       catch (e) { $("#wright", el).innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
       const set = c.settings || {}, online = new Set(on), name = id => (K.find(k => k.id === id) || {}).first_name || "?";
-      const count = K.reduce((n, k) => n + k.progress.filter(p => STONE_MODS.includes(p.module_id)).length, 0), goal = +set.goal || 300, m = { count, goal };
+      const count = K.reduce((n, k) => n + k.progress.filter(p => STONE_MODS.includes(p.module_id)).length, 0), goal = +set.goal || 300, m = { count, goal, mats: window.AL_MATS(K.flatMap(k => k.progress)) };
       const m1 = K.filter(k => k.progress.some(p => p.module_id === "mission" && p.activity_id === "erde1")), built = !!set.baseForce || (K.length > 0 && m1.length >= K.length);
-      const U = moonUnlocked(m), next = D.MOON.find(x => x[3] > 0 && count < Math.ceil(goal * x[3]));
+      const U = moonUnlocked(m), next = D.MOON.find(x => x[3] > 0 && !matsOk(m, x[3]));
       const present = K.filter(k => online.has(k.id)).map(k => ({ id: k.id, first_name: k.first_name, avatar: k.extras.avatar || null }));
       $("#wt", el).textContent = new Date().toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       const k2 = JSON.stringify([built, [...U], present.map(p => p.id)]);
@@ -1250,10 +1309,9 @@
       $("#wprog", el).innerHTML = !built ? `<div class="w-big">🚧 Mission 1: <b>${m1.length} von ${K.length}</b> Kindern geschafft</div>
           <div class="w-bar"><i style="width:${K.length ? m1.length / K.length * 100 : 0}%"></i></div>
           <p class="w-sub">${K.length - m1.length ? `Noch nicht fertig: ${K.filter(k => !m1.includes(k)).map(k => esc(k.first_name)).join(", ")}` : ""}<br>Wenn alle fertig sind, wird der <b>Treffpunkt</b> gebaut.</p>`
-        : `<div class="w-big">🪨 <b>${count}</b> von ${goal} Mondsteinen</div>
-          <div class="w-bar">${D.MOON.filter(x => x[3] > 0).map(x => `<span class="w-mk${count >= Math.ceil(goal * x[3]) ? " ok" : ""}" style="left:${x[3] * 100}%"><em>${x[2]}</em><small>${esc(x[1])}</small></span>`).join("")}<i style="width:${pct}%"></i></div>
-          <p class="w-next">${next ? `Noch <b>${Math.ceil(goal * next[3]) - count} Mondsteine</b> bis zum nächsten Bauabschnitt: ${next[2]} <b>${esc(next[1])}</b>` : "🎉 Die ganze Mondbasis ist gebaut!"}</p>
-          <p class="w-sub">Jede Entdeckung, jede Mission und jeder Posten bringt 1 Mondstein.</p>`;
+        : `<div class="w-big">🧱 Baumaterial der Klasse <span class="matps">${matPills(m)}</span></div>
+          ${next ? `<p class="w-next">Nächster Bauabschnitt: ${next[2]} <b>${esc(next[1])}</b></p>${matBars(m, next[3])}` : `<p class="w-next">🎉 Die ganze Mondbasis ist gebaut!</p>`}
+          <p class="w-sub">🔴 Posten → Mondgestein · 🟣 Hauptmissionen → Sternenkristalle · 🔵 Nebenmissionen → Metallteile</p>`;
       const P = set.posten || [], recent = r => r.status !== "fertig" || Date.now() - new Date(r.updated_at || r.created_at).getTime() < 12 * 3600e3;
       const kids = ids => ids.map(id => `<span class="w-kid${online.has(id) ? " on" : ""}">${esc(name(id))}</span>`).join("");
       $("#wright", el).innerHTML = `<h2>🎯 Posten</h2>
@@ -1292,11 +1350,11 @@
     lpBase(c, K);
     LP.timer = setInterval(() => { if ($("#lpbase") && LP.cls === c) lpBase(c, LP.kids, true); else clearInterval(LP.timer); }, 15000);
     { const set = c.settings || {}, goal = +set.goal || 300, cnt = K.reduce((a, k) => a + k.progress.filter(p => ["entdeckt", "mission", "posten"].includes(p.module_id)).length, 0);
-      $("#lpm").innerHTML = `${missionBox({ count: cnt, goal }, false)}
-        <div class="row"><label class="f" style="margin:0">Ziel (Mondsteine der ganzen Klasse) <input class="input" id="goal" type="number" min="10" max="5000" value="${goal}" style="width:140px;display:inline-block;margin-left:8px"></label>
+      $("#lpm").innerHTML = `${missionBox({ count: cnt, goal, mats: window.AL_MATS(K.flatMap(k => k.progress)) }, false)}
+        <div class="row"><label class="f" style="margin:0">Ziel (Grösse der Mondbasis: Material der ganzen Klasse) <input class="input" id="goal" type="number" min="10" max="5000" value="${goal}" style="width:140px;display:inline-block;margin-left:8px"></label>
         <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="soff" ${set.soundOff ? "checked" : ""}> Ton für die ganze Klasse ausschalten</label>
         <button class="btn small primary" id="savSet">Speichern</button></div>
-        <p class="mute" style="font-size:13.5px">Jede Entdeckung, Mission 1 und jede abgeschlossene Posten-Mission bringt 1 Mondstein. Es gibt ${DISC.length} Objekte zu entdecken – bei ${K.length} Kindern also über ${DISC.length * K.length} Mondsteine.</p>`;
+        <p class="mute" style="font-size:13.5px">Für die ganze Mondbasis braucht die Klasse ${D.MATS.map(([k, n, ic, from]) => `${ic} ${Math.ceil(goal * D.MATS.find(x => x[0] === k)[5])} ${n} (aus ${from})`).join(", ")}. Jede Entdeckung und Mission 1 bringt 1 Sternenkristall, jede Nebenmission 1 Metallteil, jeder abgeschlossene Posten 1 Mondgestein pro Kind. Es gibt ${DISC.length} Objekte zu entdecken.</p>`;
       $("#savSet").onclick = async () => { const ns = Object.assign({}, c.settings || {}, { goal: Math.max(10, Math.min(5000, +$("#goal").value || 300)), soundOff: $("#soff").checked }); try { await S.be.lpSaveSettings(c.id, ns); c.settings = ns; toast("Gespeichert."); lpClass(); } catch (e) { toast(e.message); } };
     }
     if (!K.length) { $("#lpb").innerHTML = `<div class="box"><p>Noch keine Kinder. Tipp auf «Kinder eintragen».</p></div>`; return; }
@@ -1312,12 +1370,13 @@
     $("#lpb").innerHTML = `<table class="kids"><thead><tr><th>Kind</th><th>Emoji-Passwort</th><th>Rang</th><th>⭐</th><th>Entdeckt</th><th>Mission 1</th><th>Zuletzt aktiv</th><th></th></tr></thead><tbody>
       ${K.map(k => { const a = (k.extras || {}).avatar; const t = st(k); let r = D.RANKS[0][1]; D.RANKS.forEach(x => { if (t >= x[0]) r = x[1]; });
         return `<tr><td><span class="kn"><span class="face">${a ? A.head(a, (k.extras || {}).outfit || {}) : "👩‍🚀"}</span>${esc(k.first_name)}</span></td><td class="pinv">${pinPics(k.pin)}</td><td>${a ? esc(r) : `<span class="mute">noch nicht gestartet</span>`}</td><td>${t}</td><td>${disc(k)} / ${DISC.length}</td><td>${k.progress.some(p => p.module_id === "mission" && p.activity_id === "erde1") ? "✅" : "–"}</td><td>${last(k)}</td>
-        <td style="white-space:nowrap"><button class="btn small" data-k="${k.id}" data-a="pin" title="Neues Emoji-Passwort">🔄</button> <button class="btn small" data-k="${k.id}" data-a="ren" title="Umbenennen">✏️</button> <button class="btn small" data-k="${k.id}" data-a="reset" title="Account zurücksetzen (alles von vorne)">♻️</button> <button class="btn small danger" data-k="${k.id}" data-a="del" title="Löschen">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
+        <td style="white-space:nowrap"><button class="btn small" data-k="${k.id}" data-a="pin" title="Neues Emoji-Passwort">🔄</button> <button class="btn small" data-k="${k.id}" data-a="ren" title="Umbenennen">✏️</button> <button class="btn small" data-k="${k.id}" data-a="gift" title="Sterne und Baumaterial geben">🎁</button> <button class="btn small" data-k="${k.id}" data-a="reset" title="Account zurücksetzen (alles von vorne)">♻️</button> <button class="btn small danger" data-k="${k.id}" data-a="del" title="Löschen">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
     $$("[data-a]").forEach(b => b.onclick = async () => {
       const k = K.find(x => x.id === b.dataset.k), a = b.dataset.a;
       try {
         if (a === "pin") { if (!confirm(`${k.first_name} bekommt ein neues Emoji-Passwort. Die alte Login-Karte gilt dann nicht mehr.`)) return; await S.be.lpNewPin(k.id); }
         if (a === "ren") { const n = prompt("Neuer Name:", k.first_name); if (!n) return; await S.be.lpRenameKid(k.id, n); }
+        if (a === "gift") { giftDlg(k, c, K); return; }
         if (a === "reset") { if (!confirm(`Account von ${k.first_name} komplett zurücksetzen?\n\nSterne, Entdeckungen, Missionen, Figur und Gruppe werden gelöscht. Name und Emoji-Passwort bleiben.`)) return; await S.be.lpResetKid(k.id); toast(`${k.first_name} startet wieder von vorne.`); }
         if (a === "del") { if (!confirm(`${k.first_name} mit allem Fortschritt löschen?`)) return; await S.be.lpDeleteKid(k.id); }
         lpClass();
@@ -1341,6 +1400,7 @@
     box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">🌙 Mondbasis der Klasse</h3><button class="btn primary" id="wandBtn" style="margin-left:auto">📺 Auf der Wandtafel zeigen</button></div>
       <p>Mission 1 geschafft: <b>${done.length} von ${K.length}</b> ${missing.length ? `<span class="mute">– noch nicht: ${missing.map(k => esc(k.first_name)).join(", ")}</span>` : ""}</p>
       <p>${built ? "✅ <b>Das Grundmodul «Treffpunkt» steht.</b>" : "🚧 Das Grundmodul wird gebaut, sobald alle Mission 1 geschafft haben."}</p>
+      ${(() => { const mm = { mats: window.AL_MATS(K.flatMap(k => k.progress || [])), goal: set.goal }; return `<div><b>🧱 Baumaterial der Klasse</b> ${matPills(mm)}</div>`; })()}
       <div class="row"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="bforce" ${set.baseForce ? "checked" : ""}> Grundmodul sofort bauen (auch wenn noch nicht alle fertig sind)</label></div>
       <div class="row"><label class="f" style="margin:0">Max. Kinder pro Gruppe <input class="input" id="gmax" type="number" min="2" max="10" value="${+set.groupMax || 4}" style="width:90px;display:inline-block;margin-left:8px"></label>
         <span class="codebox">🔑 Freigabe-Code: <b>${esc(set.code)}</b></span><button class="btn small" id="newcode">Neuer Code</button><button class="btn small primary" id="savBase">Speichern</button></div>

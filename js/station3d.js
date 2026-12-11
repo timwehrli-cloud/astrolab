@@ -62,10 +62,25 @@
     /* Erde, Wolken, Atmosphäre, Mond */
     const TL = new T.TextureLoader(), tex = f => { const t = TL.load("tex/" + f); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
     const earthG = new T.Group(); earthG.position.set(0, -520, -120); scene.add(earthG);
-    const earth = new T.Mesh(new T.SphereGeometry(460, 96, 64), new T.MeshStandardMaterial({ map: tex("2k_earth_daymap.jpg"), roughness: .85, metalness: 0 }));
+    /* Erde mit eigenem Shader: Ozeane glänzen in der Sonne, weiche Tag-Nacht-Grenze, blauer Dunst am Rand */
+    const dayT = TL.load("tex/2k_earth_daymap.jpg"); dayT.anisotropy = 8;
+    const earth = new T.Mesh(new T.SphereGeometry(460, 160, 120), new T.ShaderMaterial({
+      uniforms: { map: { value: dayT }, sun: { value: sunDir.clone() } },
+      vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vP; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
+      fragmentShader: `uniform sampler2D map; uniform vec3 sun; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+        void main(){ vec3 col = texture2D(map, vUv).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(sun);
+          float ocean = smoothstep(0.02, 0.14, col.b - max(col.r, col.g) * 0.9);
+          float d = dot(N, L), day = smoothstep(-0.12, 0.28, d);
+          vec3 lit = col * (0.18 + 1.05 * max(d, 0.0));
+          float spec = pow(max(dot(N, normalize(L + V)), 0.0), 70.0) * ocean * day;
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+          vec3 night = col * 0.035 + vec3(0.0, 0.012, 0.035);
+          vec3 c = mix(night, lit, day) + spec * vec3(1.0, 0.95, 0.82) * 0.9 + vec3(0.32, 0.58, 1.0) * fres * (0.15 + 0.85 * day) * 0.9;
+          gl_FragColor = vec4(c, 1.0); }`
+    }));
     earth.rotation.set(.35, 2.2, .2); earthG.add(earth);
     const cloudT = TL.load("tex/2k_earth_clouds.jpg");
-    const clouds = new T.Mesh(new T.SphereGeometry(463, 96, 64), new T.MeshStandardMaterial({ color: 0xffffff, alphaMap: cloudT, transparent: true, opacity: .9, depthWrite: false }));
+    const clouds = new T.Mesh(new T.SphereGeometry(463, 128, 96), new T.MeshStandardMaterial({ color: 0xffffff, alphaMap: cloudT, transparent: true, opacity: .95, depthWrite: false, roughness: 1 }));
     clouds.rotation.copy(earth.rotation); earthG.add(clouds);
     const atm = new T.Mesh(new T.SphereGeometry(478, 96, 64), new T.ShaderMaterial({
       uniforms: { c: { value: new T.Color(0x4fa3ff) } }, side: T.BackSide, transparent: true, blending: T.AdditiveBlending, depthWrite: false,

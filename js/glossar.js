@@ -272,13 +272,16 @@ window.AL_GLOSSAR = {
   ],
   "t": "Eine Mission ist ein wichtiger Auftrag mit einem Ziel. Man arbeitet daran, bis man das Ziel erreicht hat."
  },
- "mondstein": {
+ "baumaterial": {
   "w": [
-   "Mondstein",
-   "Mondsteine",
-   "Mondsteinen"
+   "Baumaterial",
+   "Mondgestein",
+   "Sternenkristalle",
+   "Sternenkristall",
+   "Metallteile",
+   "Metallteil"
   ],
-  "t": "Mondsteine sammelt eure ganze Klasse gemeinsam. Für jede Entdeckung, jede Mission und jeden Posten gibt es einen. Damit wird eure Mondbasis ausgebaut."
+  "t": "Für die Mondbasis braucht eure Klasse drei Baumaterialien: Mondgestein gibt es für Posten im Schulzimmer, Sternenkristalle für Hauptmissionen und Entdeckungen, Metallteile für Nebenmissionen. Sterne sind dagegen für deine Raumstation und deine Kleider."
  },
  "superhaufen": {
   "w": [

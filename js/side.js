@@ -22,7 +22,7 @@
       async finish(msg) {
         const first = !api.done(m.id), st = await api.award(m.id, m.stars);
         api.sound("fanfare");
-        this.ctl.innerHTML = `<p class="lab-q">🏆 <b>${api.esc(m.title)} geschafft!</b>${first && st ? ` +${m.stars} ⭐ und 1 Mondstein für eure Klasse.` : ""}</p>${msg ? `<p class="mute">${msg}</p>` : ""}<button class="btn primary big block" data-end>Fertig ✓</button>`;
+        this.ctl.innerHTML = `<p class="lab-q">🏆 <b>${api.esc(m.title)} geschafft!</b>${first && st ? ` +${m.stars} ⭐ und 1 🔩 Metallteil für eure Mondbasis.` : ""}</p>${msg ? `<p class="mute">${msg}</p>` : ""}<button class="btn primary big block" data-end>Fertig ✓</button>`;
         $("[data-end]", this.ctl).onclick = close;
       }
     };

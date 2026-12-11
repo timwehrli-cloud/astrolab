@@ -101,7 +101,7 @@
       const ids = kids.map(k => k.id);
       if (!ids.length) return [];
       const [prog, ext] = await Promise.all([
-        this.q(this.sb.from("progress").select("student_id,module_id,activity_id,stars,updated_at").in("student_id", ids)),
+        this.q(this.sb.from("progress").select("student_id,module_id,activity_id,stars,updated_at,data").in("student_id", ids)),
         this.q(this.sb.from("extras").select("student_id,data,updated_at").in("student_id", ids))
       ]);
       return kids.map(k => ({ ...k, progress: prog.filter(p => p.student_id === k.id), extras: (ext.find(e => e.student_id === k.id) || {}).data || {} }));
@@ -113,6 +113,7 @@
     lpNewPin(id) { return this.q(this.sb.from("students").update({ pin: randPin(), fails: 0, locked_until: null }).eq("id", id)); }
     lpRenameKid(id, name) { return this.q(this.sb.from("students").update({ first_name: cleanName(name) }).eq("id", id)); }
     lpResetKid(id) { return this.rpc("lp_kid_reset", { p_student: id }); }
+    lpGift(id, stars, mats) { return this.rpc("lp_kid_gift", { p_student: id, p_stars: stars, p_mats: mats }); }
   }
 
   /* ================================================================= Demo (localStorage) */
@@ -153,7 +154,9 @@
     async logout(token) { delete this.db.sessions[token]; this.save(); }
     async reset(token) { const s = this.kid(token); await this.lpResetKid(s.id); return this.wait(); }
     async classMission(token) { const s = this.kid(token), c = this.db.classes.find(c => c.id === s.class_id), ids = new Set(this.db.students.filter(x => x.class_id === s.class_id).map(x => x.id));
-      return this.wait({ count: this.db.progress.filter(p => ids.has(p.student_id) && ["entdeckt", "mission", "posten"].includes(p.module_id)).length, goal: +((c.settings || {}).goal) || 300, kids: ids.size, mine: this.db.progress.filter(p => p.student_id === s.id && p.module_id === "entdeckt").length }); }
+      const pr = this.db.progress.filter(p => ids.has(p.student_id));
+      return this.wait({ count: pr.filter(p => ["entdeckt", "mission", "posten"].includes(p.module_id)).length, goal: +((c.settings || {}).goal) || 300, kids: ids.size, mine: this.db.progress.filter(p => p.student_id === s.id && p.module_id === "entdeckt").length, mats: window.AL_MATS(pr) }); }
+    async lpGift(id, stars, mats) { this.db.progress.push({ student_id: id, module_id: "lp", activity_id: "geschenk-" + Date.now(), stars: Math.max(0, Math.min(10000, stars | 0)), data: { mats }, updated_at: new Date().toISOString() }); this.save(); return this.wait(); }
     async lpSaveSettings(id, settings) { this.db.classes.find(c => c.id === id).settings = settings; this.save(); }
     /* Mondbasis (Demo) */
     dbB() { const d = this.db; d.groups = d.groups || []; d.gm = d.gm || {}; d.pres = d.pres || {}; d.res = d.res || []; return d; }

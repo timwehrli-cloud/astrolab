@@ -987,3 +987,33 @@ button.grp-pill { cursor: pointer; font: inherit; font-weight: 800; }
 .m3-tag.off { border-style: dashed; opacity: .85; background: rgba(6,20,32,.75); }
 .m3-tag:hover, .m3-tag:focus-visible { background: #5EEAD4; color: #04131C; }
 @media (max-width: 700px) { .m3-tag { font-size: 14px; padding: 6px 11px; } }
+/* Baumaterial der Mondbasis */
+.matps { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.matp { font-weight: 800; font-size: 15px; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); white-space: nowrap; }
+.mats { display: grid; gap: 8px; margin: 8px 0; }
+.matr { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-left: 5px solid var(--cc); background: var(--cb); }
+.matr .mi { font-size: 26px; }
+.matr .mt { flex: 1; min-width: 0; }
+.matr .mt b { font-size: 15px; } .matr .mt small { display: inline; margin-left: 6px; font-size: 12.5px; opacity: .8; }
+.matr .mb { height: 10px; background: rgba(0,0,0,.35); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+.matr .mb i { display: block; height: 100%; background: var(--cc); }
+.matr .mn { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.matr.ok .mn { color: #86EFAC; }
+/* Logbuch-Popup */
+.lbpop .sheet { max-width: 560px; }
+.lbp-h { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.lbp-h .ball { width: 76px; height: 76px; border-radius: 50%; flex: none; }
+.lbp-f { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 10px 0; font-size: 16px; }
+.lbp-f dt { opacity: .75; } .lbp-f dd { margin: 0; font-weight: 700; }
+.lbp-wow { background: rgba(94,234,212,.12); border-left: 4px solid #5EEAD4; padding: 8px 12px; }
+/* Landeanflug zur Mondbasis */
+.landing { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(2,6,16,0) 0%, rgba(2,6,16,0) 100%); transition: background .6s ease; }
+.landing .ld-in { display: grid; justify-items: center; gap: 10px; opacity: 0; transform: scale(.9); transition: opacity .5s, transform .5s; color: #CFFAF4; text-align: center; }
+.landing.on { pointer-events: auto; background: radial-gradient(circle at 50% 50%, rgba(8,22,34,.96) 0%, #02040C 70%); }
+.landing.on .ld-in { opacity: 1; transform: scale(1); }
+.landing.off { background: rgba(2,4,12,0); transition: background .6s; } .landing.off .ld-in { opacity: 0; }
+.landing b { font-size: clamp(22px, 3.2vw, 34px); } .landing small { opacity: .75; font-size: 16px; }
+.ld-ring { width: 90px; height: 90px; border-radius: 50%; border: 4px solid rgba(94,234,212,.25); border-top-color: #5EEAD4; animation: ldspin 1s linear infinite; box-shadow: 0 0 30px rgba(94,234,212,.35); }
+@keyframes ldspin { to { transform: rotate(360deg); } }
+.lbp-h h2 { line-height: 1.15; }
+.lbp-k { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(94,234,212,.45); background: rgba(94,234,212,.1); color: #CFFAF4; font-size: 14px; }
