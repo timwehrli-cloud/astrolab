@@ -161,7 +161,10 @@
     station.rotation.y = -.25;
     /* Schilder (HTML) über den Modulen */
     const TAGS = [["quarters", "🛏️ Quartier", new T.Vector3(-11, 3.6, 0)], ["missions", "🎯 Missionen", new T.Vector3(0, -7.6, 0)], ["log", "📖 Logbuch", new T.Vector3(11, 3.6, 0)]];
-    const tagEls = TAGS.map(([tab, txt]) => { const b = document.createElement("button"); b.type = "button"; b.className = "st3-tag"; b.textContent = txt; b.onclick = () => onTab(tab); host.appendChild(b); return b; });
+    /* angebaute Module bekommen ein eigenes Schild: Antippen zeigt, was das Modul kann */
+    const MODTAG = { antenne: ["📡 Funkantenne", [-7, TY + 8.5, 0]], garten: ["🌱 Gewächshaus", [-11, -8.4, 0]], solar: ["🔆 Turbo", [-18, -4.5, 0]], obs: ["🔭 Observatorium", [21.5, 8.5, 0]], dock: ["🚀 Andockstation", [13, -9.6, 0]] };
+    for (const k of Object.keys(MODTAG)) if (mods.has(k)) TAGS.push(["mod:" + k, MODTAG[k][0], new T.Vector3(...MODTAG[k][1])]);
+    const tagEls = TAGS.map(([tab, txt]) => { const b = document.createElement("button"); b.type = "button"; b.className = "st3-tag" + (tab.startsWith("mod:") ? " mod" : ""); b.textContent = txt; b.onclick = () => onTab(tab); host.appendChild(b); return b; });
     const ui = document.createElement("div"); ui.className = "st3-ui";
     ui.innerHTML = `<button type="button" data-z="in" aria-label="Näher heran">＋</button><button type="button" data-z="out" aria-label="Weiter weg">－</button><button type="button" data-z="reset" aria-label="Zurück zur Startansicht">⟲</button>`;
     host.appendChild(ui);

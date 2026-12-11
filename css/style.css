@@ -1017,3 +1017,33 @@ button.grp-pill { cursor: pointer; font: inherit; font-weight: 800; }
 @keyframes ldspin { to { transform: rotate(360deg); } }
 .lbp-h h2 { line-height: 1.15; }
 .lbp-k { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(94,234,212,.45); background: rgba(94,234,212,.1); color: #CFFAF4; font-size: 14px; }
+/* ---------- Stationsmodule mit Nutzen (Bordcomputer) ---------- */
+.pstate.on { background: rgba(94,234,212,.14); color: #99F6E4; }
+.kosmo-quiz .btn.wrong { background: #7F1D1D; border-color: #F87171; }
+.bdot { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #FFD54A; color: #1A1A2E; font-size: 14px; margin-left: 6px; animation: bdp 1.4s ease-in-out infinite; }
+@keyframes bdp { 50% { transform: scale(1.15); } }
+.sheet.bord { max-width: 620px; }
+.bord-l { display: grid; gap: 8px; margin-top: 10px; }
+.bord-m { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: inherit; cursor: pointer; }
+.bord-m:hover { border-color: rgba(94,234,212,.5); }
+.bord-m.own { border-color: rgba(94,234,212,.45); background: rgba(94,234,212,.08); }
+.bm-ic { width: 48px; height: 48px; flex: none; display: grid; place-items: center; font-size: 28px; border-radius: 12px; background: #0F1648; }
+.bm-ic.big { width: 64px; height: 64px; font-size: 38px; }
+.bm-t { flex: 1; display: grid; gap: 2px; } .bm-t small { opacity: .8; line-height: 1.3; }
+.bm-s { flex: none; font-weight: 800; font-size: 14px; color: #99F6E4; } .bord-m:not(.own) .bm-s { color: #FFD54A; }
+.bm-new { font-style: normal; font-size: 11px; background: #FFD54A; color: #1A1A2E; padding: 1px 6px; border-radius: 6px; vertical-align: middle; }
+.sheet.modd { max-width: 520px; }
+.modd-h { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.modd-use { background: rgba(255,213,74,.1); border: 1px solid rgba(255,213,74,.35); border-radius: 12px; padding: 8px 12px; margin: 8px 0 10px; }
+.modd-use p { margin: 4px 0 0; }
+.funk { background: #06121C; border: 1px solid rgba(94,234,212,.4); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-family: inherit; }
+.funk-h { margin: 0 0 4px; font: 700 12px/1 ui-monospace, monospace; letter-spacing: 2px; color: #5EEAD4; }
+.st3-tag.mod { border-color: rgba(255,213,74,.7); }
+.goto-list .spy { display: grid; gap: 6px; padding: 8px; margin: 2px 2px 6px; border-radius: 12px; background: rgba(94,234,212,.1); border: 1px solid rgba(94,234,212,.35); font-size: 14px; }
+.goto-list .spy .btn { width: 100%; justify-content: center; }
+.goto-list .nwc { font-size: 11px; background: #FFD54A; color: #1A1A2E; padding: 1px 6px; border-radius: 6px; letter-spacing: 0; }
+.goto-list button.nw { background: rgba(255,213,74,.07); }
+.goto-list .nwb { margin-left: auto; font-size: 12px; color: #FFD54A; }
+.rq-dots { display: flex; gap: 8px; margin: 4px 0 10px; } .rq-dots i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.15); }
+.rq-dots i.c { background: #FFD54A; } .rq-dots i.y { background: #3DDC97; } .rq-dots i.n { background: #F87171; }
+.sheet.bord, .sheet.modd { max-height: calc(100vh - 32px); overflow: auto; }

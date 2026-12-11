@@ -462,7 +462,7 @@
       flyTo(target, L.w, dur);
     }
     /* Reise: Zündung → hinaus → hinüber → hinein (gibt true zurück, wenn eine Reise startet) */
-    let trip = null, shake = 0, warp = 0;
+    let trip = null, shake = 0, warp = 0, turbo = 1;   /* turbo < 1: Solarflügel machen die Reise schneller */
     const STREAKS = Array.from({ length: 110 }, () => ({ a: Math.random() * TAU, r: Math.random(), s: .6 + Math.random() * .9, w: .6 + Math.random() * 1.4 }));
     function focus(id, zoom) {
       const o = D.byId(id); if (!o) return false;
@@ -484,9 +484,9 @@
     function stepTrip(now) {
       if (!trip) { shake *= .9; warp *= .92; return; }
       const el = now - trip.t0;
-      if (trip.stage === 0) { shake = 3.5 * Math.min(1, el / 300); warp = Math.min(.25, el / 3000); if (el > 1000) { trip.stage = 1; follow = null; flyTo(trip.origin, Math.pow(10, trip.zMid), 1900, true); opts.onTrip && opts.onTrip({ phase: "cruise", id: trip.id }); } }
-      else if (trip.stage === 1) { shake *= .94; warp = Math.min(.8, warp + .03); if (!anim) { trip.stage = 15; flyTo(trip.tgt, Math.pow(10, trip.zMid), 1400); } }
-      else if (trip.stage === 15) { warp = Math.min(1, warp + .04); if (!anim) { trip.stage = 2; flyTo(trip.tgt, trip.w, 2600, true); opts.onTrip && opts.onTrip({ phase: "approach", id: trip.id }); } }
+      if (trip.stage === 0) { shake = 3.5 * Math.min(1, el / 300); warp = Math.min(.25, el / 3000); if (el > 1000 * turbo) { trip.stage = 1; follow = null; flyTo(trip.origin, Math.pow(10, trip.zMid), 1900 * turbo, true); opts.onTrip && opts.onTrip({ phase: "cruise", id: trip.id }); } }
+      else if (trip.stage === 1) { shake *= .94; warp = Math.min(.8, warp + .03); if (!anim) { trip.stage = 15; flyTo(trip.tgt, Math.pow(10, trip.zMid), 1400 * turbo); } }
+      else if (trip.stage === 15) { warp = Math.min(1, warp + .04); if (!anim) { trip.stage = 2; flyTo(trip.tgt, trip.w, 2600 * turbo, true); opts.onTrip && opts.onTrip({ phase: "approach", id: trip.id }); } }
       else if (trip.stage === 2) { const p = anim ? clamp((now - anim.t0) / anim.dur, 0, 1) : 1; warp = Math.max(0, 1 - p * 1.4); shake = p > .7 ? 1.6 * (1 - p) * 3 : 0; if (!anim) { follow = trip.fol; const id = trip.id; trip = null; opts.onTrip && opts.onTrip({ phase: "arrive", id }); } }
     }
 
@@ -771,6 +771,7 @@
       select(id) { sel = id; },
       screen: screenOf,
       setShift(px) { oxT = px; },
+      setTurbo(f) { turbo = f || 1; },
       unselect() { sel = null; },
       setZ(z) { anim = null; setViewW(Math.pow(10, clamp(z, Z_MIN, Z_MAX))); },
       zoomBy(f) { zoomAt(W / 2 + ox, H / 2, f); },
