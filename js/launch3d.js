@@ -257,7 +257,14 @@
     const cTex = cloudTex(T), cloudsA = [];
     for (let i = 0; i < 46; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: cTex, transparent: true, depthWrite: false, opacity: .3 + Math.random() * .3, color: 0xfff4ec, fog: false }));
       const w = 90 + Math.random() * 160; s.scale.set(w, w * .5, 1); const a = Math.random() * 6.283, d = 70 + Math.random() * 260; s.position.set(Math.cos(a) * d, 260 + Math.random() * 260, Math.sin(a) * d); if (Math.hypot(s.position.x - 26, s.position.z - 62) < 70) s.position.z -= 150; A.add(s); cloudsA.push(s); }
-    const machRing = new T.Mesh(new T.CylinderGeometry(5, 3.2, 8, 32, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, fog: false })); A.add(machRing);
+    /* Dampfkegel beim Überschallflug: liegt eng am oberen Teil der Rakete (vorne schmal)
+       und weitet sich nach hinten, also nach unten. Vorne dicht, hinten löst er sich auf. */
+    const vaporTex = (() => { const [c, g] = canvas(64, 256), gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(.12, "rgba(255,255,255,.7)"); gr.addColorStop(.55, "rgba(255,255,255,.22)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 256); return new T.CanvasTexture(c); })();
+    const MACH_TOP = Y(250), MACH_H = 12;
+    const machGeo = new T.CylinderGeometry(2.35, 7, MACH_H, 48, 1, true); machGeo.translate(0, -MACH_H / 2, 0);   /* Ursprung = vorderer, schmaler Rand */
+    const machRing = new T.Mesh(machGeo, new T.MeshBasicMaterial({ map: vaporTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, fog: false })); A.add(machRing);
     const smoke = Particles(T, 520, soft, false); A.add(smoke.obj);
     A.add(rocket); rocket.position.y = 1.6;
 
@@ -349,7 +356,7 @@
         smoke.step(dt);
         // Überschallknall: Dampfkragen um die Rakete
         const mk = t > 16.3 && t < 17.8 ? Math.sin(seg(t, 16.3, 17.8) * Math.PI) : 0;
-        machRing.material.opacity = .45 * mk; machRing.position.set(0, ry + 30, 0); machRing.scale.set(1 + mk * .4, 1, 1 + mk * .4);
+        machRing.visible = mk > 0; machRing.material.opacity = .95 * mk * (.9 + Rnd() * .1); machRing.position.set(0, ry + MACH_TOP, 0); machRing.scale.set(1 + mk * .25, .7 + mk * .5, 1 + mk * .25);
         // Bildunterschrift beim Fenster
         capEl.textContent = zWin > .9 && t < 4.6 ? "Das bist du – in der Kapsel ganz oben!" : ""; capEl.style.opacity = zWin > .9 && t < 4.6 ? 1 : 0;
         // Texte, Countdown, Geräusche
