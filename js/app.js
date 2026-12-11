@@ -884,7 +884,7 @@
     const upd = async () => { try { const b = await S.be.base(S.token); S.base = b; if ($("#mcenter")) draw(b); else clearInterval(tm); } catch (e) { } };
     upd(); tm = setInterval(upd, 6000);
   }
-  function closeMoon() { const c = $("#mcenter"); if (c) c.remove(); if (!MB) return; clearInterval(MB.timer); clearInterval(MB.ping); MB.el.remove(); MB = null; refreshMe(); }
+  function closeMoon() { const c = $("#mcenter"); if (c) c.remove(); if (!MB) return; clearInterval(MB.timer); clearInterval(MB.ping); if (MB.m3) { try { MB.m3.dispose(); } catch (e) { } } MB.el.remove(); MB = null; refreshMe(); }
   async function refreshMoon(force) {
     if (!MB) return;
     let b, m;
@@ -896,8 +896,16 @@
     const key = JSON.stringify([built, [...U], b.present.map(p => p.id + JSON.stringify(p.avatar || {}))]);
     if (force || key !== MB.key) {
       MB.key = key;
-      $("#mmap").innerHTML = window.AL_MOON.scene({ built, unlocked: U, present: b.present, className: S.me.class_name });
-      $$("#mmap [data-mod]").forEach(g => g.onclick = () => { window.AL_SOUND.play("blip"); MB.sel = g.dataset.mod; MB.pkey = ""; renderMoonPanel(); if (g.dataset.mod === "treff" && built) openCenter(); });
+      const o3 = { built, unlocked: U, present: b.present, className: S.me.class_name };
+      const pick = id => { if (!MB) return; window.AL_SOUND.play("blip"); MB.sel = id; MB.pkey = ""; renderMoonPanel(); if (id === "treff" && baseBuilt(S.base)) openCenter(); };
+      const svgDraw = () => { $("#mmap").innerHTML = window.AL_MOON.scene(o3); $$("#mmap [data-mod]").forEach(g => g.onclick = () => pick(g.dataset.mod)); };
+      if (MB.m3) MB.m3.update(o3);
+      else if (MB.m3p) MB.m3next = o3;
+      else if (!MB.no3d && window.AL_MOON3D && window.AL_MOON3D.webglOk()) {
+        const host = $("#mmap"); host.innerHTML = `<div class="moon3-view"><div class="st3-load">Mondbasis wird geladen …</div></div>`; const V3 = host.firstChild, mine = MB;
+        MB.m3p = window.AL_MOON3D.mount(V3, o3, pick).then(c => { if (MB !== mine || !V3.isConnected) { c.dispose(); return; } MB.m3 = c; MB.m3p = null; if (MB.m3next) { c.update(MB.m3next); MB.m3next = null; } })
+          .catch(() => { if (MB !== mine) return; MB.m3p = null; MB.no3d = true; svgDraw(); });
+      } else svgDraw();
     }
     if (!MB.busy) renderMoonPanel();
   }
@@ -967,7 +975,7 @@
       else { window.AL_SOUND.play("error"); x.classList.add("wrong"); $("#rfb").textContent = "Leider nicht. Versuch es nochmal!"; }
     });
     if (q("[data-q]")) q("[data-q]").onclick = () => { closeMoon(); openStation("quarters"); };
-    if (q("[data-launch]")) q("[data-launch]").onclick = () => { const r = $("#mmap .mrocket"); if (!r) return; window.AL_SOUND.play("launch"); r.classList.remove("fly"); void r.getBoundingClientRect(); r.classList.add("fly"); };
+    if (q("[data-launch]")) q("[data-launch]").onclick = () => { if (MB && MB.m3) { window.AL_SOUND.play("launch"); MB.m3.launch(); return; } const r = $("#mmap .mrocket"); if (!r) return; window.AL_SOUND.play("launch"); r.classList.remove("fly"); void r.getBoundingClientRect(); r.classList.add("fly"); };
   }
   const hashS = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
   function pickTeam(b) {

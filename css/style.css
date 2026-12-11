@@ -978,3 +978,12 @@ button.grp-pill { cursor: pointer; font: inherit; font-weight: 800; }
 .st3-ui button:hover { background: #5EEAD4; color: #04131C; }
 .st3-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; color: #CFFAF4; opacity: .7; font-size: 14px; pointer-events: none; white-space: nowrap; }
 @media (max-width: 700px) { .st3-hint { display: none; } .st3-tag { font-size: 16px; padding: 8px 14px; } }
+/* Mondbasis in 3D */
+.moon-map:has(.moon3-view) { display: block; }
+.moon3-view { position: relative; width: 100%; height: 100%; min-height: 360px; overflow: hidden; touch-action: none; }
+.moon3-view canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.m3-tag { position: absolute; left: 0; top: 0; z-index: 2; font-family: inherit; font-weight: 800; font-size: 17px; line-height: 1.1; color: #CFFAF4; background: rgba(6,28,44,.9); border: 2.5px solid #5EEAD4; border-radius: 999px; padding: 8px 15px; cursor: pointer; white-space: nowrap; transition: opacity .25s, background .15s; box-shadow: 0 0 14px rgba(94,234,212,.3); }
+.m3-tag small { font-size: 13px; color: #FDE68A; margin-left: 4px; }
+.m3-tag.off { border-style: dashed; opacity: .85; background: rgba(6,20,32,.75); }
+.m3-tag:hover, .m3-tag:focus-visible { background: #5EEAD4; color: #04131C; }
+@media (max-width: 700px) { .m3-tag { font-size: 14px; padding: 6px 11px; } }
