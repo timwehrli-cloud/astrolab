@@ -195,7 +195,7 @@
      4) Raketenstart
      ================================================================= */
   function viewLaunch() {
-    window.AL_LAUNCH.run(app, {
+    (window.AL_LAUNCH3D ? window.AL_LAUNCH3D.run : window.AL_LAUNCH.run)(app, {
       avatar: ex().avatar, outfit: ex().outfit, sound: n => window.AL_SOUND.play(n),
       onDone: () => { S.me.extras.seenLaunch = true; saveEx(); launchedNow = true; go("main"); S.solar && S.solar.intro(); toast("Willkommen im All! Tipp auf Planeten, um sie zu entdecken.", 4200); }
     });

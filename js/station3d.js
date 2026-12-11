@@ -36,60 +36,10 @@
     const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.scale.set(size, size, 1); return s;
   }
 
-  async function mount(host, o, onTab) {
-    if (!webglOk()) throw new Error("kein WebGL");
-    await loadLibs();
-    const T = window.THREE, mods = new Set((o && o.mods) || []);
-    host.innerHTML = `<div class="st3-load">Raumstation wird geladen …</div>`;
-    const R = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.outputEncoding = T.sRGBEncoding;
-    
-    host.innerHTML = ""; host.appendChild(R.domElement);
-    const scene = new T.Scene(); scene.background = new T.Color(0x01020a);
-    const cam = new T.PerspectiveCamera(40, 1, 2, 5000); cam.position.set(-22, 16, 62);
-    const ctl = new T.OrbitControls(cam, R.domElement);
-    Object.assign(ctl, { enableDamping: true, dampingFactor: .08, enablePan: false, minDistance: 22, maxDistance: 150, autoRotate: true, autoRotateSpeed: .35, rotateSpeed: .7, zoomSpeed: .8 });
-    ctl.target.set(0, 2, 0);
-    /* Licht: Sonne von oben links */
-    const sunDir = new T.Vector3(-.75, .5, .45).normalize();
-    const sun = new T.DirectionalLight(0xfff4e0, 1.55); sun.position.copy(sunDir).multiplyScalar(300); scene.add(sun);
-    scene.add(new T.HemisphereLight(0x8fb4ff, 0x0b1430, .35));
-    const earthLight = new T.DirectionalLight(0x6aa8ff, .35); earthLight.position.set(0, -1, 0); scene.add(earthLight);
-    const sunS = glowSprite(T, "rgba(255,240,200,.9)", 260); sunS.position.copy(sunDir).multiplyScalar(1500); scene.add(sunS);
-    /* Sterne */
-    { const n = 2200, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, t = Math.random() * 6.283, r = 2200; p[i * 3] = r * Math.sqrt(1 - u * u) * Math.cos(t); p[i * 3 + 1] = r * u; p[i * 3 + 2] = r * Math.sqrt(1 - u * u) * Math.sin(t); }
-      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); scene.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false }))); }
-    /* Erde, Wolken, Atmosphäre, Mond */
-    const TL = new T.TextureLoader(), tex = f => { const t = TL.load("tex/" + f); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
-    const earthG = new T.Group(); earthG.position.set(0, -520, -120); scene.add(earthG);
-    /* Erde mit eigenem Shader: Ozeane glänzen in der Sonne, weiche Tag-Nacht-Grenze, blauer Dunst am Rand */
-    const dayT = TL.load("tex/2k_earth_daymap.jpg"); dayT.anisotropy = 8;
-    const earth = new T.Mesh(new T.SphereGeometry(460, 160, 120), new T.ShaderMaterial({
-      uniforms: { map: { value: dayT }, sun: { value: sunDir.clone() } },
-      vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vP; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
-      fragmentShader: `uniform sampler2D map; uniform vec3 sun; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
-        void main(){ vec3 col = texture2D(map, vUv).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(sun);
-          float ocean = smoothstep(0.02, 0.14, col.b - max(col.r, col.g) * 0.9);
-          float d = dot(N, L), day = smoothstep(-0.12, 0.28, d);
-          vec3 lit = col * (0.18 + 1.05 * max(d, 0.0));
-          float spec = pow(max(dot(N, normalize(L + V)), 0.0), 70.0) * ocean * day;
-          float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);
-          vec3 night = col * 0.035 + vec3(0.0, 0.012, 0.035);
-          vec3 c = mix(night, lit, day) + spec * vec3(1.0, 0.95, 0.82) * 0.9 + vec3(0.32, 0.58, 1.0) * fres * (0.15 + 0.85 * day) * 0.9;
-          gl_FragColor = vec4(c, 1.0); }`
-    }));
-    earth.rotation.set(.35, 2.2, .2); earthG.add(earth);
-    const cloudT = TL.load("tex/2k_earth_clouds.jpg");
-    const clouds = new T.Mesh(new T.SphereGeometry(463, 128, 96), new T.MeshStandardMaterial({ color: 0xffffff, alphaMap: cloudT, transparent: true, opacity: .95, depthWrite: false, roughness: 1 }));
-    clouds.rotation.copy(earth.rotation); earthG.add(clouds);
-    const atm = new T.Mesh(new T.SphereGeometry(478, 96, 64), new T.ShaderMaterial({
-      uniforms: { c: { value: new T.Color(0x4fa3ff) } }, side: T.BackSide, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
-      vertexShader: "varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vP = mv.xyz; gl_Position = projectionMatrix*mv; }",
-      fragmentShader: "uniform vec3 c; varying vec3 vN; varying vec3 vP; void main(){ float f = pow(max(0.0, 1.0 - abs(dot(normalize(-vP), vN))), 2.0); gl_FragColor = vec4(c, f*1.25); }"
-    })); earthG.add(atm);
-    const moon = new T.Mesh(new T.SphereGeometry(16, 48, 32), new T.MeshStandardMaterial({ map: tex("2k_moon.jpg"), roughness: 1 }));
-    moon.position.set(420, 260, -900); scene.add(moon);
-
+  /* Baut die Station (wird auch in der 3D-Startsequenz verwendet) */
+  function buildStation(T, mods, opt) {
+    opt = opt || {};
+    mods = mods instanceof Set ? mods : new Set(mods || []);
     /* ---------- Station ---------- */
     const M = c => new T.MeshStandardMaterial(c);
     const mat = {
@@ -101,7 +51,7 @@
       metal: M({ color: 0x9aa4b2, roughness: .35, metalness: .7 }), rad: M({ color: 0xcbd5e1, roughness: .6, metalness: .05, side: T.DoubleSide })
     };
     const st = solarTex(T); mat.solar = M({ map: st, roughness: .35, metalness: .55, emissive: 0x0b1a44, emissiveIntensity: .6, side: T.DoubleSide }); mat.solar.map.encoding = T.sRGBEncoding;
-    const station = new T.Group(); scene.add(station);
+    const station = new T.Group();
     const clickable = [];
     const add = (par, geo, m, pos, rot, tab) => { const me = new T.Mesh(geo, mat[m]); if (pos) me.position.set(pos[0], pos[1], pos[2]); if (rot) me.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0); par.add(me); if (tab) { me.userData.tab = tab; clickable.push(me); } return me; };
     const cylX = (r, len, s) => new T.CylinderGeometry(r, r, len, s || 32).rotateZ(Math.PI / 2);
@@ -133,7 +83,8 @@
     add(hub, new T.CylinderGeometry(.9, .9, 2.4, 20), "hull", [0, 5.2, 0]); add(hub, new T.CylinderGeometry(1, 1, .4, 20), "gold", [0, 5.2, 0]);
     add(hub, new T.CylinderGeometry(1, 1, 1.6, 20), "hull", [0, -5.2, 0], null, "missions"); add(hub, new T.CylinderGeometry(1.25, 1.25, .25, 24), "glow", [0, -6, 0], null, "missions");
     /* angedockte Kapsel oben auf dem Träger */
-    { const k = new T.Group(); k.position.set(0, TY + 1, 0); station.add(k); add(k, new T.CylinderGeometry(.8, .8, 2, 16), "hull", [0, 1, 0]); add(k, new T.CylinderGeometry(1.1, 1.6, 2.6, 24), "hull", [0, 3.3, 0]); add(k, new T.CylinderGeometry(.4, 1.1, 1.2, 24), "hull", [0, 5.2, 0]); add(k, new T.BoxGeometry(.7, .5, .2), "glow", [0, 3.6, 1.35]); }
+    { const k = new T.Group(); k.position.set(0, TY + 1, 0); station.add(k); add(k, new T.CylinderGeometry(.8, .8, 2, 16), "hull", [0, 1, 0]);
+      if (opt.noCapsule) { add(k, new T.TorusGeometry(.85, .12, 10, 32), "glow", [0, 2, 0], [Math.PI / 2, 0, 0]); } else { add(k, new T.CylinderGeometry(1.1, 1.6, 2.6, 24), "hull", [0, 3.3, 0]); add(k, new T.CylinderGeometry(.4, 1.1, 1.2, 24), "hull", [0, 5.2, 0]); add(k, new T.BoxGeometry(.7, .5, .2), "glow", [0, 3.6, 1.35]); } }
     /* Wohnmodul (Quartier) und Labor (Logbuch) als liegende Zylinder */
     const capsule = (x0, x1, tab, extra) => { const g = new T.Group(); station.add(g); const len = Math.abs(x1 - x0), cx = (x0 + x1) / 2, r = 2.3;
       add(g, cylX(r, len, 40), "hull", [cx, 0, 0], null, tab); add(g, new T.SphereGeometry(r, 32, 16, 0, Math.PI), "hull", [x1, 0, 0], [0, x1 > 0 ? -Math.PI / 2 : Math.PI / 2, 0], tab);
@@ -158,6 +109,69 @@
       const fl = glowSprite(T, "rgba(255,170,60,.9)", 4); fl.position.set(-4.6, 0, 0); g.add(fl); }
     if (mods.has("antenne")) { const g = new T.Group(); g.position.set(-7, TY + 1, 0); station.add(g); add(g, new T.CylinderGeometry(.15, .15, 3, 8), "metal", [0, 1.5, 0]);
       add(g, new T.SphereGeometry(2, 32, 12, 0, Math.PI * 2, 0, Math.PI / 4), "hull", [0, 5.2, 0], [Math.PI, 0, .5]); add(g, new T.CylinderGeometry(.06, .06, 1.6, 6), "dark", [-.3, 3.9, 0], [0, 0, .5]); beacon(g, [0, 3.2, 0], "red"); }
+    return { station, clickable, beacons, wings, TY };
+  }
+  /* Erde mit Ozean-Glanz, Tag-Nacht-Grenze, Wolken und Lufthülle (auch für die Startsequenz) */
+  function buildEarth(T, rad, sunDir, atmK) {
+    const earthG = new T.Group();
+    /* Erde mit eigenem Shader: Ozeane glänzen in der Sonne, weiche Tag-Nacht-Grenze, blauer Dunst am Rand */
+    const TL = new T.TextureLoader(), dayT = TL.load("tex/2k_earth_daymap.jpg"); dayT.anisotropy = 8;
+    const earth = new T.Mesh(new T.SphereGeometry(rad, 160, 120), new T.ShaderMaterial({
+      uniforms: { map: { value: dayT }, sun: { value: sunDir.clone() } },
+      vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vP; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
+      fragmentShader: `uniform sampler2D map; uniform vec3 sun; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+        void main(){ vec3 col = texture2D(map, vUv).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(sun);
+          float ocean = smoothstep(0.02, 0.14, col.b - max(col.r, col.g) * 0.9);
+          float d = dot(N, L), day = smoothstep(-0.12, 0.28, d);
+          vec3 lit = col * (0.18 + 1.05 * max(d, 0.0));
+          float spec = pow(max(dot(N, normalize(L + V)), 0.0), 70.0) * ocean * day;
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+          vec3 night = col * 0.035 + vec3(0.0, 0.012, 0.035);
+          vec3 c = mix(night, lit, day) + spec * vec3(1.0, 0.95, 0.82) * 0.9 + vec3(0.32, 0.58, 1.0) * fres * (0.15 + 0.85 * day) * 0.9;
+          gl_FragColor = vec4(c, 1.0); }`
+    }));
+    earth.rotation.set(.35, 2.2, .2); earthG.add(earth);
+    const cloudT = TL.load("tex/2k_earth_clouds.jpg");
+    const clouds = new T.Mesh(new T.SphereGeometry(rad * 1.0065, 128, 96), new T.MeshStandardMaterial({ color: 0xffffff, alphaMap: cloudT, transparent: true, opacity: .95, depthWrite: false, roughness: 1 }));
+    clouds.rotation.copy(earth.rotation); earthG.add(clouds);
+    const atm = new T.Mesh(new T.SphereGeometry(rad * (atmK || 1.039), 96, 64), new T.ShaderMaterial({
+      uniforms: { c: { value: new T.Color(0x4fa3ff) } }, side: T.BackSide, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
+      vertexShader: "varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vP = mv.xyz; gl_Position = projectionMatrix*mv; }",
+      fragmentShader: "uniform vec3 c; varying vec3 vN; varying vec3 vP; void main(){ float f = pow(max(0.0, 1.0 - abs(dot(normalize(-vP), vN))), 2.0); gl_FragColor = vec4(c, f*1.25); }"
+    })); earthG.add(atm);
+    return { earthG, earth, clouds };
+  }
+
+  async function mount(host, o, onTab) {
+    if (!webglOk()) throw new Error("kein WebGL");
+    await loadLibs();
+    const T = window.THREE, mods = new Set((o && o.mods) || []);
+    host.innerHTML = `<div class="st3-load">Raumstation wird geladen …</div>`;
+    const R = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.outputEncoding = T.sRGBEncoding;
+    
+    host.innerHTML = ""; host.appendChild(R.domElement);
+    const scene = new T.Scene(); scene.background = new T.Color(0x01020a);
+    const cam = new T.PerspectiveCamera(40, 1, 2, 5000); cam.position.set(-22, 16, 62);
+    const ctl = new T.OrbitControls(cam, R.domElement);
+    Object.assign(ctl, { enableDamping: true, dampingFactor: .08, enablePan: false, minDistance: 22, maxDistance: 150, autoRotate: true, autoRotateSpeed: .35, rotateSpeed: .7, zoomSpeed: .8 });
+    ctl.target.set(0, 2, 0);
+    /* Licht: Sonne von oben links */
+    const sunDir = new T.Vector3(-.75, .5, .45).normalize();
+    const sun = new T.DirectionalLight(0xfff4e0, 1.55); sun.position.copy(sunDir).multiplyScalar(300); scene.add(sun);
+    scene.add(new T.HemisphereLight(0x8fb4ff, 0x0b1430, .35));
+    const earthLight = new T.DirectionalLight(0x6aa8ff, .35); earthLight.position.set(0, -1, 0); scene.add(earthLight);
+    const sunS = glowSprite(T, "rgba(255,240,200,.9)", 260); sunS.position.copy(sunDir).multiplyScalar(1500); scene.add(sunS);
+    /* Sterne */
+    { const n = 2200, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, t = Math.random() * 6.283, r = 2200; p[i * 3] = r * Math.sqrt(1 - u * u) * Math.cos(t); p[i * 3 + 1] = r * u; p[i * 3 + 2] = r * Math.sqrt(1 - u * u) * Math.sin(t); }
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); scene.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false }))); }
+    /* Erde, Wolken, Atmosphäre, Mond */
+    const TL = new T.TextureLoader(), tex = f => { const t = TL.load("tex/" + f); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
+    const { earthG, earth, clouds } = buildEarth(T, 460, sunDir); earthG.position.set(0, -520, -120); scene.add(earthG);
+    const moon = new T.Mesh(new T.SphereGeometry(16, 48, 32), new T.MeshStandardMaterial({ map: tex("2k_moon.jpg"), roughness: 1 }));
+    moon.position.set(420, 260, -900); scene.add(moon);
+
+    const { station, clickable, beacons, wings, TY } = buildStation(T, mods); scene.add(station);
     station.rotation.y = -.25;
     /* Schilder (HTML) über den Modulen */
     const TAGS = [["quarters", "🛏️ Quartier", new T.Vector3(-11, 3.6, 0)], ["missions", "🎯 Missionen", new T.Vector3(0, -7.6, 0)], ["log", "📖 Logbuch", new T.Vector3(11, 3.6, 0)]];
@@ -210,5 +224,5 @@
         R.dispose(); if (R.forceContextLoss) R.forceContextLoss(); }
     };
   }
-  window.AL_ST3D = { mount, webglOk };
+  window.AL_ST3D = { mount, webglOk, loadLibs, buildStation, buildEarth, glowSprite };
 })();
