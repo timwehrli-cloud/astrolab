@@ -354,5 +354,5 @@
     }
     requestAnimationFrame(frame);
   }
-  window.AL_LAUNCH = { run };
+  window.AL_LAUNCH = { run, rocketSvg };
 })();

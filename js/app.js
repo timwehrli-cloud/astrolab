@@ -34,10 +34,18 @@
       <text x="60" y="180" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="15" text-anchor="middle" fill="#1E293B" transform="rotate(-90 60 180)" dy="5">ASTROLAB</text>
     </svg>`;
   }
+  /* Dieselbe Rakete wie in der Startsequenz (ASTROLAB-Schriftzug + Logo). Mit Figur im Kapselfenster, sobald sie gewählt ist.
+     IDs bekommen ein Präfix, damit sie nicht mit den Figuren-Grafiken auf derselben Seite kollidieren. */
+  function padRocket(av, outfit) {
+    const L = window.AL_LAUNCH;
+    if (!L || !L.rocketSvg) return `<g transform="translate(80 10)">${rocketSvg(false).replace('<svg viewBox="0 0 120 320" xmlns="http://www.w3.org/2000/svg">', '<svg viewBox="0 0 120 320" width="120" height="320">')}</g>`;
+    return L.rocketSvg(av || { model: "m", skin: 1 }, outfit || {}).replace(/<svg [^>]*>/, '<svg x="89" y="6" width="64" height="320" viewBox="0 0 200 1000" preserveAspectRatio="xMidYMax meet">')
+      .replace(/id="([^"]+)"/g, 'id="pr-$1"').replace(/url\(#([^)]+)\)/g, "url(#pr-$1)").replace(/href="#([^"]+)"/g, 'href="#pr-$1"');
+  }
   const towerSvg = () => `<svg viewBox="0 0 200 330" xmlns="http://www.w3.org/2000/svg">
-      <g stroke="#3A3F5C" stroke-width="5" fill="none"><path d="M14 330 V30 M54 330 V30"/>${Array.from({ length: 10 }, (_, i) => `<path d="M14 ${330 - i * 30} L54 ${300 - i * 30} M54 ${330 - i * 30} L14 ${300 - i * 30}"/>`).join("")}<path d="M54 120 H82 M54 200 H82"/></g>
+      <g stroke="#3A3F5C" stroke-width="5" fill="none"><path d="M14 330 V30 M54 330 V30"/>${Array.from({ length: 10 }, (_, i) => `<path d="M14 ${330 - i * 30} L54 ${300 - i * 30} M54 ${330 - i * 30} L14 ${300 - i * 30}"/>`).join("")}<path d="M54 120 H109 M54 200 H109"/></g>
       <rect x="6" y="18" width="56" height="14" rx="3" fill="#E5484D"/><circle cx="34" cy="10" r="6" fill="#FF5A5A"/>
-      <g transform="translate(80 10)">${rocketSvg(false).replace('<svg viewBox="0 0 120 320" xmlns="http://www.w3.org/2000/svg">', '<svg viewBox="0 0 120 320" width="120" height="320">')}</g>
+      <g id="padRocket">${padRocket()}</g>
       <rect x="0" y="322" width="200" height="10" fill="#4B5070"/></svg>`;
 
   /* ---------- Zustand ---------- */
@@ -167,6 +175,7 @@
       </div></div>`;
     const paint = () => {
       $("#pv").innerHTML = A.svg(av, editing ? e.outfit : {}, { wave: true });
+      const pr = $("#padRocket"); if (pr) pr.innerHTML = padRocket(av, editing ? e.outfit : {});
       $$("[data-m]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.m === av.model); b.innerHTML = A.head(Object.assign({}, av, { model: b.dataset.m, hair: hairPicked ? av.hair : (b.dataset.m === "f" ? "lang" : "kurz") }), {}) + (b.dataset.m === "f" ? "Astronautin" : "Astronaut"); });
       $$("[data-s]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.s === av.skin));
       $$("[data-h]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.h === av.hc));

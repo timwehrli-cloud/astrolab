@@ -406,7 +406,10 @@
     resize(); window.addEventListener("resize", resize);
 
     const realT = () => (Date.now() - EPOCH) / 3.6e6;   // Spieljahre
-    const T = () => simT == null ? realT() : simT;
+    /* Die Zeit wird pro Bild nur EINMAL gelesen. Sonst rückt die Erde zwischen Kamera und Zeichnen ein paar Millisekunden weiter –
+       bei starkem Zoom auf den Mond sind das viele Pixel, und das Bild springt. */
+    let tF = null;
+    const T = () => tF != null ? tF : simT == null ? realT() : simT;
     const minDim = () => Math.min(W, H) || 800;
     const viewW = () => minDim() / cam.s;        // sichtbare Breite (AE) entlang der kürzeren Seite
     const setViewW = w => { cam.s = minDim() / w; };
@@ -591,6 +594,7 @@
       if (!running) return;
       const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
       if (speed !== 1) simT = (simT == null ? realT() : simT) + dt * (speed - 1) / 3600 + dt / 3600;
+      tF = null; tF = T();
       stepAnim(now); stepTrip(now); ox += (oxT - ox) * Math.min(1, dt * 8);
       for (const k in UR) { if (k === spinId) continue; const u = UR[k];      // Schwung nach dem Loslassen, Kippen geht langsam zurück
         if (Math.abs(u.v) > 1e-7) { u.rot += u.v * dt * 1000; u.v *= Math.pow(.08, dt); } else u.v = 0;
