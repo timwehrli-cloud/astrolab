@@ -85,7 +85,29 @@
     { id: "kallisto", name: "Kallisto", host: "jupiter", a: 1882700 * KM, P: 16.69, r: 2410 * KM, minPx: 1.7, color: "#7C7469", stars: 2,
       facts: [["Gehört zu", "Jupiter"], ["Durchmesser", "4821 km"]], text: "Kallisto ist mit Kratern übersät wie kaum ein anderer Ort im Sonnensystem.", wow: "Ihre Oberfläche ist über 4 Milliarden Jahre alt." },
     { id: "titan", name: "Titan", host: "saturn", a: 1221870 * KM, P: 15.95, r: 2575 * KM, minPx: 1.8, color: "#E0A85A", stars: 2,
-      facts: [["Gehört zu", "Saturn"], ["Durchmesser", "5150 km"]], text: "Titan ist der grösste Saturnmond. Er hat eine dicke, orange Lufthülle und Seen aus flüssigem Methan.", wow: "Auf Titan regnet es – aber nicht Wasser, sondern Methan." }
+      facts: [["Gehört zu", "Saturn"], ["Durchmesser", "5150 km"]], text: "Titan ist der grösste Saturnmond. Er hat eine dicke, orange Lufthülle und Seen aus flüssigem Methan.", wow: "Auf Titan regnet es – aber nicht Wasser, sondern Methan." },
+    { id: "phobos", name: "Phobos", host: "mars", a: 9376 * KM, P: .319, r: 11.3 * KM, minPx: 1.2, color: "#8A7F72", stars: 2,
+      facts: [["Gehört zu", "Mars"], ["Grösse", "etwa 22 km"], ["Eine Runde um den Mars", "7 Stunden 39 Minuten"]], text: "Phobos ist ein kleiner, kartoffelförmiger Mond des Mars. Er kreist so nah und so schnell, dass er an einem Marstag zweimal aufgeht.", wow: "Phobos kommt dem Mars jedes Jahrhundert etwas näher. In vielen Millionen Jahren wird er zerbrechen oder auf den Mars stürzen." },
+    { id: "deimos", name: "Deimos", host: "mars", a: 23460 * KM, P: 1.263, r: 6.2 * KM, minPx: 1.1, color: "#A1978A", stars: 2,
+      facts: [["Gehört zu", "Mars"], ["Grösse", "etwa 12 km"]], text: "Deimos ist der kleinere und weiter entfernte Marsmond. Er ist so klein, dass man in einem Tag um ihn herumwandern könnte.", wow: "Vom Mars aus sieht Deimos aus wie ein heller Stern." },
+    { id: "mimas", name: "Mimas", host: "saturn", a: 185539 * KM, P: .942, r: 198 * KM, minPx: 1.2, color: "#C9C5BE", stars: 2,
+      facts: [["Gehört zu", "Saturn"], ["Durchmesser", "396 km"]], text: "Mimas ist ein kleiner Eismond des Saturn. Auf ihm liegt ein riesiger Krater, der fast ein Drittel so breit ist wie der ganze Mond.", wow: "Wegen dieses Riesenkraters sieht Mimas aus wie eine Raumstation aus einem Science-Fiction-Film." },
+    { id: "enceladus", name: "Enceladus", host: "saturn", a: 237948 * KM, P: 1.370, r: 252 * KM, minPx: 1.3, color: "#F4F7FA", stars: 3,
+      facts: [["Gehört zu", "Saturn"], ["Durchmesser", "504 km"], ["Besonderheit", "Wasserfontänen am Südpol"]], text: "Enceladus ist weiss wie frischer Schnee. Aus Spalten am Südpol schiessen Fontänen aus Wasser und Eis ins All.", wow: "Unter dem Eis von Enceladus liegt ein Ozean aus Salzwasser. Forschende fragen sich, ob dort Leben möglich ist." },
+    { id: "rhea", name: "Rhea", host: "saturn", a: 527108 * KM, P: 4.518, r: 764 * KM, minPx: 1.5, color: "#CFCAC3", stars: 2,
+      facts: [["Gehört zu", "Saturn"], ["Durchmesser", "1527 km"]], text: "Rhea ist der zweitgrösste Saturnmond: eine Kugel aus Eis und Gestein, übersät mit Kratern.", wow: "Rhea besteht zu etwa drei Vierteln aus Wassereis." },
+    { id: "iapetus", name: "Iapetus", host: "saturn", a: 3560820 * KM, P: 79.32, r: 735 * KM, minPx: 1.5, color: "#9C8B76", stars: 2,
+      facts: [["Gehört zu", "Saturn"], ["Durchmesser", "1469 km"]], text: "Iapetus hat zwei Gesichter: Eine Hälfte ist hell wie Schnee, die andere dunkel wie Kohle.", wow: "Um seinen Äquator zieht sich ein Gebirge, das bis zu 20 km hoch ist – mehr als doppelt so hoch wie der Mount Everest." },
+    { id: "miranda", name: "Miranda", host: "uranus", a: 129900 * KM, P: 1.413, r: 236 * KM, minPx: 1.3, color: "#B9B6B0", stars: 2,
+      facts: [["Gehört zu", "Uranus"], ["Durchmesser", "472 km"]], text: "Miranda sieht aus, als wäre sie aus Puzzleteilen zusammengesetzt: mit Furchen, Rillen und riesigen Klippen.", wow: "Die Klippe Verona Rupes ist etwa 20 km hoch – die höchste bekannte Klippe im Sonnensystem." },
+    { id: "titania", name: "Titania", host: "uranus", a: 435910 * KM, P: 8.706, r: 789 * KM, minPx: 1.5, color: "#B7ADA4", stars: 2,
+      facts: [["Gehört zu", "Uranus"], ["Durchmesser", "1578 km"]], text: "Titania ist der grösste Uranusmond. Lange Gräben ziehen sich über seine Oberfläche.", wow: "Titania und Oberon wurden schon 1787 entdeckt – vom gleichen Forscher, der auch Uranus entdeckt hat: Wilhelm Herschel." },
+    { id: "oberon", name: "Oberon", host: "uranus", a: 583520 * KM, P: 13.46, r: 761 * KM, minPx: 1.5, color: "#A39A92", stars: 2,
+      facts: [["Gehört zu", "Uranus"], ["Durchmesser", "1523 km"]], text: "Oberon ist der äusserste grosse Uranusmond: sehr alt und voller Krater.", wow: "Auf Oberon gibt es einen Berg, der etwa 11 km hoch ist." },
+    { id: "triton", name: "Triton", host: "neptun", a: 354759 * KM, P: -5.877, r: 1353 * KM, minPx: 1.7, color: "#D9C8BE", stars: 3,
+      facts: [["Gehört zu", "Neptun"], ["Durchmesser", "2707 km"], ["Besonderheit", "kreist rückwärts"]], text: "Triton kreist rückwärts um Neptun. Wahrscheinlich war er früher ein Zwergplanet im Kuipergürtel und wurde von Neptun eingefangen.", wow: "Auf Triton gibt es Geysire, die Stickstoff bis zu 8 km hoch spritzen. Es ist einer der kältesten Orte im Sonnensystem." },
+    { id: "charon", name: "Charon", host: "pluto", a: 19591 * KM, P: 6.387, r: 606 * KM, minPx: 1.5, color: "#A8A29E", stars: 2,
+      facts: [["Gehört zu", "Pluto"], ["Durchmesser", "1212 km"]], text: "Charon ist halb so gross wie Pluto. Die beiden drehen sich umeinander wie zwei Tanzpartner.", wow: "Pluto und Charon zeigen sich immer dieselbe Seite – von einer Seite von Pluto sieht man Charon nie." }
   ];
 
   /* Objekte ausserhalb (Positionen in der Draufsicht: Winkel aus Rektaszension, Abstand in AE) */

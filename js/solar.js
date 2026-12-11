@@ -91,10 +91,13 @@
   const TFILE = { sonne: "2k_sun.jpg", merkur: "2k_mercury.jpg", venus: "2k_venus_atmosphere.jpg", erde: "2k_earth_daymap.jpg", mond: "2k_moon.jpg", mars: "2k_mars.jpg", jupiter: "2k_jupiter.jpg", saturn: "2k_saturn.jpg", uranus: "2k_uranus.jpg", neptun: "2k_neptune.jpg",
     /* Monde & Zwergplaneten: Karten von NASA/JPL/USGS (Voyager, Galileo, Dawn, New Horizons) */
     io: "io.jpg", europa: "europa.jpg", ganymed: "ganymed.jpg", kallisto: "kallisto.jpg", ceres: "ceres.jpg", pluto: "pluto.jpg",
-    titan: "@titan" /* Titan zeigt im sichtbaren Licht nur seine orange Dunsthülle – wird hier berechnet */ };
+    titan: "@titan" /* Titan zeigt im sichtbaren Licht nur seine orange Dunsthülle – wird hier berechnet */,
+    /* weitere wichtige Monde: Oberfläche wird aus Farbe, Flecken und Kratern berechnet */
+    phobos: "@p", deimos: "@p", mimas: "@p", enceladus: "@p", rhea: "@p", iapetus: "@p", miranda: "@p", titania: "@p", oberon: "@p", triton: "@p", charon: "@p" };
   /* Drehung um die eigene Achse (Tage, minus = rückwärts) und Achsneigung (Grad) */
   const SPIN = { sonne: [25.4, 7.25], merkur: [58.65, .03], venus: [-243.0, 2.6], erde: [.9973, 23.44], mond: [1e12, 6.7] /* gebundene Rotation: zeigt immer dieselbe Seite */, mars: [1.026, 25.2], jupiter: [.4135, 3.1], saturn: [.444, 26.7], uranus: [-.718, 97.8], neptun: [.671, 28.3],
-    io: [1.769, 0], europa: [3.551, .1], ganymed: [7.155, .2], kallisto: [16.69, .3], titan: [15.95, 26.7], ceres: [.378, 4], pluto: [-6.387, 122.5] };
+    io: [1.769, 0], europa: [3.551, .1], ganymed: [7.155, .2], kallisto: [16.69, .3], titan: [15.95, 26.7], ceres: [.378, 4], pluto: [-6.387, 122.5],
+    phobos: [.319, 0], deimos: [1.263, 0], mimas: [.942, 0], enceladus: [1.37, 0], rhea: [4.518, 0], iapetus: [79.32, 15], miranda: [1.413, 97], titania: [8.706, 97], oberon: [13.46, 97], triton: [-5.877, 30], charon: [6.387, 120] };
   const TEXD = {}, TEXC = {}, TW = 1024, TH = 512;
   const SPIN_SLOW = .1;
   /* Von Hand gedreht (wischen/ziehen): Drehung um die Achse (rot, in Umdrehungen) und Kippen (pitch, Bogenmass) */
@@ -102,7 +105,7 @@
   function loadTex(id) {
     if (TEXD[id] !== undefined || !TFILE[id]) return TEXD[id] || null;
     TEXD[id] = null;
-    if (TFILE[id][0] === "@") { titanTex(id); return null; }
+    if (TFILE[id][0] === "@") { if (id === "titan") titanTex(id); else procTex(id); return null; }
     const im = new Image();
     im.onload = () => {
       const c = document.createElement("canvas"); c.width = TW; c.height = TH; const g = c.getContext("2d");
@@ -134,6 +137,59 @@
     g.putImageData(img, 0, 0);
     const c = document.createElement("canvas"); c.width = TW; c.height = TH; const gc = c.getContext("2d"); gc.drawImage(big, 0, 0, TW, TH);
     TEXC[id] = big; TEXD[id] = gc.getImageData(0, 0, TW, TH).data;
+  }
+  /* Berechnete Mondoberflächen: Grundfarbe, weiche Flecken, Krater mit hellem Rand */
+  const PROC = {
+    phobos: { c: [138, 127, 114], v: .22, cr: 120, big: [[.25, .1, .12]] }, deimos: { c: [161, 151, 138], v: .12, cr: 60 },
+    mimas: { c: [201, 197, 190], v: .1, cr: 160, big: [[.55, -.05, .17]] }, enceladus: { c: [242, 245, 248], v: .05, cr: 40, stripes: [[-62, 140, 195, 210]] },
+    rhea: { c: [207, 202, 195], v: .1, cr: 180 }, iapetus: { c: [214, 205, 190], v: .08, cr: 90, dark: [62, 48, 36] },
+    miranda: { c: [185, 182, 176], v: .2, cr: 50, chevron: true }, titania: { c: [183, 173, 164], v: .12, cr: 120, canyons: true },
+    oberon: { c: [163, 154, 146], v: .14, cr: 150 }, triton: { c: [217, 200, 190], v: .1, cr: 20, cap: [236, 205, 196] }, charon: { c: [168, 162, 158], v: .12, cr: 70, pole: [120, 70, 55] }
+  };
+  function procTex(id) {
+    const P = PROC[id] || { c: [180, 180, 180], v: .1, cr: 80 }, W = 1024, H = 512;
+    const big = document.createElement("canvas"); big.width = W; big.height = H; const g = big.getContext("2d");
+    let sd = 0; for (const ch of id) sd = (sd * 31 + ch.charCodeAt(0)) % 233280; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    const col = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
+    g.fillStyle = col(P.c, 1); g.fillRect(0, 0, W, H);
+    if (P.dark) { const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, col(P.dark, 1)); gr.addColorStop(.38, col(P.dark, 1)); gr.addColorStop(.52, col(P.c, .9)); gr.addColorStop(.9, col(P.c, 1)); gr.addColorStop(1, col(P.dark, 1)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    if (P.cap) { const gr = g.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, col(P.cap, 1)); gr.addColorStop(.4, col(P.cap, .95)); gr.addColorStop(.55, col(P.c, .85)); gr.addColorStop(1, col(P.c, .8)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    if (P.pole) { const gr = g.createLinearGradient(0, 0, 0, H * .25); gr.addColorStop(0, col(P.pole, 1)); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H * .25); }
+    /* weiche helle und dunkle Flecken */
+    for (let i = 0; i < 60; i++) { const x = rnd() * W, y = H * .1 + rnd() * H * .8, r = 30 + rnd() * 110, k = 1 + (rnd() - .5) * 2 * P.v;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col(P.c, k).replace("rgb", "rgba").replace(")", ",.5)")); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; for (const dx of [-W, 0, W]) { g.save(); g.translate(dx, 0); g.beginPath(); g.ellipse(x, y, r * 1.6, r, 0, 0, Math.PI * 2); g.fill(); g.restore(); } }
+    if (P.stripes) P.stripes.forEach(([lat, l0, l1, w]) => { const y = (90 - lat) / 180 * H; g.strokeStyle = "rgba(150,190,220,.55)"; g.lineWidth = 5; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(l0 / 360 * W + i * 40, y + i * 9); g.bezierCurveTo((l0 + 40) / 360 * W, y + 20 + i * 8, (l1 - 40) / 360 * W, y - 10 + i * 8, l1 / 360 * W + i * 40, y + i * 9); g.stroke(); } });
+    if (P.canyons) { g.strokeStyle = "rgba(60,52,46,.45)"; g.lineWidth = 4; for (let i = 0; i < 5; i++) { g.beginPath(); let x = rnd() * W, y = H * (.3 + rnd() * .4); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += 30 + rnd() * 40; y += (rnd() - .5) * 40; g.lineTo(x, y); } g.stroke(); } }
+    if (P.chevron) { g.strokeStyle = "rgba(240,236,228,.5)"; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(560 + i * 9, 180); g.lineTo(620 + i * 9, 260 + i * 4); g.lineTo(560 + i * 9, 340); g.stroke(); } g.strokeStyle = "rgba(70,66,60,.45)"; for (let i = 0; i < 12; i++) { g.beginPath(); g.ellipse(250, 300, 40 + i * 9, 26 + i * 6, 0, 0, Math.PI * 2); g.stroke(); } }
+    /* Krater: dunkle Mulde mit hellem Rand (in Polnähe breiter gezogen) */
+    const crater = (x, y, r) => { const lat = (.5 - y / H) * Math.PI, sx = 1 / Math.max(.25, Math.cos(lat));
+      for (const dx of [-W, 0, W]) { g.save(); g.translate(x + dx, y); g.scale(sx, 1);
+        const gr = g.createRadialGradient(-r * .15, -r * .15, r * .1, 0, 0, r); gr.addColorStop(0, col(P.c, .72)); gr.addColorStop(.75, col(P.c, .82)); gr.addColorStop(.9, col(P.c, 1.07)); gr.addColorStop(1, col(P.c, .97));
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.restore(); } };
+    (P.big || []).forEach(([u, lat, rr]) => crater(u * W, (.5 - lat) * H, rr * H));
+    for (let i = 0; i < P.cr; i++) { const r = Math.pow(rnd(), 2.6) * 22 + 1.5; crater(rnd() * W, H * .06 + rnd() * H * .88, r); }
+    const c = document.createElement("canvas"); c.width = TW; c.height = TH; const gc = c.getContext("2d"); gc.drawImage(big, 0, 0, TW, TH);
+    TEXC[id] = big; TEXD[id] = gc.getImageData(0, 0, TW, TH).data;
+  }
+  /* ---------- Ringe: Saturn (Bild), Jupiter, Uranus, Neptun (aus echten Abständen berechnet) ---------- */
+  const RINGSPEC = {   // [innen, aussen] in Planetenradien, Bänder [Radius, Breite, Deckkraft], Farbe
+    jupiter: { r0: 1.25, r1: 1.95, col: [176, 140, 105], bands: [[1.5, .22, .07], [1.765, .045, .42], [1.86, .08, .08]] },
+    uranus: { r0: 1.55, r1: 2.08, col: [190, 205, 214], bands: [[1.64, .006, .55], [1.67, .006, .5], [1.71, .007, .55], [1.75, .008, .55], [1.82, .007, .5], [1.86, .007, .5], [1.9, .008, .55], [1.96, .022, .9], [1.6, .05, .06]] },
+    neptun: { r0: 1.6, r1: 2.6, col: [170, 190, 215], bands: [[1.69, .05, .16], [2.15, .012, .6], [2.27, .1, .08], [2.54, .012, .7]] }
+  };
+  const RCV = {};
+  function ringFor(id) {
+    if (id === "saturn") { const c = ringCanvas(); return c ? { c, ro: 2.27 } : null; }
+    const S = RINGSPEC[id]; if (!S) return null; if (RCV[id]) return RCV[id];
+    const N = 768, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), out = g.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const r = Math.hypot(x + .5 - N / 2, y + .5 - N / 2) / (N / 2) * S.r1; if (r < S.r0 || r > S.r1) continue;
+      let a = 0; for (const [rb, w, al] of S.bands) a += al * Math.exp(-(((r - rb) / w) ** 2)); a = Math.min(1, a);
+      if (id === "neptun" && Math.abs(r - 2.54) < .03) { const ang = Math.atan2(y - N / 2, x - N / 2); if (ang > .4 && ang < 1.1) a = Math.min(1, a * 2.2); }   // Adams-Ring mit hellen Bögen
+      const o = (y * N + x) * 4; out.data[o] = S.col[0]; out.data[o + 1] = S.col[1]; out.data[o + 2] = S.col[2]; out.data[o + 3] = a * 255;
+    }
+    g.putImageData(out, 0, 0); return (RCV[id] = { c, ro: S.r1 });
   }
   let RING = undefined;
   function ringCanvas() {
@@ -230,8 +286,8 @@
       if (x1 <= x0 || y1 <= y0) return true;
       let k = Math.min(dpr, 2); const maxPx = 1600; if ((x1 - x0) * k > maxPx) k = maxPx / (x1 - x0); if ((y1 - y0) * k > maxPx) k = Math.min(k, maxPx / (y1 - y0));
       const w = Math.max(1, Math.round((x1 - x0) * k)), h = Math.max(1, Math.round((y1 - y0) * k));
-      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w, 256); cv.height = Math.max(cv.height, h, 256); }
+      gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
       const sp = SPIN[id] || [1, 0], rot = (((T * 365.25 / sp[0]) * SPIN_SLOW + urot(id)) % 1 + 1) % 1;
       gl.uniform1i(loc.t, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.uniform2f(loc.c, (px - x0) * k, (y1 - py) * k); gl.uniform1f(loc.r, R * k); gl.uniform1f(loc.rot, rot);
@@ -239,8 +295,8 @@
       gl.uniform2f(loc.L, Math.cos(sunAng), Math.sin(sunAng));
       const atm = id === "erde" ? 1 : id === "titan" ? .8 : id === "venus" ? .7 : id === "mars" ? .35 : id === "neptun" || id === "uranus" ? .4 : 0;
       gl.uniform1f(loc.atm, atm); const ac = id === "erde" ? [.45, .7, 1] : id === "titan" ? [1, .68, .3] : id === "venus" ? [1, .9, .65] : id === "mars" ? [1, .6, .45] : [.55, .8, 1]; gl.uniform3f(loc.ac, ac[0], ac[1], ac[2]);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(cv, x0, y0, x1 - x0, y1 - y0); x.restore();
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.flush();
+      x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(cv, 0, cv.height - h, w, h, x0, y0, x1 - x0, y1 - y0); x.restore();
       return true;
     }
     return { draw };
@@ -251,7 +307,7 @@
   function drawBody(x, id, px, py, R, sunAng, col, T) {
     if (R >= 44 && TFILE[id]) {
       loadTex(id);
-      const tilt = -((SPIN[id] || [1, 0])[1]) * Math.PI / 180, rc = id === "saturn" ? ringCanvas() : null;
+      const tilt = -((SPIN[id] || [1, 0])[1]) * Math.PI / 180, rc = ringFor(id);
       if (TEXC[id]) {
         x.save(); x.translate(px, py);
         if (id === "sonne") { const g = x.createRadialGradient(0, 0, R * .9, 0, 0, R * 2.6); g.addColorStop(0, "rgba(255,200,90,.75)"); g.addColorStop(.3, "rgba(255,150,40,.25)"); g.addColorStop(1, "rgba(255,120,30,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 2.6, 0, TAU); x.fill(); }
@@ -271,7 +327,7 @@
         const g = x.createRadialGradient(0, 0, R * .9, 0, 0, R * 2.6); g.addColorStop(0, "rgba(255,200,90,.75)"); g.addColorStop(.3, "rgba(255,150,40,.25)"); g.addColorStop(1, "rgba(255,120,30,0)");
         x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 2.6, 0, TAU); x.fill();
       }
-      const rc = id === "saturn" ? ringCanvas() : null;
+      const rc = ringFor(id);
       if (rc) ringImg(x, rc, R, tilt, true);
       x.save(); x.rotate(tilt); x.drawImage(sp, -R, -R, 2 * R, 2 * R); x.restore();
       if (id !== "sonne") {
@@ -303,7 +359,7 @@
       else if (id === "neptun") { x.fillStyle = "#2F3FA8"; x.beginPath(); x.ellipse(-R * .25, R * .2, R * .25, R * .14, 0, 0, TAU); x.fill(); x.strokeStyle = "rgba(255,255,255,.25)"; x.lineWidth = R * .08; x.beginPath(); x.moveTo(-R, -R * .3); x.lineTo(R, -R * .4); x.stroke(); }
       else if (id === "uranus") { x.strokeStyle = "rgba(255,255,255,.2)"; x.lineWidth = R * .1; x.beginPath(); x.moveTo(-R * .2, -R); x.lineTo(-R * .2, R); x.stroke(); }
       else if (id === "pluto") { x.fillStyle = "#F4E7D7"; x.beginPath(); x.moveTo(R * .15, R * .55); x.bezierCurveTo(-R * .5, R * .1, -R * .1, -R * .45, R * .15, -R * .05); x.bezierCurveTo(R * .4, -R * .45, R * .8, R * .1, R * .15, R * .55); x.fill(); }
-      else if (["merkur", "mond", "kallisto", "ceres", "ganymed"].includes(id)) { x.fillStyle = "rgba(0,0,0,.18)"; [[-.3, -.3, .18], [.35, .1, .14], [-.1, .4, .2], [.2, -.45, .1]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a * R, b * R, r * R, 0, TAU); x.fill(); }); }
+      else if (["merkur", "mond", "kallisto", "ceres", "ganymed", "phobos", "deimos", "mimas", "rhea", "oberon", "titania", "charon", "iapetus", "miranda"].includes(id)) { x.fillStyle = "rgba(0,0,0,.18)"; [[-.3, -.3, .18], [.35, .1, .14], [-.1, .4, .2], [.2, -.45, .1]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a * R, b * R, r * R, 0, TAU); x.fill(); }); }
       else if (id === "io") { x.fillStyle = "#E07B2E"; [[-.3, .2, .12], [.3, -.2, .1], [.1, .4, .08]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a * R, b * R, r * R, 0, TAU); x.fill(); }); }
       // Schatten auf der Nachtseite
       const g = x.createLinearGradient(Math.cos(sunAng) * R, -Math.sin(sunAng) * R, -Math.cos(sunAng) * R, Math.sin(sunAng) * R);
@@ -316,10 +372,10 @@
     x.restore();
   }
   function ringImg(x, rc, R, tilt, back) {
-    const Ro = R * 2.27;
+    const Ro = R * rc.ro;
     x.save(); x.rotate(tilt); x.scale(1, .3);
     x.beginPath(); x.rect(-Ro, back ? -Ro : 0, 2 * Ro, Ro); x.clip();
-    x.drawImage(rc, -Ro, -Ro, 2 * Ro, 2 * Ro); x.restore();
+    x.drawImage(rc.c, -Ro, -Ro, 2 * Ro, 2 * Ro); x.restore();
   }
   function ring(x, R, sunAng, back) {
     x.save(); x.rotate(-.35);
@@ -371,6 +427,8 @@
       const o = D.byId(id); if (!o) return 50;
       if (o.comet) return 0.02;
       if (id === "saturn") return o.r * 2 * 2.3 / .9;
+      if (id === "uranus" || id === "neptun") return o.r * 2 * 2.7 / .9;
+      if (id === "jupiter") return o.r * 2 * 2 / .9;
       if (BMAP[id] || o.host) return o.r * 2 / .8;
       if (o.ring) return o.ring[1] * 2.6;
       if (o.probe) return 600;
