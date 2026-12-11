@@ -14,7 +14,8 @@
   const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
 
   /* Zeitplan in Sekunden (wie in der gezeichneten Version) */
-  const T_CD = 5.2, T_IGN = 11.6, T_LIFT = 13.2, T_SPACE = 21, T_MECO = 22, T_SEP = 22.4, T_S2 = 23.1, T_TWR = 23.9, T_CAP = 25.6, T_DOCK = 27, T_CONTACT = 31.6, T_ZOOM = 33, T_END = 38.2;
+  /* Im All bekommt jeder Schritt der Stufentrennung genug Zeit zum Lesen und Zuschauen */
+  const T_CD = 5.2, T_IGN = 11.6, T_LIFT = 13.2, T_SPACE = 21, T_MECO = 23, T_SEP = 24.2, T_S2 = 26.2, T_TWR = 28, T_CAP = 30.6, T_DOCK = 33.4, T_CONTACT = 38, T_ZOOM = 39.4, T_END = 44.6;
   /* Höhe der Rakete in Metern (Rakete ist 50 m hoch) */
   const altAt = t => { const d = Math.max(0, t - T_LIFT); return (55 * d * d + 34 * d * d * d) * .05; };
   const SVGU = .05;                         // 1 Einheit der Raketen-Zeichnung = 5 cm
@@ -127,7 +128,7 @@
         m.geometry.rotateX(Math.PI); m.geometry.translate(0, -.5, 0); return m; };   /* breites Ende (Düse) oben bei 0, Spitze zeigt nach unten */
       const t = flameTex(T, blue); g.add(mk(rad, .95, t)); const core = mk(rad * .45, 1, flameTex(T, true)); core.scale.y = .4; g.add(core); g.userData = { rad, len }; g.visible = false; return g; };
     const f1 = fl(false, 1.6, 20); f1.position.y = -s1.userData.c + .1; s1.add(f1);
-    const f2 = fl(true, .9, 12); f2.position.y = -s2.userData.c - 1.8; s2.add(f2);
+    const f2 = fl(true, .9, 12); f2.position.y = Y(470) - s2.userData.c - 1.8; s2.add(f2);   /* direkt unter der Düse der zweiten Stufe */
     const glow = window.AL_ST3D.glowSprite(T, "rgba(255,170,60,.9)", 14); glow.position.y = -s1.userData.c - 1; glow.visible = false; s1.add(glow);
     return { rocket, parts, f1, f2, glow, mat };
   }
@@ -209,7 +210,7 @@
     /* ================= Szene A: Startplatz bei Sonnenaufgang ================= */
     const A = new T.Scene();
     A.fog = new T.Fog(0xb08a8f, 900, 11000);
-    const sky = skyDome(T); A.add(sky);
+    const sky = skyDome(T); sky.renderOrder = -1; A.add(sky);
     const sunA = new T.DirectionalLight(0xffd2a0, 1.5); sunA.position.set(-800, 120, -500); A.add(sunA);
     const hemi = new T.HemisphereLight(0x8a86c8, 0x2a2338, .75); A.add(hemi);
     const fillA = new T.DirectionalLight(0x9fb4ff, .35); fillA.position.set(300, 200, 600); A.add(fillA);
@@ -249,7 +250,7 @@
       const mtn = MA({ color: 0x3b3f6b, flatShading: true }), snow = MA({ color: 0xf2ece6, flatShading: true }), hill = MA({ color: 0x262a4a, flatShading: true });
       for (let i = 0; i < 46; i++) { const a = -2.6 + i / 46 * 5.2 + (rnd() - .5) * .08, d = 6500 + rnd() * 2500, h = 800 + rnd() * 1400, r0 = 900 + rnd() * 700;
         const m = new T.Mesh(new T.ConeGeometry(r0, h, 6), mtn); m.position.set(Math.sin(a) * d, h / 2 - 10, -Math.cos(a) * d); m.rotation.y = rnd() * 3; A.add(m);
-        if (h > 1300) { const c = new T.Mesh(new T.ConeGeometry(r0 * .27, h * .27, 6), snow); c.position.set(m.position.x, h - h * .135 - 9, m.position.z); c.rotation.y = m.rotation.y; A.add(c); } }
+        if (h > 1300) { const c = new T.Mesh(new T.ConeGeometry(r0 * .3, h * .27, 6), snow); c.position.set(m.position.x, h - h * .135 - 6, m.position.z); c.rotation.y = m.rotation.y; A.add(c); } }   /* Kappe etwas breiter und höher als der Berg: sonst liegen die Flächen aufeinander und flackern */
       for (let i = 0; i < 30; i++) { const a = rnd() * 6.283, d = 900 + rnd() * 900, h = 40 + rnd() * 120, r0 = 250 + rnd() * 300;
         const m = new T.Mesh(new T.ConeGeometry(r0, h, 7), hill); m.position.set(Math.sin(a) * d, h / 2 - 5, -Math.cos(a) * d); A.add(m); } }
     /* Wolkendecke */
@@ -327,7 +328,7 @@
           look.set(0, ry + 22, 0);
         }
         const shake = (t > T_IGN ? 1 : 0) * (t < T_LIFT + 3 ? .5 * (1 - seg(t, T_LIFT, T_LIFT + 3)) : 0) + (t > 16.3 && t < 17.6 ? .3 : 0);
-        cam.position.copy(camP).add(v3((Rnd() - .5) * shake, (Rnd() - .5) * shake, 0)); cam.near = .5; cam.far = 20000; cam.updateProjectionMatrix(); cam.lookAt(look);
+        cam.position.copy(camP).add(v3((Rnd() - .5) * shake, (Rnd() - .5) * shake, 0)); cam.near = 1.5; cam.far = 20000; cam.updateProjectionMatrix(); cam.lookAt(look);
         sky.position.copy(cam.position); starsA.position.copy(cam.position);
         topGlow.visible = t % 1 < .5;
         // Zugangsarme
@@ -369,9 +370,9 @@
         rocket.position.set(0, 0, 0); rocket.rotation.set(0, 0, -1.15);
         const dt1 = Math.max(0, t - T_SEP), dt2 = Math.max(0, t - T_TWR), dt3 = Math.max(0, t - T_CAP);
         const c = n => P[n].userData.c;
-        P.stage1.position.set(dt1 * .8, c("stage1") - (6 * dt1 * dt1 + 4 * dt1), 0); P.stage1.rotation.set(dt1 * .12, 0, dt1 * .3); P.stage1.visible = t < T_SEP + 5;
-        P.tower.position.set(0, c("tower") + (8 * dt2 * dt2 + 4 * dt2), 0); P.tower.rotation.set(0, 0, -dt2 * .5); P.tower.visible = t < T_TWR + 3;
-        P.stage2.position.set(0, c("stage2") - (2.5 * dt3 * dt3 + 1.5 * dt3), 0); P.stage2.rotation.set(0, 0, dt3 * .2);
+        P.stage1.position.set(dt1 * .5, c("stage1") - (1.6 * dt1 * dt1 + 2.2 * dt1), 0); P.stage1.rotation.set(dt1 * .06, 0, dt1 * .14); P.stage1.visible = t < T_SEP + 7;
+        P.tower.position.set(0, c("tower") + (3 * dt2 * dt2 + 2.5 * dt2), 0); P.tower.rotation.set(0, 0, -dt2 * .25); P.tower.visible = t < T_TWR + 4;
+        P.stage2.position.set(0, c("stage2") - (.9 * dt3 * dt3 + 1.1 * dt3), 0); P.stage2.rotation.set(0, 0, dt3 * .1);
         P.capsule.position.set(0, c("capsule"), 0);
         setFlame(RK.f1, t < T_MECO, 30, true);
         setFlame(RK.f2, t > T_S2 && t < T_CAP - .3, 14 * seg(t, T_S2, T_S2 + .4), true);
@@ -385,7 +386,7 @@
         if (t > T_SEP) burst("p1", 0, Y(470), 16);
         if (t > T_TWR) burst("p2", 0, Y(102), 8);
         if (t > T_CAP) burst("p3", 0, Y(262), 10);
-        if (t > T_TWR && t < T_TWR + 1.2) { RK.glow.visible = false; }
+        
         puffs.step(dt);
         if (t < T_MECO) once("s2a", () => say("orbit1", "Fast im All!", "Die erste Stufe arbeitet mit voller Kraft"));
         if (t > T_MECO) once("meco", () => { snd("blip"); say("meco", "Brennschluss", "Der Treibstoff der ersten Stufe ist leer"); });
